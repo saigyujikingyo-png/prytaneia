@@ -105,7 +105,7 @@ class Fields:
                 change = self.event(
                     "field.withdraw" if value is None else "field.confirm", doc, actor
                 )
-                self.reconcile(doc, change)
+                self._reconcile_topic(doc, change, topic, confirmed=True)
                 return {"event": event}
 
             return self.remember(

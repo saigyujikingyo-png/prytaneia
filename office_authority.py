@@ -154,6 +154,22 @@ class Office(Fields, Files, Tools, Central):
                 (doc, owner, owner),
             )
         )
+        self._refresh_rows(rows, event)
+
+    def _reconcile_topic(self, doc, event, topic, *, confirmed):
+        # Only a fact changes here. Version, policy and membership changes
+        # continue to reconcile the full affected document in reconcile().
+        rows = self.db.execute(
+            """SELECT w.task,w.selector FROM interests i
+               JOIN work w ON w.task=i.task JOIN tasks t ON t.id=i.task
+               WHERE i.topic=? AND w.doc=? AND (w.selector='confirmed')=?
+                 AND t.state NOT IN ('closed','expired','exhausted')
+               ORDER BY w.task""",
+            (topic, doc, confirmed),
+        ).fetchall()
+        self._refresh_rows(rows, event)
+
+    def _refresh_rows(self, rows, event):
         for task, selector in rows:
             self._refresh(task, event)
             if selector == "confirmed":
@@ -334,7 +350,7 @@ class Office(Fields, Files, Tools, Central):
                     (doc, topic, actor, text),
                 ).lastrowid
                 e = self.event("fact", doc, actor)
-                self.reconcile(doc, e)
+                self._reconcile_topic(doc, e, topic, confirmed=False)
                 return {"event": n}
 
             return self.remember(
