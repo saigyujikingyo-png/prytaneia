@@ -22,3 +22,9 @@ Opaque identifiers link requests, work and versions. Mutations that specify a no
 In a batch, `head`, the title search result's `head`, `read` and the reply's `version` all refer to the task's selected version. Use the human file browser for the live document head. A comparison needs a latest task, history permission and two explicit formal versions of that document, including the current head. Personal drafts cannot be supplied as comparison evidence. The exact sum accepts up to 64 decimal strings with up to 16 integer digits and eight fractional digits.
 
 A changed task revision or lost authority rejects the whole result. Completed tool calls are recorded together at the final check, with both source version IDs for a comparison and no file source for arithmetic. This receipt confirms calculation under the task's authority. It cannot confirm network delivery to an employee.
+
+## Session and commit order
+
+A session must still identify the same person after the request body arrives, when admitting a write transaction, immediately before committing it and when reserving response bytes. Changes during staging can leave an unreferenced blob eligible for cleanup. A rejected transaction cannot create a version, a successful command receipt or a worker cancellation signal. Once SQLite commits, lost authorization prevents protected replies but does not undo the commit. A fresh authorized session can check the identical command using its original nonce.
+
+An already authorized synthetic send requires a durable outcome even if its initiator's session ends. After the dispatch transaction commits, the service records only the observed receipt or an unknown result for that proposal. No user session is carried into background work. Unknown results do not authorize another send.

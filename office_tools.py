@@ -516,10 +516,10 @@ class Tools:
             if receipt != sha(packet):
                 raise ValueError("Unverified receipt")
         except Exception:
-            with self.tx():
+            with self.tx(settlement=True):
                 self.db.execute("UPDATE proposals SET state='unknown' WHERE id=?", (i,))
             fail(503, "Delivery unknown; reconcile manually")
-        with self.tx():
+        with self.tx(settlement=True):
             self.db.execute(
                 "UPDATE proposals SET state='delivered',terminal=? WHERE id=?",
                 (receipt, i),

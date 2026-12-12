@@ -2,6 +2,7 @@
 
 import json
 import time
+from contextvars import ContextVar
 
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
@@ -37,6 +38,10 @@ class Office(Files, Tools, Central):
         self.now, self.fault, self.next_tick = clock, fault, 0.0
         self.store = Objects(root, fault)
         self.last_actor = ""
+        # Request credentials remain local to the authenticated caller. Workers
+        # and offline commands continue to use the durable authority directly.
+        self._session_check = ContextVar("session_check", default=None)
+        self._pending_revocations = None
         super().__init__(ledger, engine or Extractive(), workers)
 
     def _backup_legacy(self, path):
@@ -119,8 +124,7 @@ class Office(Files, Tools, Central):
                 "UPDATE work SET last_sig=?,reason=?,cursor=? WHERE task=?",
                 (sig, state, event, task),
             )
-            if task in self.native_claims:
-                self.native_claims[task][1].revoke("policy-or-source")
+            self._revoke_claim(task, "policy-or-source")
         elif event > w["cursor"]:
             self.db.execute("UPDATE work SET cursor=? WHERE task=?", (event, task))
 
@@ -435,8 +439,7 @@ class Office(Files, Tools, Central):
                     (task,),
                 )
                 self.event("close", str(task), actor)
-                if task in self.native_claims:
-                    self.native_claims[task][1].revoke("close")
+                self._revoke_claim(task, "close")
                 return {"closed": True}
 
             return self.remember(actor, "cancel", nonce, [task], save)

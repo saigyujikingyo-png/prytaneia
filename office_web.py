@@ -356,13 +356,35 @@ class Handler(BaseHTTPRequestHandler):
                 return d
 
             data = json.loads(raw, object_pairs_hook=unique)
-            initial = stamp(a)
-            result = dispatch(a, actor, op, data, self.server.sink)
-            current = initial if op in READS else stamp(a)
+
+            def session_check(committing=False):
+                nonlocal current
+                if self.server.principal(token) != actor:
+                    fail(401, "Session changed")
+                if op == "batch" and isinstance(data, dict) and "expires" in data:
+                    if (
+                        isinstance(data["expires"], (int, float))
+                        and a.now() >= data["expires"]
+                    ):
+                        fail(409, "Task scope expired")
+                if committing and op not in READS:
+                    # Capture our own revision while the SQLite writer still
+                    # holds the lock. Never adopt a later caller's permission state.
+                    current = stamp(a)
+
+            current = stamp(a)
+            session_check()
+            binding = a._session_check.set(session_check)
+            try:
+                result = dispatch(a, actor, op, data, self.server.sink)
+            finally:
+                a._session_check.reset(binding)
 
             def guard():
-                if self.server.principal(token) != actor or stamp(a) != current:
-                    fail(409, "Authority changed; refresh")
+                with a.cv:
+                    session_check()
+                    if stamp(a) != current:
+                        fail(409, "Authority changed; refresh")
 
             if isinstance(result, bytes):
                 return self.send_body(200, result, "application/octet-stream", guard)

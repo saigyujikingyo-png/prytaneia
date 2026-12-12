@@ -41,17 +41,40 @@ def sha(data):
 
 
 class Files:
+    def _revoke_claim(self, task, reason):
+        claim = self.native_claims.get(task)
+        if claim is None:
+            return
+        signal = claim[1]
+        if self._pending_revocations is None:
+            # An elapsed deadline observed by the worker loop needs no user command.
+            signal.revoke(reason)
+        else:
+            self._pending_revocations.append((signal, reason))
+
     @contextmanager
-    def tx(self):
+    def tx(self, *, settlement=False):
         with self.cv:
+            # Only recording the outcome of a previously committed send can
+            # outlive the initiating session. No new effect is admitted here.
+            check = None if settlement else self._session_check.get()
+            if check:
+                check(False)
             self.db.execute("BEGIN IMMEDIATE")
+            pending = self._pending_revocations = []
             try:
                 yield
                 self.fault("before_commit")
+                if check:
+                    check(True)
                 self.db.commit()
             except BaseException:
                 self.db.rollback()
                 raise
+            finally:
+                self._pending_revocations = None
+            for signal, reason in pending:
+                signal.revoke(reason)
             self.fault("after_commit")
             self.cv.notify_all()
 
