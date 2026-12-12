@@ -361,6 +361,7 @@ class Tools:
             return {"source": source, "cursor": r["revision"], "value": r["value"]}
 
     def propose(self, actor, doc, v, dest, purpose, body, expiry, nonce):
+        ident(v)
         if (
             dest not in ("fixture:inbox", "fixture:restricted")
             or not self.now() < finite(expiry) <= self.now() + 3600

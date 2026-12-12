@@ -25,13 +25,17 @@ def fail(status=404, message="Resource unavailable"):
 
 
 def scalar(s, maximum=160):
-    if not isinstance(s, str) or not 0 < len(s.strip()) <= maximum or "\x00" in s:
+    if not isinstance(s, str) or len(s) > maximum or not s.strip() or "\x00" in s:
         fail(400, "Invalid text")
     return s
 
 
 def finite(n):
-    if type(n) not in (float, int) or not math.isfinite(n):
+    if (
+        type(n) not in (float, int)
+        or (type(n) is int and not -(2**63) <= n < 2**63)
+        or not math.isfinite(n)
+    ):
         fail(400, "Invalid time")
     return n
 
@@ -297,7 +301,8 @@ class Files:
 
     def rule(self, actor, doc, whom, action, active, expires, nonce):
         if (
-            action not in ACTIONS
+            not isinstance(action, str)
+            or action not in ACTIONS
             or type(active) is not bool
             or not isinstance(whom, str)
             or whom[:2] not in ("p:", "g:")
@@ -344,7 +349,7 @@ class Files:
             )
 
     def request_access(self, actor, doc, action, nonce):
-        if action not in ACTIONS:
+        if not isinstance(action, str) or action not in ACTIONS:
             fail(400, "Unknown action")
         ident(doc)
         with self.tx():
@@ -432,6 +437,8 @@ class Files:
 
     def draft(self, actor, doc, stream, parent, source, nonce, *, source_check=None):
         source = scalar(source)
+        if parent is not None:
+            ident(parent)
         if source.startswith("workspace:") != (source_check is not None):
             fail(400, "Workspace origins are assigned by the service")
         with self.cv:
@@ -512,7 +519,7 @@ class Files:
     def version(self, actor, doc, v=None, *, download=False):
         self.need(actor, doc, "download" if download else "read")
         head = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
-        v = v or head
+        v = head if v is None else ident(v)
         r = self.one("SELECT * FROM versions WHERE id=? AND doc=?", (v, doc))
         if not r:
             fail()
@@ -555,6 +562,7 @@ class Files:
             return visible
 
     def review(self, actor, doc, draft, nonce):
+        ident(draft)
         with self.tx():
             self.need(actor, doc, "read", "publish")
             r = self.version(actor, doc, draft)
@@ -572,6 +580,9 @@ class Files:
             return self.remember(actor, "review", nonce, [doc, draft], save)
 
     def publish(self, actor, doc, v, expected, nonce, *, restore=False):
+        ident(v)
+        if expected is not None:
+            ident(expected)
         op = "restore" if restore else "publish"
         command = [doc, v, expected]
 
@@ -633,6 +644,8 @@ class Files:
             return self.remember(actor, op, nonce, command, save)
 
     def diff(self, actor, doc, left, right):
+        ident(left)
+        ident(right)
         a = self.read(actor, doc, left)
         b = self.read(actor, doc, right)
         try:

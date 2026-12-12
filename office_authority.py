@@ -227,16 +227,16 @@ class Office(Fields, Files, Tools, Central):
     def watch(self, actor, doc, question, selector, pinned, topics, ttl, budget, nonce):
         scalar(question, 2000)
         if selector not in ("latest", "exact") or (
-            (selector == "exact") != bool(pinned)
+            (selector == "exact") != (pinned is not None)
         ):
             fail(400, "Invalid selector")
-        if (
-            not isinstance(topics, list)
-            or len(topics) > 8
-            or len(set(topics)) != len(topics)
-        ):
+        if pinned is not None:
+            ident(pinned)
+        if not isinstance(topics, list) or len(topics) > 8:
             fail(400, "Invalid prerequisites")
         topics = sorted(ident(t) for t in topics)
+        if len(set(topics)) != len(topics):
+            fail(400, "Duplicate prerequisites")
         return self._register(
             actor, doc, question, selector, pinned, topics, ttl, budget, nonce
         )

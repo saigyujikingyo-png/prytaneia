@@ -87,7 +87,7 @@ READS = {
 
 
 def content_search(a, actor, project, query):
-    if not isinstance(query, str) or not 1 <= len(query.strip()) <= 160:
+    if not isinstance(query, str) or len(query) > 160 or not query.strip():
         fail(400, "Invalid search")
     found = []
     for r in a.listing(actor, project):

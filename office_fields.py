@@ -83,8 +83,6 @@ class Fields:
         integer(expected)
         if value is not None:
             scalar(value, 2000)
-            if len(value) > 2000:
-                fail(400, "Field exceeds 2000 characters")
         with self.tx():
             self.need(actor, doc, "read", "publish")
 
