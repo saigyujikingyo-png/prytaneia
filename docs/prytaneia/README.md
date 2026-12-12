@@ -1,0 +1,36 @@
+# Prytaneia · 共享认知基础设施
+
+**One hearth. Many minds.**  一处共同的炉火，许多独立的思想。
+
+销售希望在采购确认交期时收到答复。采购有权确认这份订单，销售有权读它。即使推理服务关闭，两人也能各自离开工作台再回来。交期更正会替代旧回执。旧依据失效时，之后的读取会隐去旧内容。两人的私人草稿仍由各自控制。
+
+## 产品边界
+
+| 名称 | 职责 | 边界 |
+| --- | --- | --- |
+| Prytaneia（原 Galatea Office） | 整个独立办公产品。维护组织文件、事实、授权、持续任务、工具和可替换的计算服务 | 保留人工工作流、专业判断、审批和申诉。仅处理明确交付或获授权的资料。禁止员工行为监控、按计算用量排名和扫描私人桌面 |
+| Hestia（Ἑστία） | 组织内逻辑统一的持续智能体。按同一套制度服务获授权的员工和管理人员 | 任务、工作区、提示和回执按权限隔离。模型不得自授权限、改写制度或把生成内容当成已执行的事务。本分支仅实施其中有明确合同的流程 |
+| Galatea | 独立的具身认知、神经状态、感知、记忆和学习研究 | 研究环境、身份、数据和硬件实验与这里分开。产品没有依赖该项目的运行时 |
+
+共享意味着对当前有权事实和任务负责的逻辑权威只有一个。每位参与者可以选择不用模型。人类发布的确认记录表明谁在什么正式版本上作了陈述。它不能证明供应商已经发货。Prytaneia Git、Runtime、Workspace、Constitution 仍是描述性的工作名称。
+
+## 名称及仓库映射
+
+截至 2026-12-12，[所有者命名决议](https://github.com/saigyujikingyo-png/galatea-office/blob/6d7b4ec3134836e738370573bc33d9e82ed11ec3/docs/ADR-prytaneia-hestia-20261210.md) 的状态为 `OWNER_APPROVED_NAMING / MIGRATION_PENDING / DOCUMENTATION_ONLY`。[PR #5](https://github.com/saigyujikingyo-png/galatea-office/pull/5) 仍在审阅流程中。按稳定的 GitHub 仓库 ID `1475769088` 查询，返回 [saigyujikingyo-png/galatea-office](https://github.com/saigyujikingyo-png/galatea-office)。`galatea_office` 是对话中用过的写法。没有把猜测的新地址写入远端或安装说明。
+
+本地后续开发起点为 [Alpha #4](https://github.com/saigyujikingyo-png/galatea-office/pull/4) 的 [2c267aa](https://github.com/saigyujikingyo-png/galatea-office/commit/2c267aabbd84ba039fc102a3836fa24ba76a1924)。#4 与 #5 各自保留。本分支没有切换公共品牌及持久身份。今后做专门迁移时，先核 GitHub 数字 ID 和目标源码祖先，再处理以下兼容面。
+
+| 兼容面 | 当前约定与检查 |
+| --- | --- |
+| 项目入口 | 保留旧仓库、PR 和提交链接，保留许可和署名。公共 README、工作台标题、引文元数据由独立迁移处理 |
+| 运行入口 | `office_web.py`、`office_*.py`、导入名、部署参数及工作目录不随称呼改变。旧示例使用原有命令 |
+| 认证与协议 | 签发者 `office-gateway`、受众 `galatea-office-alpha` 和已认证的 API 继续严格校验。别名不得扩大受众或放宽权限 |
+| 持久状态 | `ledger.sqlite`、内容寻址对象、命令标识、任务版本与回执保留。后续的结构升级单独执行和验证，不能靠改文件名完成 |
+| 推理与实验 | 权重锁、缓存隔离、容器标签、原测量与工件目录按原合同。不同机型或模型的结论不可互换。发布、分发名、域名和部署各自另行决定 |
+
+## 这一版可以实际验证什么
+
+- [本机合成工作台](../alpha/operations.md) 支持关闭推理。登录两个独立的合成会话，对同一份文件分别授予阅读、阅读与发布权限。选择「确认事项」，一侧指定确认人并跟进，另一侧在正式版本上预览并发布。再更正、撤回、发布新版本，逐次核对记录与回执。
+- [API 与权限](../alpha/api.md) 说明事项键、版本和预期记录的比较、回执替代、任务衍生草稿、临时权限与交付边界。工作台只显示上次查询时的快照。已合法送达并另行保存的副本无法远程收回。
+- [订阅成本实测](confirmed-field-trial.md) 用 128 个任务检验一次变更影响了哪些订阅。观察范围限于合成 CPU 环境。没有换算组织生产率。
+- 企业选定配置为双 RTX PRO 4000 Blackwell 与 Qwen4-35B-A3B NVFP4。保留[目标配置与验证缺口](../alpha/hardware.md)。本次没有访问设备或运行模型。CPU 合成验证无法替代双卡推理、生产合规、外部事务和独立审查。
