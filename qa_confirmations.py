@@ -8,6 +8,7 @@ import threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
+from qa_loopback import chromium, local_page
 from office_authority import Office, Offline
 from office_web import Server
 
@@ -55,34 +56,11 @@ def scenario(out):
                     target=server.serve_forever, args=(0.02,), daemon=True
                 )
                 thread.start()
-                browser = pw.chromium.launch(
-                    headless=True,
-                    args=[
-                        "--disable-gpu",
-                        "--disable-software-rasterizer",
-                        "--disable-background-networking",
-                        "--disable-dev-shm-usage",
-                        "--no-first-run",
-                        "--disable-component-update",
-                        "--disable-sync",
-                    ],
-                )
+                browser = chromium(pw)
                 start = "http://127.0.0.1:%d/" % server.server_port
 
-                def filter_request(route):
-                    if not route.request.url.startswith(start):
-                        external.append("blocked")
-                        return route.abort()
-                    return route.continue_()
-
                 def login(actor):
-                    ctx = browser.new_context(
-                        viewport={"width": 1280, "height": 920},
-                        locale="zh-CN",
-                        service_workers="block",
-                    )
-                    ctx.route("**/*", filter_request)
-                    page = ctx.new_page()
+                    page = local_page(browser, start, external, height=920)
                     page.set_default_timeout(3500)
                     page.on("pageerror", lambda e: log.append(str(e)))
                     page.on(

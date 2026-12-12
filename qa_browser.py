@@ -8,6 +8,7 @@ import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
+from qa_loopback import chromium, local_page
 from office_authority import Office
 from office_web import Server, demo_seed
 
@@ -23,7 +24,7 @@ def main(out):
                     target=s.serve_forever, kwargs={"poll_interval": 0.025}, daemon=True
                 )
                 t.start()
-                browser = pw.chromium.launch(headless=True)
+                browser = chromium(pw)
                 report = {
                     "browser": browser.version,
                     "transport": "loopback",
@@ -31,15 +32,13 @@ def main(out):
                     "screens": [],
                 }
                 errors = []
-                page = browser.new_page(
-                    viewport={"width": 1280, "height": 860}, locale="zh-CN"
-                )
+                url = f"http://127.0.0.1:{s.server_port}/"
+                page = local_page(browser, url, errors)
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.on(
                     "console",
                     lambda m: errors.append(m.text) if m.type == "error" else None,
                 )
-                url = f"http://127.0.0.1:{s.server_port}/"
                 try:
                     page.goto(url)
                     expect(page).to_have_title("Galatea Office · 工作台")
@@ -129,4 +128,7 @@ def main(out):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--out", required=True, type=Path)
-    main(p.parse_args().out)
+    out = p.parse_args().out
+    if out.resolve().is_relative_to(Path(__file__).resolve().parent):
+        p.error("Use a new directory outside this checkout")
+    main(out)

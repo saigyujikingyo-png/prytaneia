@@ -58,3 +58,9 @@ Run `python3 -B qa_confirmations.py --out /path/to/new-results` with the optiona
 ## Legacy compatibility
 
 The two-desk demo still runs on its original Central database. On an upgraded Office instance, the Python `inbox` and `task` names use the same filtered projections as the authenticated workbench. Generic demo commands and desk-wide fact queries are disabled there. Existing desk rows stay in the ledger and its migration snapshot. Registering an employee with a matching name does not transfer those rows. Direct Python access remains a trusted service integration boundary, so callers must obtain the principal from their authenticated session.
+
+## Workbench selection and in-flight operations
+
+A click binds the browser operation to its current selection. A file selected in one document is cleared on switching documents. If a person switches before a local read completes, the browser cancels the upload before sending. An already submitted command may still commit to the original destination. The browser shows a content-free reminder to check the original record. It never resubmits the command or inserts the late response into a different document. A second selection of the same document also counts as a new view. Previously downloaded bytes cannot be recalled.
+
+Run `python3 -B qa_selection.py --out /path/to/new-results` in the same optional browser environment. This delays a real local File read and real local server replies, and checks the committed draft counts of three synthetic documents. All browser checks use temporary profiles and block non-fixture requests.
