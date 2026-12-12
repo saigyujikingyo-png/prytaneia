@@ -357,6 +357,15 @@ class Office(Fields, Files, Tools, Central):
                 actor, "fact", nonce, [doc, topic, text, expected], save
             )
 
+    def _adapter_blocker(self, w):
+        if w["selector"] == "confirmed":
+            return None if w["adapter"] == FIELD_ADAPTER else "adapter changed"
+        if "off" in (w["adapter"], self.engine.name):
+            return "model disabled"
+        if w["adapter"] != self.engine.name:
+            return "adapter changed"
+        return None
+
     def _claim_doc(self, t):
         task = t["id"]
         self._refresh(task, self.checkpoint())
@@ -369,14 +378,16 @@ class Office(Fields, Files, Tools, Central):
             return None
         count = self.one("SELECT count(*) FROM attempts WHERE task=?", (task,))[0]
         field = w["selector"] == "confirmed"
-        if count >= w["budget"] or (not field and self.engine.name == "off"):
+        blocker = self._adapter_blocker(w)
+        if count >= w["budget"] or blocker:
             state = "exhausted" if count >= w["budget"] else "blocked"
             self.db.execute("UPDATE tasks SET state=? WHERE id=?", (state, task))
             self._withdraw_field(w, w["version"])
             self.db.execute(
                 "UPDATE work SET reason=? WHERE task=?",
-                ("attempt budget" if state == "exhausted" else "model disabled", task),
+                ("attempt budget" if state == "exhausted" else blocker, task),
             )
+            self.cv.notify_all()
             return None
         self.db.execute("UPDATE tasks SET state='running' WHERE id=?", (task,))
         evidence = [v, *[f["id"] for f in facts]]
@@ -408,6 +419,7 @@ class Office(Fields, Files, Tools, Central):
             topics=["document"] + topics,
             evidence=evidence,
             _doc=w["doc"],
+            _adapter=w["adapter"],
             _v=v,
             _sig=sig,
             _revoked=signal,
@@ -438,7 +450,9 @@ class Office(Fields, Files, Tools, Central):
     def _valid_doc(self, run):
         w, t = self._work_info(run["id"])
         return (
-            self.now() < w["deadline"] and self._work_signature(w, t)[0] == run["_sig"]
+            self.now() < w["deadline"]
+            and self._adapter_blocker(w) is None
+            and self._work_signature(w, t)[0] == run["_sig"]
         )
 
     def _finish_doc(self, run, answer, error):

@@ -25,6 +25,12 @@ In a batch, `head`, the title search result's `head`, `read` and the reply's `ve
 
 A changed task revision or lost authority rejects the whole result. Completed tool calls are recorded together at the final check, with both source version IDs for a comparison and no file source for arithmetic. This receipt confirms calculation under the task's authority. It cannot confirm network delivery to an employee.
 
+## Task execution and replacement workers
+
+The service pins the configured adapter name when a person registers a generation task. If the task becomes ready after a service restart with another adapter, the service stops before materializing its documents. A task registered with inference off stays manual. A task can use authorized deterministic reads without an available model. A task already answered can keep its still-current receipt. A later revision requiring a different adapter is blocked.
+
+Use `task` to check `state`, `adapter` and `reason`. For a deliberate change of mode, close the old task and register a new one with its own identity. The service does not submit the old prompt to the new backend. A different process serving the same declared profile is permitted. This check binds the configured adapter ID only. The operator must still verify any deployed model, template, runtime, endpoint and weight locks separately. Exact field subscriptions retain their deterministic adapter regardless of the configured model.
+
 ## Session and commit order
 
 A session must still identify the same person after the request body arrives, when admitting a write transaction, immediately before committing it and when reserving response bytes. Changes during staging can leave an unreferenced blob eligible for cleanup. A rejected transaction cannot create a version, a successful command receipt or a worker cancellation signal. Once SQLite commits, lost authorization prevents protected replies but does not undo the commit. A fresh authorized session can check the identical command using its original nonce.

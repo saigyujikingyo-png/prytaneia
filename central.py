@@ -367,7 +367,12 @@ class Central:
             try:
                 if "_doc" in run:
                     self._materialize(run)
-                answer = self.engine.generate(run, lambda: self._current(run))
+                engine = self.engine
+                # A restarted or replaced worker may serve other profiles. Keep
+                # this dispatch bound to the adapter that the task admitted.
+                if "_doc" in run and engine.name != run["_adapter"]:
+                    raise Obsolete("Execution profile changed before dispatch")
+                answer = engine.generate(run, lambda: self._current(run))
                 if not isinstance(answer, str) or not answer.strip() or len(answer) > 32000:
                     raise ValueError("empty or oversized model output")
                 error = None
