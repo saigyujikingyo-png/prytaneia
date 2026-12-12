@@ -72,3 +72,11 @@ The two-desk demo still runs on its original Central database. On an upgraded Of
 A click binds the browser operation to its current selection. A file selected in one document is cleared on switching documents. If a person switches before a local read completes, the browser cancels the upload before sending. An already submitted command may still commit to the original destination. The browser shows a content-free reminder to check the original record. It never resubmits the command or inserts the late response into a different document. A second selection of the same document also counts as a new view. Previously downloaded bytes cannot be recalled.
 
 Run `python3 -B qa_selection.py --out /path/to/new-results` in the same optional browser environment. This delays a real local File read and real local server replies, and checks the committed draft counts of three synthetic documents. All browser checks use temporary profiles and block non-fixture requests.
+
+## Reading a busy inbox
+
+For incremental consumers, `inbox` still returns up to 100 projections in ascending order. Supply the last seen ID as `after`, optionally restricted to one owned `task`. Keep advancing past withdrawals. A withdrawal carries a receipt ID and no old text or evidence.
+
+The workbench uses `inbox.page` for a person's inbox across projects. Start with `{}` for up to 20 entries, newest first. Read `entries` and pass the returned `before` to get older entries. Stop at `null`. A non-null boundary is a positive integer, exclusive and scoped by the authenticated owner on every request. An ID is only a position in the list. It grants no right to the corresponding message. New arrivals do not move older page boundaries. Refresh the first page to see them. Each read re-evaluates the same source, revision, deadline and permissions as the incremental API. The UI keeps no history of prior pages. Neither API acknowledges, deletes or marks a message as read.
+
+The CPU-only `qa_browser.py` exercise walks 115 unique receipts across six pages, including six current corrections after the first hundred. It then withdraws the confirmation, reloads the first page and checks that the old text and markup do not survive. The targeted HTTP tests additionally change access and append receipts between page reads.

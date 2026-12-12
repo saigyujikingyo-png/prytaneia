@@ -58,8 +58,17 @@
   </dialog>
 </section>
 <section id="scratch" class="tab" hidden><p class="eyebrow">PRIVATE WORKSPACE</p><h1>我的临时草稿</h1><p>本区文件不会自动发布。到期前可保存为项目文件的草稿。</p><label>选择文件<input type="file" id="scratchfile"></label><button id="put">暂存 24 小时</button> <button id="spaces">查看我的草稿</button><label>草稿编号<input id="item"></label><button id="loadSpace">下载临时文件</button> <button id="promote">提交至所选项目文件待审</button> <button id="clear">清除此草稿</button></section>
-<section id="tasks" class="tab" hidden><p class="eyebrow">TASK LEDGER</p><h1>持续任务</h1><p>以已选择的项目文件为依据。正式版本变化会唤醒订阅了最新版本的任务。</p><label>任务目标<input id="question" value="整理当前正式记录"></label><label>依据<select id="selector"><option value="latest">最新正式版本</option><option value="exact">固定到所选版本</option></select></label><label>还需要的事实主题（可留空）<input id="topic"></label><button id="watch">创建任务</button> <button id="tasklist">我的任务</button> <button id="inbox">查看收件箱</button><label>任务编号<input id="task" type="number"></label><button id="inspect">查看任务</button> <button id="cancel">关闭任务</button></section>
+<section id="tasks" class="tab" hidden><p class="eyebrow">TASK LEDGER</p><h1>持续任务</h1><p>以已选择的项目文件为依据。正式版本变化会唤醒订阅了最新版本的任务。</p><label>任务目标<input id="question" value="整理当前正式记录"></label><label>依据<select id="selector"><option value="latest">最新正式版本</option><option value="exact">固定到所选版本</option></select></label><label>还需要的事实主题（可留空）<input id="topic"></label><button id="watch">创建任务</button> <button id="tasklist">我的任务</button> <button id="inbox">我的收件箱</button><label>任务编号<input id="task" type="number"></label><button id="inspect">查看任务</button> <button id="cancel">关闭任务</button></section>
 <section id="policy" class="tab" hidden><p class="eyebrow">ACCESS</p><h1>权限与申请</h1><label>文件编号或收到的文件链接编号<input id="target"></label><label>权限<select id="action"></select></label><button id="request">申请权限</button> <button id="requests">待办申请</button><label>申请编号<input id="req"></label><button id="allow">同意一天</button> <button id="deny">拒绝</button><label>成员或组（p:姓名 或 g:组名）<input id="whom"></label><button id="grant">授予一天</button> <button id="revoke">撤销</button></section>
 <section id="effects" class="tab" hidden><p class="eyebrow">LOCAL FIXTURE</p><h1>交付审批</h1><p>仅模拟本地收件箱。先预览精确正文、附件版本和用途，确认摘要后才能交付。</p><label>用途<input id="purpose"></label><label>正文<textarea id="body"></textarea></label><button id="proposal">提出本地交付</button><label>提案编号<input id="effect"></label><button id="preview">查看待审原文</button><label>核对过的内容摘要<input id="digest"></label><button id="approve">批准此摘要</button> <button id="send">交付模拟收件箱</button></section>
-</div><aside aria-live="polite"><h2>操作结果</h2><pre id="result">就绪</pre></aside></main>
+</div><aside aria-live="polite">
+  <h2 id="resultTitle">操作结果</h2>
+  <div id="mailPager" hidden>
+    <p id="mailStatus"></p>
+    <button id="latestMail">刷新最新</button>
+    <button id="olderMail">查看更早</button>
+    <small>仅限本人 · 含各项目 · 按当前权限和版本核对</small>
+  </div>
+  <pre id="result" tabindex="0">就绪</pre>
+</aside></main>
 </body></html>

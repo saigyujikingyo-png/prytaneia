@@ -8,6 +8,9 @@ const version = () => val("v");
 const target = () => val("target") || doc();
 const nonce = () => crypto.randomUUID();
 const display = value => {
+  mailBefore = null;
+  el("mailPager").hidden = true;
+  el("resultTitle").textContent = "操作结果";
   el("result").textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
 };
 
@@ -64,6 +67,7 @@ function run(id, action, event = "onclick") {
 }
 
 function tab(id) {
+  if (!el("mailPager").hidden) display("就绪");
   document.dispatchEvent(new CustomEvent("office:tab", {detail: id}));
   for (const panel of document.querySelectorAll(".tab")) panel.hidden = panel.id !== id;
   for (const b of document.querySelectorAll("[data-tab]")) {
@@ -237,7 +241,43 @@ for (const [button, op] of [["inspect", "task"], ["cancel", "cancel"]]) {
   run(button, request => request(op, {task: Number(val("task")), ...(op === "cancel" ? {nonce: nonce()} : {})}));
 }
 run("tasklist", request => request("tasks"));
-run("inbox", request => request("inbox"));
+// The inbox spans this person's projects. Keep only the paging boundary.
+let mailBefore = null;
+async function showInbox(request, before = null) {
+  display("正在核对回执…");
+  const {entries, before: next} = await request("inbox.page", {before});
+  const result = el("result");
+  result.replaceChildren();
+  el("resultTitle").textContent = "我的收件箱";
+  el("mailPager").hidden = false;
+  el("olderMail").hidden = next === null;
+  mailBefore = next;
+  const active = entries.filter(item => item.kind !== "withdrawn").length;
+  el("mailStatus").textContent = entries.length
+    ? `${before === null ? "最新" : "较早"} ${entries.length} 条 · 本页有效 ${active} 条`
+    : "还没有回执";
+  for (const item of entries) {
+    const card = document.createElement("span");
+    const heading = document.createElement("strong");
+    const summary = document.createElement("small");
+    const expired = item.kind === "withdrawn";
+    const kind = expired ? "已失效" : item.kind === "correction" ? "更正" : "新回执";
+    card.className = expired ? "mail-entry expired" : "mail-entry";
+    heading.textContent = `${kind} · 任务 ${item.task}`;
+    if (item.field) {
+      const topic = Array.from(el("fieldTopic").options).find(o => o.value === item.field.topic);
+      heading.textContent += ` · ${topic?.textContent || item.field.topic} · ${item.field.author}`;
+    }
+    summary.textContent = `回执 #${item.id}` + (item.replaces ? ` · 关联 #${item.replaces}` : "");
+    card.append(heading, summary);
+    if (!expired) card.append(document.createTextNode(item.text));
+    result.append(card);
+  }
+  result.scrollTop = 0;
+}
+run("inbox", request => showInbox(request));
+run("latestMail", request => showInbox(request));
+run("olderMail", request => showInbox(request, mailBefore));
 
 run("request", request => request("access", {doc: target(), action: val("action"), nonce: nonce()}));
 run("requests", request => request("requests", {doc: target()}));

@@ -551,46 +551,65 @@ class Office(Fields, Files, Tools, Central):
             WHERE m.owner=? AND m.id>? AND (? IS NULL OR m.task=?) ORDER BY m.id LIMIT 100""",
                 (actor, integer(after), task, task),
             ).fetchall()
-            result = []
-            for r in rows:
-                w, t = self._work_info(r["task"])
-                sig, selected, facts = self._work_signature(w, t)
+            return self._project_mail(rows)
+
+    def inbox_page(self, actor, before=None):
+        """A short newest-first view. New arrivals cannot shift the next page."""
+        high = 2**63 - 1 if before is None else integer(before, 1) - 1
+        size = 20
+        with self.cv:
+            rows = self.db.execute(
+                """SELECT m.*,p.doc,p.source FROM mail m JOIN projections p ON p.mail=m.id
+                   WHERE m.owner=? AND m.id<=? ORDER BY m.id DESC LIMIT ?""",
+                (actor, high, size + 1),
+            ).fetchall()
+            return dict(
+                entries=self._project_mail(rows[:size]),
+                before=rows[size - 1]["id"] if len(rows) > size else None,
+            )
+
+    def _project_mail(self, rows):
+        # Both views check the current source under the authority lock.
+        result = []
+        for r in rows:
+            w, t = self._work_info(r["task"])
+            sig, selected, facts = self._work_signature(w, t)
+            current = (
+                self.now() < w["deadline"]
+                and sig not in ("blocked", "waiting", "expired")
+                and sig == w["last_sig"]
+                and w["version"] == r["version"]
+                and w["state"] == "answered"
+            )
+            details = {}
+            if current and w["selector"] == "confirmed":
+                (fact,) = facts
                 current = (
-                    self.now() < w["deadline"]
-                    and sig not in ("blocked", "waiting", "expired")
-                    and sig == w["last_sig"]
-                    and w["version"] == r["version"]
-                    and w["state"] == "answered"
+                    r["doc"] == w["doc"]
+                    and r["source"] == selected
+                    and json.loads(r["evidence"]) == [selected, fact["id"]]
+                    and r["text"] == fact["text"]
                 )
-                details = {}
-                if current and w["selector"] == "confirmed":
-                    (fact,) = facts
-                    current = (
-                        r["doc"] == w["doc"]
-                        and r["source"] == selected
-                        and json.loads(r["evidence"]) == [selected, fact["id"]]
-                        and r["text"] == fact["text"]
+                if current:
+                    details["field"] = dict(
+                        doc=w["doc"],
+                        version=selected,
+                        topic=fact["topic"],
+                        author=fact["author"],
+                        event=fact["id"],
                     )
-                    if current:
-                        details["field"] = dict(
-                            doc=w["doc"],
-                            version=selected,
-                            topic=fact["topic"],
-                            author=fact["author"],
-                            event=fact["id"],
-                        )
-                result.append(
-                    dict(
-                        **details,
-                        id=r["id"],
-                        task=r["task"],
-                        kind=r["kind"] if current else "withdrawn",
-                        replaces=r["replaces"],
-                        text=r["text"] if current else None,
-                        evidence=json.loads(r["evidence"]) if current else [],
-                    )
+            result.append(
+                dict(
+                    **details,
+                    id=r["id"],
+                    task=r["task"],
+                    kind=r["kind"] if current else "withdrawn",
+                    replaces=r["replaces"],
+                    text=r["text"] if current else None,
+                    evidence=json.loads(r["evidence"]) if current else [],
                 )
-            return result
+            )
+        return result
 
     def cancel(self, actor, task, nonce):
         with self.tx():
