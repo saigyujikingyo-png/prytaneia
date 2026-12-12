@@ -42,6 +42,7 @@ class Office(Files, Tools, Central):
         # and offline commands continue to use the durable authority directly.
         self._session_check = ContextVar("session_check", default=None)
         self._pending_revocations = None
+        self._write_deadline = None
         super().__init__(ledger, engine or Extractive(), workers)
 
     def _backup_legacy(self, path):
@@ -55,13 +56,20 @@ class Office(Files, Tools, Central):
                 "UPDATE proposals SET state='unknown' WHERE state='inflight'"
             )
 
-    def _signature(self, actor, doc, selector, pinned, topics):
-        if not self.allowed(actor, doc, "read"):
+    def _signature(self, actor, doc, selector, pinned, topics, *, require=False):
+        # Observe rights for reconciliation, require them through commit when
+        # acting on the evidence on behalf of a person.
+        if require:
+            self.need(actor, doc, "read")
+        elif not self.allowed(actor, doc, "read"):
             return "blocked", None, []
         head = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
         v = head if selector == "latest" else pinned
-        if v and v != head and not self.allowed(actor, doc, "history"):
-            return "blocked", None, []
+        if v and v != head:
+            if require:
+                self.need(actor, doc, "history")
+            elif not self.allowed(actor, doc, "history"):
+                return "blocked", None, []
         facts = []
         for topic in topics:
             r = self.one(

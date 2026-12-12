@@ -54,7 +54,10 @@ class Tools:
             or w["deadline"] <= self.now()
         ):
             fail()
-        sig, _, _ = self._signature(actor, w["doc"], w["selector"], w["pinned"], topics)
+        self._valid_until(w["deadline"])
+        sig, _, _ = self._signature(
+            actor, w["doc"], w["selector"], w["pinned"], topics, require=True
+        )
         if sig in {"waiting", "blocked"}:
             fail()
         return encode([w["version"], sig])
@@ -132,6 +135,7 @@ class Tools:
             )
             if row is None or not self._workspace_visible(actor, row):
                 fail()
+            self._valid_until(row["expires"])
             if row["task"] is not None:
                 work, _ = self._work_info(row["task"])
                 if work["doc"] != doc:
@@ -205,8 +209,9 @@ class Tools:
             expires, w["deadline"]
         ):
             fail(409, "Task scope expired")
+        self._valid_until(min(expires, w["deadline"]))
         sig, selected, _ = self._signature(
-            actor, w["doc"], w["selector"], w["pinned"], topics
+            actor, w["doc"], w["selector"], w["pinned"], topics, require=True
         )
         if sig == "blocked":
             fail()
@@ -376,6 +381,7 @@ class Tools:
             ):
                 fail(409, "Current formal version required")
             expiry = float(expiry)
+            self._valid_until(expiry)
             data = [actor, doc, v, r["blob"], dest, purpose, body, expiry]
             digest = sha(encode(data).encode())
 
@@ -413,6 +419,7 @@ class Tools:
             != r["version"]
         ):
             fail(409, "Proposal expired or superseded")
+        self._valid_until(r["expires"])
         version = self.version(actor, r["doc"], r["version"], download=True)
         now_digest = sha(
             encode(

@@ -62,17 +62,21 @@ class Files:
                 check(False)
             self.db.execute("BEGIN IMMEDIATE")
             pending = self._pending_revocations = []
+            self._write_deadline = math.inf
             try:
                 yield
                 self.fault("before_commit")
                 if check:
                     check(True)
+                if self.now() >= self._write_deadline:
+                    fail(409, "Command authority or evidence expired")
                 self.db.commit()
             except BaseException:
                 self.db.rollback()
                 raise
             finally:
                 self._pending_revocations = None
+                self._write_deadline = None
             for signal, reason in pending:
                 signal.revoke(reason)
             self.fault("after_commit")
@@ -114,23 +118,40 @@ class Files:
         ):
             fail()
 
-    def allowed(self, actor, doc, action):
-        return bool(
-            self.one(
-                """
-        SELECT 1 FROM docs d JOIN members m ON m.project=d.project
+    def _active_grant(self, actor, doc, action):
+        # Independent grants are alternatives. Keep the longest valid one,
+        # preferring an unbounded authorization over any fixed expiry.
+        return self.one(
+            """
+        SELECT g.expires FROM docs d JOIN members m ON m.project=d.project
         JOIN grants g ON g.doc=d.id
         WHERE m.person=? AND d.id=? AND g.action=? AND (g.expires IS NULL OR g.expires>?)
         AND (g.whom='p:'||m.person OR g.whom IN
         (SELECT 'g:'||tm.team FROM team_members tm JOIN teams t ON t.id=tm.team
-         WHERE tm.person=m.person AND t.project=d.project)) LIMIT 1""",
-                (actor, doc, action, self.now()),
-            )
+         WHERE tm.person=m.person AND t.project=d.project))
+        ORDER BY g.expires IS NULL DESC, g.expires DESC LIMIT 1""",
+            (actor, doc, action, self.now()),
         )
 
+    def allowed(self, actor, doc, action):
+        return self._active_grant(actor, doc, action) is not None
+
+    def _valid_until(self, deadline):
+        # Files.tx holds the sole writer lock. Track only time bounds used
+        # to admit this command, never expiries on unrelated resources.
+        if self._write_deadline is not None:
+            self._write_deadline = min(self._write_deadline, deadline)
+
     def need(self, actor, doc, *actions):
-        if not all(self.allowed(actor, doc, a) for a in actions):
-            fail()
+        until = math.inf
+        for action in actions:
+            grant = self._active_grant(actor, doc, action)
+            if grant is None:
+                fail()
+            if grant[0] is not None:
+                until = min(until, grant[0])
+        self._valid_until(until)
+        return until
 
     def seed(self, people, projects, groups=()):
         """Trusted offline provisioning, never an HTTP operation. Returns tokens only at creation."""
@@ -244,7 +265,7 @@ class Files:
         if expires is not None:
             finite(expires)
         with self.tx():
-            self.need(actor, doc, "grant", action)
+            until = self.need(actor, doc, "grant", action)
             project = self.one("SELECT project FROM docs WHERE id=?", (doc,))[0]
             if whom.startswith("p:"):
                 self.member(whom[2:], project)
@@ -255,21 +276,12 @@ class Files:
 
             def save():
                 if active:
-                    # Delegation cannot outlive the grantor's effective authority for either right.
-                    for a in ("grant", action):
-                        rows = list(
-                            self.db.execute(
-                                """SELECT expires FROM grants WHERE doc=? AND action=? AND
-                        (expires IS NULL OR expires>?) AND (whom=? OR whom IN
-                        (SELECT 'g:'||team FROM team_members WHERE person=?))""",
-                                (doc, a, self.now(), "p:" + actor, actor),
-                            )
-                        )
-                        if rows and all(r[0] is not None for r in rows):
-                            if expires is None or expires > max(r[0] for r in rows):
-                                fail(403, "Grant exceeds delegation lifetime")
-                    if expires is not None and expires <= self.now():
-                        fail(400, "Expiry has passed")
+                    if until < math.inf and (expires is None or expires > until):
+                        fail(403, "Grant exceeds delegation lifetime")
+                    if expires is not None:
+                        if expires <= self.now():
+                            fail(400, "Expiry has passed")
+                        self._valid_until(expires)
                     self.db.execute(
                         "INSERT OR REPLACE INTO grants VALUES(?,?,?,?)",
                         (doc, whom, action, expires),
@@ -328,30 +340,25 @@ class Files:
             r = self.one("SELECT * FROM requests WHERE id=? AND doc=?", (request, doc))
             if not r:
                 fail()
-            self.need(actor, doc, r["action"])
+            until = self.need(actor, doc, "grant", r["action"])
 
             def save():
                 if r["state"] != "pending":
                     fail(409, "Request already decided")
                 if approve:
-                    # Access approvals are short lived and cannot outlive the approver.
-                    limits = []
-                    for a in ("grant", r["action"]):
-                        rights = list(
-                            self.db.execute(
-                                """SELECT expires FROM grants WHERE doc=? AND action=? AND
-                        (expires IS NULL OR expires>?) AND (whom=? OR whom IN
-                        (SELECT 'g:'||team FROM team_members WHERE person=?))""",
-                                (doc, a, self.now(), "p:" + actor, actor),
-                            )
-                        )
-                        if all(x[0] is not None for x in rights):
-                            limits.append(max(x[0] for x in rights))
-                    exp = min([self.now() + 86400, *limits])
-                    self.db.execute(
-                        "INSERT OR REPLACE INTO grants VALUES(?,?,?,?)",
+                    exp = min(self.now() + 86400, until)
+                    self._valid_until(exp)
+                    # A short approval must not reduce a stronger direct grant.
+                    changed = self.db.execute(
+                        """INSERT INTO grants VALUES(?,?,?,?)
+                        ON CONFLICT(doc,whom,action) DO UPDATE SET expires=excluded.expires
+                        WHERE grants.expires IS NOT NULL AND grants.expires < excluded.expires""",
                         (doc, "p:" + r["actor"], r["action"], exp),
-                    )
+                    ).rowcount
+                    if changed:
+                        self.db.execute(
+                            "UPDATE docs SET epoch=epoch+1 WHERE id=?", (doc,)
+                        )
                 self.db.execute(
                     "UPDATE requests SET state=? WHERE id=?",
                     ("approved" if approve else "declined", request),
