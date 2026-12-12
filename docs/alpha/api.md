@@ -52,3 +52,7 @@ The workbench opens **确认事项** after file selection. It offers delivery, q
 `inbox` accepts an optional positive integer `task` filter and the existing `after` cursor. A task number never confers read access. The web view lets the user request a current receipt and discards late responses on project or tab changes. It holds no long-lived push connection. Open pages can retain formerly authorized information until the next interaction. On a conflict or uncertain result, consult the current record and the user's tasks before making another decision.
 
 Run `python3 -B qa_confirmations.py --out /path/to/new-results` with the optional Playwright browser environment to exercise isolated synthetic sales and procurement sessions. The output directory must be new and outside the source tree. Only a local loopback service and a temporary database are used.
+
+## Legacy compatibility
+
+The two-desk demo still runs on its original Central database. On an upgraded Office instance, the Python `inbox` and `task` names use the same filtered projections as the authenticated workbench. Generic demo commands and desk-wide fact queries are disabled there. Existing desk rows stay in the ledger and its migration snapshot. Registering an employee with a matching name does not transfer those rows. Direct Python access remains a trusted service integration boundary, so callers must obtain the principal from their authenticated session.

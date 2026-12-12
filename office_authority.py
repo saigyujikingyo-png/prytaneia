@@ -46,6 +46,20 @@ class Office(Fields, Files, Tools, Central):
         self._write_deadline = None
         super().__init__(ledger, engine or Extractive(), workers)
 
+    # Central also serves the original two-desk demo. A matching name in
+    # that directory must never identify an employee in a migrated ledger.
+    def inbox(self, actor, after=0):
+        return self.messages(actor, after)
+
+    def task(self, actor, task):
+        return self.report(actor, task)
+
+    def facts(self, actor, subject):
+        fail(404, "Use the authenticated document interface")
+
+    def command(self, actor, raw):
+        fail(404, "Use the authenticated document interface")
+
     def _backup_legacy(self, path):
         backup_legacy(self.db, path)
 
