@@ -1,4 +1,4 @@
-"""Standard-library workbench. Bearer sessions are provisioned by the local operator."""
+"""Prytaneia backend API. Bearer sessions are provisioned by the local operator."""
 
 import argparse
 import base64
@@ -9,17 +9,16 @@ import json
 import os
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from central import Rejected, encode
 from office_authority import Office, Offline
 from office_files import fail
-from office_security import local_origin
+from office_security import JsonHandler, local_origin
 from office_storage import MAX_FILE, backup, restore, release_restore
 from office_tools import LocalFixtureSink
 
-STATIC = Path(__file__).with_name("workbench")
 MAX_BODY = 3 << 20
 # Mandatory and optional request fields are explicit. The actor never comes from a request.
 ROUTES = {
@@ -279,13 +278,10 @@ class Server(ThreadingHTTPServer):
             bucket.append(now)
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(JsonHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(7)
-
-    def log_message(self, *args):
-        pass
 
     def send_body(self, status, body, mime="application/json", guard=None):
         if guard:
@@ -293,13 +289,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-        )
         if mime == "application/octet-stream":
             self.send_header(
                 "Content-Disposition", 'attachment; filename="office-document.bin"'
@@ -319,17 +308,6 @@ class Handler(BaseHTTPRequestHandler):
     def serve(self):
         try:
             local_origin(self)
-            if self.command == "GET":
-                files = {
-                    "/": ("index.html", "text/html; charset=utf-8"),
-                    "/app.js": ("app.js", "text/javascript"),
-                    "/fields.js": ("fields.js", "text/javascript"),
-                    "/app.css": ("app.css", "text/css"),
-                }
-                if self.path not in files:
-                    fail(404)
-                p, m = files[self.path]
-                return self.send_body(200, (STATIC / p).read_bytes(), m)
             if (
                 self.command != "POST"
                 or not self.path.startswith("/api/")
@@ -547,7 +525,7 @@ def main():
                     gateway = Gateway(secret)
             with Server(args.port, a, sink, gateway) as server:
                 print(
-                    "Office workbench http://127.0.0.1:" + str(server.server_port),
+                    f"Prytaneia API http://127.0.0.1:{server.server_port}/api/",
                     flush=True,
                 )
                 try:

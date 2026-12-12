@@ -1,6 +1,33 @@
-"""Loopback audience validation used by both the legacy demo and the Alpha API."""
+"""Shared backend HTTP response policy, loopback audience and gateway checks."""
+
+from http.server import BaseHTTPRequestHandler
 
 from central import Rejected
+
+
+class JsonHandler(BaseHTTPRequestHandler):
+    """Use the same transport policy for API replies and parser-level errors."""
+
+    error_content_type = "application/json"
+    error_message_format = '{"error":"HTTP request rejected","status":%(code)d}'
+
+    def log_message(self, *args):
+        # Request targets and fields may contain sensitive values.
+        pass
+
+    def send_error(self, code, message=None, explain=None):
+        # Do not reflect an untrusted method or request line in the status text.
+        super().send_error(code)
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        )
+        super().end_headers()
 
 
 def local_origin(handler):
@@ -28,7 +55,10 @@ class Gateway:
         self.key, self.audience = key, audience
 
     def verify(self, token, app):
-        import base64, hashlib, hmac, json
+        import base64
+        import hashlib
+        import hmac
+        import json
         from central import ident
 
         try:

@@ -1,6 +1,8 @@
-# Alpha acceptance matrix
+# Prytaneia backend acceptance
 
-On a clean export of `c6e5f4a`, all **65 unit and integration tests passed**. The original two-desk demo, browser workflow, policy-fenced restore and six selected-model tokenizer pairs ran again from that export. [Clean-checkout results](../../benchmarks/alpha-v1/clean-checkout.json) identify the source, environment and checks. Each row below specifies its own evidence and scope. Independent review is still required before release.
+The current deliverable is the backend only. Authenticate and exercise it through the [HTTP API](api.md). A4 now tests the service with independent clients and a process restart. A6 has no rendering or browser prerequisite. Historical artifacts retain the scope of the source that produced them. They do not qualify a current deployment.
+
+On a historical export of `c6e5f4a`, all **65 unit and integration tests passed**. The original two-desk demo, browser workflow, policy-fenced restore and six selected-model tokenizer pairs ran again from that export. [Clean-checkout results](../../benchmarks/alpha-v1/clean-checkout.json) identify the source, environment and checks. Each row below specifies its own evidence and scope. Independent review is still required before release.
 
 | Gate | Result | Implementation and evidence |
 | --- | --- | --- |
@@ -8,13 +10,17 @@ On a clean export of `c6e5f4a`, all **65 unit and integration tests passed**. Th
 | A1. File/policy authority | PASS on local Linux | `office_files`, `office_storage`, `office_schema`. Tests cover simultaneous CAS, explicit review, restore as a new version, duplicate and conflicting nonce, expiry, group changes, migration, file integrity, subprocess stops and fenced backup. [Measured restore](../../benchmarks/alpha-v1/recovery.json) |
 | A2. Persistent work | PASS on fixtures | `Office.watch/_refresh/_finish_doc/messages` and the original Central tables. Expected, missing and exact formal versions, topic fanout, draft isolation, stale generator, missed wake-up, closing and corrections. Task-bound private bytes and a slow HTTP download lose access on revoke in `test_alpha_boundaries` |
 | A3. Compute control | PASS for tested CPU/process boundaries | `FairQueue`, `ProcessEngine`, `SupervisedResident`. Subprocess stalls, deadline, simulated memory failure, callback isolation, new-request restart, token budget and TTFT boundaries have dedicated tests. 15 data rows passed the [actual locked tokenizer](../../benchmarks/alpha-v1/tokenizer.json). The current private profile disables APC. Hardware findings have their own row |
-| A4. Employee workbench | PASS on Linux server and Chromium | Authenticated HTTP for 10 fixture identities, two projects, manual publish with model off, tied publication, access request/decision, search, history, workspace and short-lived gateway claims. [Real browser](../../benchmarks/alpha-v1/browser.json) exercised Alice and a second principal at 1280×860 and 390×844. Native Windows deployment, enterprise SSO and assistive-technology certification are NOT_RUN |
+| A4. Authenticated HTTP API | PASS on Linux loopback with inference off | [Service test](../../qa_backend.py) uses three synthetic principals and two consecutive service processes. Across 31 requests, 26 succeeded, four were denied and one stale update conflicted. The test checks publication, recovery of unread confirmations, supersession and revocation. [Response tests](../../test_prytaneia_backend.py) check JSON errors, absent static routes and authorized attachment handling. Enterprise SSO is NOT_RUN |
 | A5. Tools and effects | PASS on local fixtures | `Tools.tool_batch/sync/propose/approve/deliver/reconcile_effect`. Inputs, scope, checks after source changes, decimal budget and object bounds. Destination receipt loss, duplicated send, changed payload, policy expiry and post-acceptance revocation are tested. A real external transaction is outside this authorization |
-| A6. Reference workload and recovery | PASS on the registered CPU envelope | [640 client-operation samples](../../benchmarks/alpha-v1/cpu.json), actual browser report, recovery and clean-checkout regression. Per-client delays are distinct from inference token timing. No measured whole-company saving |
+| A6. Reference workload and recovery | PASS on the registered CPU envelope | [640 client-operation samples](../../benchmarks/alpha-v1/cpu.json), recovery and clean-checkout regression. Per-client delays are distinct from inference token timing. No measured whole-company saving |
 | Single-card Qwen3 regression | PASS on the pinned RTX PRO 4000 | [Actual GPU rows, arrays, traces and independent checker](../../benchmarks/alpha-v1/qwen3-gpu/README.md). Six physical pairs, four full-vocabulary comparisons, 15/15 private answers, six paired HTTP cases, 16 timing pairs and the historical prefix/kernel probes passed. The pressured revised request was faster in 8/8 pairs. Whole-scenario time did not improve consistently |
 | A7. Qwen4 on Spark | NOT_RUN for inference | One-GB10 smoke launcher, offline reviewed text path and pinned ARM image are supplied. No active Office allocation or model forward on GB10 was observed by the time of this report |
 | A7. Qwen4 / selected enterprise board pair | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
 | Production release | NOT_RUN | No production traffic, external writes or company materials. Independent review, identity gateway, key storage, operational recovery and target capacity qualification are outstanding |
+
+## Backend verification
+
+With inference disabled, the [HTTP workflow tests](../../test_prytaneia_backend.py) check access approval without automatic discovery, private workspace isolation, explicit draft publication and closure of task-scoped tools. The delivery check uses only a temporary local fixture. After simulated acknowledgement loss it reconciles the existing receipt without sending another proposal. The [process check](../../qa_backend.py) uses a separate database and restarts the service before the subscriber's first read.
 
 ## Reproduce
 
@@ -25,12 +31,13 @@ R=$(mktemp -d)
 mkdir -m 700 "$R/tmp"
 export TMPDIR="$R/tmp" TMP="$R/tmp" TEMP="$R/tmp" PYTHONDONTWRITEBYTECODE=1
 python3 -B -m unittest discover -v
+python3 -SB qa_backend.py --out "$R/backend.json"
 python3 -B bench_alpha.py --out "$R/cpu.json"
 python3 -B qa_recovery.py --out "$R/restore.json"
 python3 -B demo.py --data "$R/two-desk"
 ```
 
-For browser reproduction use a dedicated Python environment with Playwright 1.56.0 and its Chromium 141 build. Run `python qa_browser.py --out "$R/browser"`. For the real Qwen3 tokenizer checks use Transformers 4.57.6, tokenizers 0.22.1 and Jinja2 3.1.6, then run `python qa_tokenizer.py --tokenizer "$MODEL" --out "$R/tokenizer.json"`. UI screenshots and raw timings will vary. The expected access results, document values and count of affected tasks should not.
+The optional historical Qwen3 tokenizer checks use Transformers 4.57.6, tokenizers 0.22.1 and Jinja2 3.1.6, then run `python qa_tokenizer.py --tokenizer "$MODEL" --out "$R/tokenizer.json"`. Raw timings may vary. The expected access results, document values and count of affected tasks should not.
 
 ## Interpreting the CPU experiment
 
@@ -44,6 +51,6 @@ The measured single-object recovery drill used 131,072 bytes. Backup took 3.37 m
 
 * One host owns the SQLite ledger and the local object store. External administration, backups, TLS and restore approval are trusted boundaries.
 * Alpha work items follow one formal document and up to eight approved fact topics. A revision may cancel or coalesce obsolete work. Arbitrary cross-document workflow programming and a managed enterprise directory are not provided.
-* Workbench search and content extraction use bounded local resources. Office does not index private desktops, process executable uploads or inherit arbitrary connector credentials.
+* Document search and content extraction use bounded local resources. Office does not index private desktops, process executable uploads or inherit arbitrary connector credentials.
 * Check error and incomplete output separately. A successful file operation proves no model quality property. A real GPU model result proves no legal grant or approved external operation.
 * Before release, independently inspect the permission predicates, migration and restore fence, derived workspace handling, native prompt admission, disclosure cutoffs, subprocess lifecycle, and data/telemetry paths. Never import an unrelated system's research data to complete a gate.

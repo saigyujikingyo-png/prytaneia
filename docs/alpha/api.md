@@ -1,6 +1,8 @@
-# Workbench API
+# Prytaneia HTTP API
 
-The [route table and dispatcher](../../office_web.py) are the canonical request-field contract. Use the browser over the local gateway or an explicitly provisioned synthetic session. Office derives the principal from one bearer token. Do not send an actor in the payload. Each call uses POST, a fixed content length and a JSON object. Unknown or duplicate fields are rejected. Body reads and downloads have separate rights.
+The [route table and dispatcher](../../office_web.py) are the canonical request-field contract. Send `POST /api/<operation>` with an explicit content length, `Content-Type: application/json`, one JSON object and one `Authorization: Bearer <session>` header. The service derives the principal from a provisioned session or the configured gateway. Caller-supplied actors, conflicting origins and duplicate or unknown fields are rejected. No cookie, form or interactive login is involved.
+
+Normal replies and errors use JSON. An authorized `download` returns `application/octet-stream` as an attachment. Reading a version and downloading bytes require separate rights. All responses are non-cacheable. There is no HTML rendering or static file path. A request to `GET /` returns JSON 404 even with an active session. Check `POST /api/health` instead. Never treat a partial response as a successful result.
 
 | Employee workflow | Operations in order | What commits |
 | --- | --- | --- |
@@ -12,7 +14,7 @@ The [route table and dispatcher](../../office_web.py) are the canonical request-
 | Read a synthetic connector | `sync.status`, `sync` | Only members of its project can read an available source. Each person advances a separate local cursor. |
 | Propose a synthetic delivery | `propose`, `preview`, `approve`, `deliver`, `reconcile` | Approved bytes and source versions are checked at effect time. Uncertain delivery requires reconciliation. |
 
-For example, an authenticated client sends `POST /api/list` with `{"project":"atlas"}` using its actual project identifier. The response contains only document metadata that this principal can discover. Sending `POST /api/health` with `{}` returns the available compute mode. Per-tenant queue depth is withheld from employees. The workbench script demonstrates each method on the same origin without exposing the session token in a URL.
+For example, an authenticated client sends `POST /api/list` with `{"project":"atlas"}` using its actual project identifier. The response contains only document metadata that this principal can discover. Sending `POST /api/health` with `{}` returns the available compute mode. Per-tenant queue depth is withheld from employees. Keep session material out of URLs, command lines and logs.
 
 Read and download accept an omitted or null version to select the current head. A review, publication, restore, comparison or proposed delivery requires explicit version IDs. Empty strings, booleans and zero never select a version. For `watch`, supply a version for `exact` and JSON null for `latest`. Text limits count the full stored value, including leading and trailing spaces.
 
@@ -22,7 +24,7 @@ Opaque identifiers link requests, work and versions. Mutations that specify a no
 
 `POST /api/batch` takes the task number, `intent="read"`, an expiry within five minutes and 1–8 typed calls. The task owner's active authority and the selected formal version apply to the entire batch. A latest task follows the current head. An exact task keeps its registered version. When that version becomes historical, even a caller who can read today's file needs history access to keep using the pinned task. A pending fact may prevent generation while still allowing a deterministic document read.
 
-In a batch, `head`, the title search result's `head`, `read` and the reply's `version` all refer to the task's selected version. Use the human file browser for the live document head. A comparison needs a latest task, history permission and two explicit formal versions of that document, including the current head. Personal drafts cannot be supplied as comparison evidence. The exact sum accepts up to 64 decimal strings with up to 16 integer digits and eight fractional digits.
+In a batch, `head`, the title search result's `head`, `read` and the reply's `version` all refer to the task's selected version. Use the authorized `list` operation outside the batch for the live document head. A comparison needs a latest task, history permission and two explicit formal versions of that document, including the current head. Personal drafts cannot be supplied as comparison evidence. The exact sum accepts up to 64 decimal strings with up to 16 integer digits and eight fractional digits.
 
 A changed task revision or lost authority rejects the whole result. Completed tool calls are recorded together at the final check, with both source version IDs for a comparison and no file source for arithmetic. This receipt confirms calculation under the task's authority. It cannot confirm network delivery to an employee.
 
@@ -58,29 +60,25 @@ A topic is a case-sensitive identifier of 1–80 ASCII characters. A value is 1�
 
 The action releases an exact text projection under the same transaction. The message contains `field` provenance and the ordered evidence pair of version and event. A cursor reader receives an empty withdrawal notice when a prior value becomes unavailable. Discard the content it replaces. A later correction references the last content message. Check the task and current authority on every read. Stops, exhausted budgets and TTLs are terminal. As in other tasks, expiry is checked on read even between background sweeps. The published text is a human assertion within a file's access scope. It does not prove a supplier performed an external action.
 
-The workbench opens **确认事项** after file selection. It offers delivery, quantity, terms and custom topics. The UI uses `field.get` with `include_follows=true` to read the value alongside only the caller's active subscriptions to that exact field. A reader with no discovery permission sees a null title. The `can_publish` flag controls the editor only. Every write checks real permissions, the formal head and event again. The dialog displays the current value, proposed change, submitter and exact version before submission.
+Use `field.get` with `include_follows=true` for both the current value and the caller's active subscriptions to that field. A reader without discovery permission gets a null title. `can_publish` describes the current read. Every write independently checks permissions, the formal head and the event.
 
-`inbox` accepts an optional positive integer `task` filter and the existing `after` cursor. A task number never confers read access. The web view lets the user request a current receipt and discards late responses on project or tab changes. It holds no long-lived push connection. Open pages can retain formerly authorized information until the next interaction. On a conflict or uncertain result, consult the current record and the user's tasks before making another decision.
-
-Run `python3 -B qa_confirmations.py --out /path/to/new-results` with the optional Playwright browser environment to exercise isolated synthetic sales and procurement sessions. The output directory must be new and outside the source tree. Only a local loopback service and a temporary database are used.
+`inbox` accepts a positive integer `task` filter and an `after` cursor. The task ID never confers read access. On a conflict or uncertain result, check the record and the caller's tasks before a new decision. [The process-level API test](../../qa_backend.py) exercises this sequence over loopback with inference disabled.
 
 ## Legacy compatibility
 
-The two-desk demo still runs on its original Central database. On an upgraded Office instance, the Python `inbox` and `task` names use the same filtered projections as the authenticated workbench. Generic demo commands and desk-wide fact queries are disabled there. Existing desk rows stay in the ledger and its migration snapshot. Registering an employee with a matching name does not transfer those rows. Direct Python access remains a trusted service integration boundary, so callers must obtain the principal from their authenticated session.
+The two-desk demo still runs on its original Central database. On an upgraded Office instance, the Python `inbox` and `task` names use the same filtered projections as the authenticated HTTP API. Generic demo commands and desk-wide fact queries are disabled there. Existing desk rows stay in the ledger and its migration snapshot. Registering an employee with a matching name does not transfer those rows. Direct Python access remains a trusted service integration boundary, so callers must obtain the principal from their authenticated session.
 
-## Workbench selection and in-flight operations
+## In-flight operations
 
-A click binds the browser operation to its current selection. A file selected in one document is cleared on switching documents. If a person switches before a local read completes, the browser cancels the upload before sending. An already submitted command may still commit to the original destination. The browser shows a content-free reminder to check the original record. It never resubmits the command or inserts the late response into a different document. A second selection of the same document also counts as a new view. Previously downloaded bytes cannot be recalled.
-
-Run `python3 -B qa_selection.py --out /path/to/new-results` in the same optional browser environment. This delays a real local File read and real local server replies, and checks the committed draft counts of three synthetic documents. All browser checks use temporary profiles and block non-fixture requests.
+Bind each command to its intended document and version. Use an immutable nonce for each operation that accepts one. A caller disconnecting or moving to a different project does not cancel a submitted write. Reconcile against the original resource before a new decision. The service holds no client selection state.
 
 ## Reading a busy inbox
 
 For incremental consumers, `inbox` still returns up to 100 projections in ascending order. Supply the last seen ID as `after`, optionally restricted to one owned `task`. Keep advancing past withdrawals. A withdrawal carries a receipt ID and no old text or evidence.
 
-The workbench uses `inbox.page` for a person's inbox across projects. Start with `{}` for up to 20 entries, newest first. Read `entries` and pass the returned `before` to get older entries. Stop at `null`. A non-null boundary is a positive integer, exclusive and scoped by the authenticated owner on every request. An ID is only a position in the list. It grants no right to the corresponding message. New arrivals do not move older page boundaries. Refresh the first page to see them. Each read re-evaluates the same source, revision, deadline and permissions as the incremental API. The UI keeps no history of prior pages. Neither API acknowledges, deletes or marks a message as read.
+Use `inbox.page` for a person's inbox across projects. Start with `{}` for up to 20 entries, newest first. Read `entries` and pass the returned `before` to get older entries. Stop at `null`. A non-null boundary is a positive integer, exclusive and scoped by the authenticated owner on every request. An ID is only a position in the list. It grants no right to the corresponding message. New arrivals do not move older page boundaries. Refresh the first page to see them. Each read re-evaluates the same source, revision, deadline and permissions as the incremental API. Neither API acknowledges, deletes or marks a message as read.
 
-The CPU-only `qa_browser.py` exercise walks 115 unique receipts across six pages, including six current corrections after the first hundred. It then withdraws the confirmation, reloads the first page and checks that the old text and markup do not survive. The targeted HTTP tests additionally change access and append receipts between page reads.
+[HTTP paging tests](../../test_prytaneia_inbox.py) exercise more than 100 receipts, new arrivals between requests and rights lost before reading an older page.
 
 ## Confirming the position of a synthetic source
 

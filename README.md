@@ -1,34 +1,27 @@
-# Galatea Office
+# Prytaneia · 组织共享认知后端
 
-## 十人工作台 Alpha
+Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获授权的调用方提供文件版本、权限、审批、持续任务、确定性工具和收件回执。组织智能体 Hestia 按同一套规则服务员工和管理者。用户身份、私人工作区和可读范围分别核验。Galatea 的具身研究保持独立。
 
-[中文项目梳理与 Chat 侧 PR 演进](docs/alpha/overview-zh.md) · [运行、备份与恢复](docs/alpha/operations.md) · [验收和实验底稿](docs/alpha/acceptance.md) · [原生引擎审查记录](docs/alpha/review.md)。
+[产品边界与历史地址](docs/prytaneia/README.md) · [设计来源](docs/alpha/overview-zh.md) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [验收矩阵](docs/alpha/acceptance.md)
 
-用浏览器开一个员工窗口即可创建草稿、审阅、发布、申请权限或订阅交期。变更由同一个 Central 事务结算。要在没有模型的主机上试用，请从[十人合成工作台](docs/alpha/operations.md#ten-person-synthetic-workbench)开始。下文保留原双桌演示和历史单卡实验。企业用双卡 Qwen4 的硬件路径单独验收。
+例如，销售通过 API 登记「采购确认交期后通知我」，断开连接后任务仍然有效。采购按正式版本确认交期，销售凭自己的权限取回带来源的回执。改期后新回执引用旧回执。撤回或失权后，再次读取会隐去旧内容。这个流程可以关闭推理运行。
 
-**一个本地模型，两个员工窗口，一份会随事实更新的待办。** 销售可以说「采购确认交期后告诉我」然后关掉窗口。采购改期时，中央服务会找出依赖旧交期的任务，在交付前重算。已经送达的答复则追加一条可追溯的更正。
+## 直接验证后端
 
-Galatea Office is a local, single-model runtime for related employee requests. Each task records the facts it used. A change can wake a waiting task or invalidate a draft while the model is still generating.
-
-![交期回放：采购改期，中央撤下过时草稿，销售信箱继续等待核准后的答复。](docs/assets/order-replay.png)
-
-## 先跑一张订单
-
-需要 Python 3.10 或更新版本。参考后端只用标准库，可以从一台没有 GPU 的电脑跑起。在仓库根目录执行下面三行。
+在 Linux 上使用 Python 3.10 或更高版本，以下合成验收只依赖标准库。在当前源码根目录运行。
 
 ```sh
-git clone https://github.com/saigyujikingyo-png/galatea-office.git
-cd galatea-office
-python demo.py --data runs/demo-01
+umask 077
+R=$(mktemp -d)
+mkdir -m 700 "$R/tmp"
+export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
+python3 -SB qa_backend.py --out "$R/backend.json"
+cat "$R/backend.json"
 ```
 
-演示会开两个回环 HTTP 窗口，在真实的内容接收点插入一次改期，随后重开中央服务。终端打印流程和答复检查，`runs/demo-01/verdict.json` 留下草稿作废、答复、更正和恢复记录。重复演示时换一个新目录。Linux 或 macOS 可用 `python3`。
+[后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。
 
-**看回放**　下载仓库后用浏览器打开 [订单交互回放](docs/replay.html)。页面自带一份 Blackwell 合成工单的演示摘录，也能载入刚生成的 `verdict.json`。
-
-**亲自扮演两位员工**　按[双窗口演示](docs/demo.md)在销售与采购之间传递一张订单。
-
-**接上真模型**　按[Blackwell 部署与复验](docs/blackwell.md)运行固定版本的 Qwen3-8B-NVFP4。
+[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。企业配置已选定双 RTX PRO 4000 Blackwell 与 Qwen4-35B-A3B NVFP4，硬件资格单列于[部署说明](docs/alpha/hardware.md)。下文保留历史单卡实验。
 
 ## 引擎里的办公分支
 
@@ -38,7 +31,7 @@ python demo.py --data runs/demo-01
 
 ![两种调度器下的 GPU 输入计算量和实测首词耗时。每条细线对应一组配对工单，菱形标示中位数。](docs/assets/engine-snapshots.png)
 
-## 多个窗口怎样协同
+## 多个调用方怎样协同
 
 | 环节 | 运行时做什么 |
 |---|---|
@@ -47,7 +40,7 @@ python demo.py --data runs/demo-01
 | 生成中发生变化 | 只提升相关任务的版本。在接收流式文本和写入信箱时核对版本，过时草稿重新排队。 |
 | 交付与重开 | 答复进入各自的持久信箱。更正引用原信件，等待条件和未完成任务可以跨进程重开。 |
 
-实现分为 [SQLite 事务与调度](central.py)、[模型流式接口](inference.py) 和[员工窗口](office.py)。设计文档说明了提交边界、确认来源、隐私视图和前缀缓存各自负责的工作。[架构与取舍](docs/design.md)
+实现分为 [SQLite 事务与调度](central.py)、[模型流式接口](inference.py) 和[双身份 JSON 夹具](office.py)。设计文档说明了提交边界、确认来源、隐私视图和前缀缓存各自负责的工作。[架构与取舍](docs/design.md)
 
 ## 一张 Blackwell 卡上的对照
 
@@ -57,7 +50,7 @@ python demo.py --data runs/demo-01
 
 中央方案多发了 **6 次模型请求**，恰好对应 **6 项受影响的任务**。无关任务重算 0 次。前缀缓存来自另一次六请求实验，两轮都按实际输入词元和引擎返回的命中数核对。实验衡量受控条件下的正确性及前缀复用，服务容量与长期表现还需按团队负载测量。[实测方法、数据与重跑命令](docs/blackwell.md)
 
-当前提供同一团队、显式工单和主题、两个本机演示身份。接入员工电脑时，需要用组织现有的身份网关把员工映射到有权读取的项目和信箱。
+上述历史实验使用同一团队、显式工单和主题、两个本机合成身份。企业接入还需通过组织的身份网关将调用方映射到获授权的项目和信箱。
 
 ## 许可
 

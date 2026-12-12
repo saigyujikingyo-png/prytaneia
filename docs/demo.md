@@ -1,23 +1,23 @@
-# 双窗口演示
+# 旧双身份后端夹具
 
-整个演示使用一张合成订单。在仓库根目录用 Python 3.10+ 执行。自动流程方便重放受控的在途改期，手动流程适合观察两个员工如何共享同一承诺。
+本机命令行夹具使用一张合成订单和两个固定端口。仅用于复核原调度与更正协议。常规接入使用[带鉴权的后端 API](alpha/api.md)，外部调用方不能凭端口选择员工身份。运行示例需 Python 3.10 或更新版本，所有示例使用不同的新数据目录。
 
 ## 自动跑完整个过程
 
 ```sh
-python demo.py --data runs/demo-01
+R=$(mktemp -d)
+python3 -SB demo.py --data "$R/demo-01"
 ```
 
-查看 `runs/demo-01/verdict.json`。采购最初给出暂估时任务继续等待；真正确认后触发一次请求。演示在模型首段内容抵达中央接收器时暂停，让采购改期，然后解除暂停。旧尝试记作 `obsolete`，新尝试记作 `published`。后面的再次改期产生带 `replaces` 的更正。参考后端摘取证据文本，Qwen 路径则使用模型真实生成的文字。
-
-[订单回放](replay.html)可以直接在下载后的仓库里用浏览器打开。用左右方向键或按钮切换步骤，点「载入本次结果」可打开自己生成的 `verdict.json`。文件只在浏览器内存里读取。
+查看 `$R/demo-01/verdict.json`。采购最初给出暂估时任务继续等待；真正确认后触发一次请求。演示在模型首段内容抵达中央接收器时暂停，让采购改期，然后解除暂停。旧尝试记作 `obsolete`，新尝试记作 `published`。后面的再次改期产生带 `replaces` 的更正。参考后端摘取证据文本，Qwen 路径则使用模型真实生成的文字。
 
 ## 手动操作一张新工单
 
-**中央服务**　在第一个终端启动并保持运行。两个员工窗口都在本机。
+**中央服务**　在第一个终端启动并保持运行。两个测试端口仅监听本机回环。
 
 ```sh
-python office.py serve --data runs/manual-01
+R=$(mktemp -d)
+python3 -SB office.py serve --data "$R/manual-01"
 ```
 
 **销售**　在第二个终端留下任务。
@@ -47,8 +47,9 @@ python office.py --port 8761 inbox
 ## 软件回归与高关联任务
 
 ```sh
-python -m unittest -v test_office test_blackwell test_prefix
-python verify_concurrency.py . runs/concurrency-01
+R=$(mktemp -d)
+python3 -SB -m unittest -v test_office test_blackwell test_prefix
+python3 -SB verify_concurrency.py . "$R/concurrency-01"
 ```
 
-并发夹具有 2、4、8 个在途任务，分别令零个、一半、全部任务依赖同一主题。它用确定性参考生成器检查重算范围，结果写到 `runs/concurrency-01/result.json`。正式模型的同题对照和设备配置见 [Blackwell 部署](blackwell.md)。
+并发夹具有 2、4、8 个在途任务，分别令零个、一半、全部任务依赖同一主题。它用确定性参考生成器检查重算范围，结果写到 `$R/concurrency-01/result.json`。正式模型的同题对照和设备配置见 [Blackwell 部署](blackwell.md)。

@@ -20,7 +20,7 @@ python3 compare_office_live.py . runs/paired-01 --base-url http://127.0.0.1:1898
 python3 verify_prefix.py --port 18984 --out runs/prefix-01.json
 ```
 
-若要把销售和采购窗口长期留在同一进程，使用 `python3 office.py serve --data runs/live-office --base-url http://127.0.0.1:18984/v1 --model office-qwen-nvfp4 --qwen-no-thinking`，然后沿用[双窗口命令](demo.md)。需要独立的内核轨迹时，给 `blackwell.py serve` 添加 `--profile-dir runs/traces-01`，再以新目录执行 `python3 gpu_witness.py --port 18984 --traces runs/traces-01 --out runs/kernels-01.json`。每次核验应在独立模型服务上进行。
+若要在同一进程提供销售和采购的测试端口，使用 `python3 office.py serve --data runs/live-office --base-url http://127.0.0.1:18984/v1 --model office-qwen-nvfp4 --qwen-no-thinking`，然后沿用[双身份测试命令](demo.md)。需要独立的内核轨迹时，给 `blackwell.py serve` 添加 `--profile-dir runs/traces-01`，再以新目录执行 `python3 gpu_witness.py --port 18984 --traces runs/traces-01 --out runs/kernels-01.json`。每次核验应在独立模型服务上进行。
 
 ## 同一个模型，两种事实读取策略
 

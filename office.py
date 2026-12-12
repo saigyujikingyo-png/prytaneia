@@ -1,4 +1,4 @@
-"""Start the central service or use one of its two local employee text clients."""
+"""Legacy two-identity JSON service and command-line fixture for backend tests."""
 import argparse
 import http.client
 import json
@@ -6,21 +6,19 @@ import sys
 import threading
 import uuid
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from central import Central, Rejected
 from inference import Extractive, LocalChat
+from office_security import JsonHandler, local_origin
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(JsonHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(10)
-
-    def log_message(self, *args):
-        pass
 
     def _send(self, status, body):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -31,7 +29,6 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _dispatch(self):
-        from office_security import local_origin
         local_origin(self)
         desk, central = self.server.desk, self.server.central
         url = urlsplit(self.path)
