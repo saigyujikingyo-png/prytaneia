@@ -31,6 +31,8 @@ An already authorized synthetic send requires a durable outcome even if its init
 
 For a time-limited operation the write must also finish its final authority check strictly before expiry. An alternative longer grant may support the same action. A delegated grant cannot outlive either required right. Approving an access request cannot shorten an existing stronger direct grant. An explicit policy edit is a separate operation.
 
+Renewing access after the last grant has lapsed starts a fresh task revision, even when the same data and grant are restored before the next expiry sweep. A new approval, a team grant and joining an authorized team obey the same rule. Prior work in progress cannot deliver across this gap. Task-derived notes and drafts keep their original revision, so their holders must create fresh material from current sources. Active follow-ups can publish a new receipt if their remaining budget and deadline permit. An independent grant that covers the whole interval preserves continuity. A renewal crossing the last applicable expiry during the transaction receives a conflict. Check current policy before making a fresh decision.
+
 ## Confirmed fields on the current formal revision
 
 Sales can follow the delivery date from a particular buyer even while inference is off. These commands share the document writer, task budget, change log and inbox. A draft, the older document-wide `fact` operation and a generated answer cannot satisfy this wait.

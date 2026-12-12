@@ -212,6 +212,36 @@ class Files:
                 fail(401, "Authentication required")
             return row[0]
 
+    def _before_grant(self, doc, whom, action):
+        """Observe the old authority before restoring access to existing work.
+
+        A timer may lapse between sweeps, even during a running attempt. If the
+        replacement hides that gap the old source signature would look current.
+        Use the normal revision transition inside this same writer transaction.
+        """
+        if action not in ("read", "history"):
+            return
+        owners = self.db.execute(
+            """SELECT DISTINCT t.owner
+               FROM work w JOIN tasks t ON t.id=w.task JOIN docs d ON d.id=w.doc
+               WHERE w.doc=? AND t.state NOT IN ('closed','expired','exhausted')
+                 AND w.last_sig NOT IN ('blocked','waiting','expired')
+                 AND (?='read' OR (w.selector='exact' AND w.pinned<>d.head))
+                 AND (?='p:'||t.owner OR EXISTS (
+                     SELECT 1 FROM team_members tm
+                     WHERE tm.person=t.owner AND ?='g:'||tm.team))
+               ORDER BY t.owner""",
+            (doc, action, whom, whom),
+        ).fetchall()
+        for (owner,) in owners:
+            prior = self._active_grant(owner, doc, action)
+            if prior is None:
+                self.reconcile(doc, self.checkpoint(), owner=owner)
+            elif prior[0] is not None:
+                # Reject an overlapping renewal if its last bridge to the old
+                # authority expires before the final writer check.
+                self._valid_until(prior[0])
+
     def membership(self, operator, person, group, active):
         # Offline API only; operating-system access to the exclusive service is the operator boundary.
         if operator != "local-operator" or type(active) is not bool:
@@ -222,6 +252,12 @@ class Files:
                 fail()
             self.member(person, t[0])
             if active:
+                for doc, action in self.db.execute(
+                    """SELECT doc,action FROM grants WHERE whom=?
+                       AND action IN ('read','history') AND (expires IS NULL OR expires>?)""",
+                    ("g:" + group, self.now()),
+                ).fetchall():
+                    self._before_grant(doc, "p:" + person, action)
                 self.db.execute(
                     "INSERT OR IGNORE INTO team_members VALUES(?,?)", (person, group)
                 )
@@ -288,6 +324,7 @@ class Files:
                         if expires <= self.now():
                             fail(400, "Expiry has passed")
                         self._valid_until(expires)
+                    self._before_grant(doc, whom, action)
                     self.db.execute(
                         "INSERT OR REPLACE INTO grants VALUES(?,?,?,?)",
                         (doc, whom, action, expires),
@@ -354,6 +391,7 @@ class Files:
                 if approve:
                     exp = min(self.now() + 86400, until)
                     self._valid_until(exp)
+                    self._before_grant(doc, "p:" + r["actor"], r["action"])
                     # A short approval must not reduce a stronger direct grant.
                     changed = self.db.execute(
                         """INSERT INTO grants VALUES(?,?,?,?)
