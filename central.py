@@ -136,11 +136,12 @@ class Central:
             if app != 0x47434F31 and (app != 0 or tables):
                 raise ValueError("This database belongs to another application")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > (1 if hasattr(self, "_install_alpha") else 0):
+            schema_version = getattr(self, "_office_schema_version", 0)
+            if version > schema_version:
                 raise ValueError("Unsupported database version for this service")
             db.execute("PRAGMA application_id=0x47434F31")
             db.commit()
-            if existing and version==0 and hasattr(self,"_backup_legacy"):
+            if existing and version < schema_version and hasattr(self, "_backup_legacy"):
                 self._backup_legacy(path)
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript(SCHEMA)

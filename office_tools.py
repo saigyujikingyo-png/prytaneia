@@ -138,10 +138,10 @@ class Tools:
                 work, _ = self._work_info(row["task"])
                 if work["doc"] != doc:
                     fail(403, "Derived material belongs to its source document")
-            return bytes(row["bytes"])
+            return row
 
         with self.cv:
-            body = validate()
+            body = bytes(validate()["bytes"])
         return self.draft(
             actor,
             doc,

@@ -1,9 +1,10 @@
 """Schema additive to the existing single Central ledger. Version 0 is the original demo."""
 
+import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 1
+VERSION = 2
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -32,16 +33,62 @@ PRAGMA user_version=1;
 """
 
 
+# The older version-1 layout remains the input to a small, atomic upgrade.
+# The binding belongs to the draft, so clearing temporary bytes does not erase
+# its dependency. An absent row for a workspace draft means unresolved.
+BASIS = """
+CREATE TABLE draft_basis(
+    draft TEXT PRIMARY KEY REFERENCES versions(id),
+    task INTEGER REFERENCES work(task),
+    source_signature TEXT,
+    CHECK((task IS NULL) = (source_signature IS NULL))
+)
+"""
+
+
+def _upgrade_promotions(db):
+    rows = db.execute(
+        """SELECT v.id, v.blob, w.bytes, w.task, w.source_signature,
+                  v.author, v.doc, t.owner, job.doc
+           FROM versions v JOIN workspaces w
+             ON v.source='workspace:' || w.id AND v.author=w.owner
+           LEFT JOIN tasks t ON w.task=t.id LEFT JOIN work job ON w.task=job.task
+           WHERE v.kind='draft'"""
+    )
+    for draft, blob, data, task, signature, author, document, owner, origin in rows:
+        if task is not None and (author != owner or document != origin):
+            continue
+        if (task is None) != (signature is None) or hashlib.sha256(
+            data
+        ).hexdigest() != blob:
+            continue
+        db.execute("INSERT INTO draft_basis VALUES(?,?,?)", (draft, task, signature))
+
+
 def migrate(db, path, existing):
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version not in (0, VERSION):
+    if version == VERSION:
+        # A partially restored schema must not be interpreted as manual drafts.
+        db.execute("SELECT draft,task,source_signature FROM draft_basis LIMIT 0")
+        return
+    if version not in (0, 1):
         raise ValueError("Unsupported Office schema")
-    if version == 0:
-        db.executescript("BEGIN IMMEDIATE;\n" + DDL + "\nCOMMIT;")
+    with db:
+        if version == 0:
+            db.executescript("BEGIN IMMEDIATE;\n" + DDL)
+        else:
+            db.execute("BEGIN IMMEDIATE")
+        db.execute(BASIS)
+        if version == 1:
+            _upgrade_promotions(db)
+        db.execute("PRAGMA user_version=2")
 
 
 def backup_legacy(db, path):
-    target = Path(path).with_suffix(".pre-alpha.sqlite")
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    target = Path(path).with_suffix(
+        ".pre-alpha.sqlite" if version == 0 else ".pre-v2.sqlite"
+    )
     if target.exists():
         # Never overwrite an earlier recovery point.
         from uuid import uuid4

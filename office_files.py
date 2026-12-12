@@ -94,7 +94,7 @@ class Files:
             (kind, target, actor, self.now()),
         ).lastrowid
 
-    def remember(self, actor, op, nonce, data, fn):
+    def _receipt(self, actor, op, nonce, data):
         ident(nonce)
         digest = sha(encode(data).encode())
         old = self.one(
@@ -104,7 +104,13 @@ class Files:
         if old:
             if not hmac.compare_digest(digest, old[0]):
                 fail(409, "Command identity conflict")
-            return json.loads(old[1])
+            return digest, json.loads(old[1])
+        return digest, None
+
+    def remember(self, actor, op, nonce, data, fn):
+        digest, receipt = self._receipt(actor, op, nonce, data)
+        if receipt is not None:
+            return receipt
         result = fn()
         self.db.execute(
             "INSERT INTO receipts VALUES(?,?,?,?,?)",
@@ -388,14 +394,17 @@ class Files:
 
     def draft(self, actor, doc, stream, parent, source, nonce, *, source_check=None):
         source = scalar(source)
+        if source.startswith("workspace:") != (source_check is not None):
+            fail(400, "Workspace origins are assigned by the service")
         with self.cv:
             self.need(actor, doc, "edit")
         with self.store.lock:
             digest, size = self.store.install(stream)
             with self.tx():
                 self.need(actor, doc, "edit")
-                if source_check is not None:
-                    source_check()
+                origin = source_check() if source_check is not None else None
+                if origin is not None and sha(origin["bytes"]) != digest:
+                    fail(409, "Workspace contents changed")
 
                 def save():
                     if (
@@ -423,12 +432,44 @@ class Files:
                             self.now(),
                         ),
                     )
+                    if origin is not None:
+                        self.db.execute(
+                            "INSERT INTO draft_basis VALUES(?,?,?)",
+                            (v, origin["task"], origin["source_signature"]),
+                        )
                     self.event("draft", doc, actor)
                     return {"draft": v}
 
                 return self.remember(
                     actor, "draft", nonce, [doc, parent, source, digest, size], save
                 )
+
+    def _current_draft(self, actor, row):
+        if not row["source"].startswith("workspace:"):
+            return True
+        basis = self.one(
+            "SELECT task,source_signature FROM draft_basis WHERE draft=?", (row["id"],)
+        )
+        if basis is None:
+            # Pre-upgrade workspace reference whose origin could not be proven.
+            return False
+        if basis["task"] is None:
+            return True
+        try:
+            signature = self._workspace_signature(row["author"], basis["task"])
+        except Rejected:
+            return False
+        w, _ = self._work_info(basis["task"])
+        if w["doc"] != row["doc"] or signature != basis["source_signature"]:
+            return False
+        if (
+            w["selector"] == "exact"
+            and w["pinned"]
+            != self.one("SELECT head FROM docs WHERE id=?", (w["doc"],))[0]
+        ):
+            # A reviewer also needs history permission for historical evidence.
+            self.need(actor, row["doc"], "history")
+        return True
 
     def version(self, actor, doc, v=None, *, download=False):
         self.need(actor, doc, "download" if download else "read")
@@ -441,7 +482,7 @@ class Files:
             if not (
                 (r["author"] == actor and self.allowed(actor, doc, "edit"))
                 or self.allowed(actor, doc, "publish")
-            ):
+            ) or not self._current_draft(actor, r):
                 fail()
         elif v != head:
             self.need(actor, doc, "history")
@@ -465,13 +506,15 @@ class Files:
                 "SELECT id,parent,source,author,kind,created FROM versions WHERE doc=? ORDER BY rowid DESC LIMIT 200",
                 (doc,),
             )
-            return [
-                dict(r)
-                for r in rows
-                if r["kind"] != "draft"
-                or (r["author"] == actor and self.allowed(actor, doc, "edit"))
-                or self.allowed(actor, doc, "publish")
-            ]
+            visible = []
+            for r in rows:
+                if r["kind"] == "draft":
+                    try:
+                        self.version(actor, doc, r["id"])
+                    except Rejected:
+                        continue
+                visible.append(dict(r))
+            return visible
 
     def review(self, actor, doc, draft, nonce):
         with self.tx():
@@ -491,17 +534,31 @@ class Files:
             return self.remember(actor, "review", nonce, [doc, draft], save)
 
     def publish(self, actor, doc, v, expected, nonce, *, restore=False):
-        with self.cv:
+        op = "restore" if restore else "publish"
+        command = [doc, v, expected]
+
+        def authorize():
             self.need(actor, doc, "read", "publish")
             if restore:
                 self.need(actor, doc, "history")
+            _, settled = self._receipt(actor, op, nonce, command)
+            if settled is not None:
+                # The successful publication may itself have superseded the
+                # source task. Authorize the published result, not a stale draft.
+                self.version(actor, doc, settled["version"])
+            return settled
+
+        with self.cv:
+            settled = authorize()
+            if settled is not None:
+                return settled
             r = self.version(actor, doc, v)
         # Verify immutable bytes before entering the DB transaction.
         self.store.read(r["blob"])
         with self.tx():
-            self.need(actor, doc, "read", "publish")
-            if restore:
-                self.need(actor, doc, "history")
+            settled = authorize()
+            if settled is not None:
+                return settled
             r = self.version(actor, doc, v)
 
             def save():
@@ -535,13 +592,7 @@ class Files:
                 self.reconcile(doc, e)
                 return {"version": new}
 
-            return self.remember(
-                actor,
-                "restore" if restore else "publish",
-                nonce,
-                [doc, v, expected],
-                save,
-            )
+            return self.remember(actor, op, nonce, command, save)
 
     def diff(self, actor, doc, left, right):
         a = self.read(actor, doc, left)

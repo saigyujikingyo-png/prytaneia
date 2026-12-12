@@ -57,3 +57,21 @@ The service continues to authorize and serve documents independently of compute.
 The authenticated native profile requires the locked Qwen3 full-attention checkpoint, a compatible vLLM environment and a matching single GPU. Run `office_web.py serve --data ... --model native --weights ...` inside that environment. Its separate engine process has bounded timeouts and private APC disabled. A failed request is never replayed during owner replacement. Future new requests may start a fresh owner at most twice in a 60-second window. The local HTTP adapter requires a loopback URL, an explicitly selected served model and `--http-synthetic-only`. It cannot attest a third-party server's cache isolation. Never use it with private materials.
 
 The selected enterprise profile and historical single-GPU rerun are documented in [hardware.md](hardware.md). API field definitions and example employee flows are in [api.md](api.md). Use [acceptance.md](acceptance.md) for test commands, evidence and outstanding gates.
+
+## Workspace dependencies in schema 2
+
+This development branch opens new synthetic databases at schema 2. Opening a schema 1 ledger with this code starts a one-way migration. Run it only against an isolated test copy during this phase. Stop the previous owner first. Verify a complete offline backup, including every object, with the old software. The service saves an additional database-only recovery snapshot named `ledger.pre-v2.sqlite` before changing the schema. A subsequent attempt takes a new snapshot without overwriting the earlier one. The recovery snapshot contains sensitive state and requires the same private directory and retention controls as the ledger. It cannot replace the full backup.
+
+One additional relation ties a promoted workspace draft to its source task and the revision the author actually used. Temporary item removal does not remove that link. A promoted manual item remains an independent draft. The reserved `workspace:` source prefix is assigned by the promotion operation. It cannot be supplied as an ordinary upload name.
+
+For historical references, the upgrader matches the original item ID, owner and byte digest. Task-based references must also match the original owner and document. An unresolved workspace reference remains in storage but has no usable binding. An offline operator can count these cases without reading their contents on a protected test copy.
+
+```sql
+SELECT count(*) AS unresolved
+FROM versions v LEFT JOIN draft_basis b ON b.draft=v.id
+WHERE v.kind='draft' AND substr(v.source,1,10)='workspace:' AND b.draft IS NULL
+```
+
+Do not reconstruct authority by editing the database or renaming old files. Obtain a new authorized draft when the original cannot be substantiated. A source correction, cancellation, loss of rights or exhausted task invalidates an unpublished derived draft. The checks apply to draft bytes, history, diff, review and publication. A reviewer of material tied to an older exact version also needs history permission. An explicit, authorized publication creates a new formal document version. Later changes to the originating task do not undo that human decision. The same authorized publication nonce can recover its original result if the reply was lost.
+
+Schema changes and their version update share one transaction. Registration and existing blob references stay intact. The previous program refuses a schema 2 ledger. Roll back only from a complete authorized recovery point after policy and receipt reconciliation. The pre-upgrade snapshot alone can lack objects, revocations or intervening decisions.

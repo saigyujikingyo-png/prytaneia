@@ -8,7 +8,7 @@ from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
 from office_fields import FIELD_ADAPTER, Fields
 from office_files import Files, fail, finite, scalar, sha
-from office_schema import migrate, backup_legacy
+from office_schema import VERSION, migrate, backup_legacy
 from office_storage import Objects, private_dir
 from office_tools import Tools
 
@@ -21,6 +21,8 @@ class Offline:
 
 
 class Office(Fields, Files, Tools, Central):
+    _office_schema_version = VERSION
+
     def __init__(
         self,
         directory,
