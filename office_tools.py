@@ -197,7 +197,68 @@ class Tools:
                 if n not in TOOL_ACTION or self.allowed(actor, doc, TOOL_ACTION[n])
             }
 
+    def _batch_context(self, actor, task, expires):
+        w, topics = self._work_info(task)
+        if not w or w["owner"] != actor:
+            fail()
+        if w["state"] in ("closed", "expired", "exhausted") or self.now() >= min(
+            expires, w["deadline"]
+        ):
+            fail(409, "Task scope expired")
+        sig, selected, _ = self._signature(
+            actor, w["doc"], w["selector"], w["pinned"], topics
+        )
+        if sig == "blocked":
+            fail()
+        # A revoke/regrant may leave identical document bytes. The task revision
+        # distinguishes two such scopes even if the source digest is unchanged.
+        return w["doc"], w["subject"], w["selector"], w["version"], sig, selected
+
+    def _batch_sources(self, actor, scope, name, args):
+        doc, project, selector, _, _, selected = scope
+        if (
+            set(args) != TOOL_FIELDS[name]
+            or ("doc" in args and args["doc"] != doc)
+            or ("project" in args and args["project"] != project)
+        ):
+            fail(403, "Outside task scope")
+        if name == "sum":
+            return []
+        if name in ("head", "search"):
+            self.need(actor, doc, "discover")
+        elif not selected:
+            fail(409, "No formal source")
+        if name == "diff":
+            self.need(actor, doc, "history")
+            pair = [ident(args["left"]), ident(args["right"])]
+            if selector != "latest" or selected not in pair:
+                fail(403, "Comparison outside task scope")
+            for version in pair:
+                if self.version(actor, doc, version)["kind"] == "draft":
+                    fail(403, "Formal versions required")
+            return pair
+        return [selected] if selected else []
+
+    @staticmethod
+    def _sum(values):
+        import re
+
+        if (
+            not isinstance(values, list)
+            or not 1 <= len(values) <= 64
+            or any(
+                not isinstance(v, str)
+                or not re.fullmatch(r"-?[0-9]{1,16}(\.[0-9]{1,8})?", v)
+                for v in values
+            )
+        ):
+            fail(400, "Invalid decimal values")
+        # 16 integer digits + 2 carry digits for 64 terms + 8 fractional.
+        with decimal.localcontext(decimal.Context(prec=26)):
+            return str(sum(map(decimal.Decimal, values)))
+
     def tool_batch(self, actor, task, intent, expires, calls):
+        integer(task, 1)
         if (
             intent != "read"
             or not isinstance(calls, list)
@@ -205,111 +266,62 @@ class Tools:
             or not self.now() < finite(expires) <= self.now() + 300
         ):
             fail(400, "Invalid tool batch")
-
-        def context():
-            self._owned(actor, integer(task, 1))
-            w, topics = self._work_info(task)
-            if (
-                not w
-                or w["state"] in ("closed", "expired", "exhausted")
-                or self.now() >= min(expires, w["deadline"])
-            ):
-                fail(409, "Task scope expired")
-            self.need(actor, w["doc"], "read")
-            return w
-
         with self.cv:
-            w = context()
-        out = []
+            scope = self._batch_context(actor, task, expires)
+        doc, _, _, _, _, selected = scope
+
+        def recheck():
+            if self._batch_context(actor, task, expires) != scope:
+                fail(409, "Task evidence changed")
+
+        out, evidence = [], []
         for call in calls:
             if (
                 not isinstance(call, dict)
                 or set(call) != {"tool", "args"}
+                or not isinstance(call["tool"], str)
                 or call["tool"] not in TOOL_FIELDS
                 or not isinstance(call["args"], dict)
             ):
                 fail(400, "Unknown tool or shape")
-            name, p = call["tool"], call["args"]
-            if (
-                set(p) != TOOL_FIELDS[name]
-                or ("doc" in p and p["doc"] != w["doc"])
-                or ("project" in p and p["project"] != w["subject"])
-            ):
-                fail(403, "Outside task scope")
+            name, args = call["tool"], dict(call["args"])
             with self.cv:
-                context()
-                signature = self._signature(
-                    actor,
-                    w["doc"],
-                    w["selector"],
-                    w["pinned"],
-                    self._work_info(task)[1],
-                )[0]
-                head = self.one("SELECT head FROM docs WHERE id=?", (w["doc"],))[0]
+                recheck()
+                sources = self._batch_sources(actor, scope, name, args)
+                if name == "search":
+                    title = self.one("SELECT title FROM docs WHERE id=?", (doc,))[0]
             if name == "sum":
-                values = p["values"]
-                if not isinstance(values, list) or not 1 <= len(values) <= 64:
-                    fail(400, "Invalid decimal values")
-                import re
-
-                if any(
-                    not isinstance(v, str)
-                    or not re.fullmatch(r"-?\d{1,16}(\.\d{1,8})?", v)
-                    for v in values
-                ):
-                    fail(400, "Invalid decimal precision")
-                value = str(sum(map(decimal.Decimal, values)))
+                value = self._sum(args["values"])
             elif name == "head":
-                with self.cv:
-                    self.need(actor, p["doc"], "discover")
-                value = head
+                value = selected
             elif name == "read":
-                value = self.read(actor, p["doc"], head).decode("utf-8")
+                try:
+                    value = self.read(actor, doc, selected).decode("utf-8")
+                except UnicodeError:
+                    fail(415, "Text source required")
             elif name == "diff":
-                value = self.diff(actor, **p)
+                value = self.diff(actor, **args)
             else:
-                # Search one authorized task resource. Global browsing is a separate human operation.
-                query = scalar(p["query"], 200)
-                with self.cv:
-                    value = [
-                        r
-                        for r in self.listing(actor, p["project"], query)
-                        if r["id"] == w["doc"]
-                    ]
+                query = scalar(args["query"], 200)
+                value = (
+                    [dict(id=doc, title=title, head=selected)]
+                    if query.casefold() in title.casefold()
+                    else []
+                )
             if len(encode(value).encode()) > 32768:
                 fail(413, "Tool result exceeds budget")
-            with self.tx():
-                context()
-                if (
-                    self.one("SELECT head FROM docs WHERE id=?", (w["doc"],))[0] != head
-                    or self._signature(
-                        actor,
-                        w["doc"],
-                        w["selector"],
-                        w["pinned"],
-                        self._work_info(task)[1],
-                    )[0]
-                    != signature
-                ):
-                    fail(409, "Source changed")
+            evidence.append((name, args, sources))
+            out.append({"tool": name, "value": value, "version": selected})
+
+        # One successful-batch receipt. No lock spans file reads or arithmetic.
+        with self.tx():
+            recheck()
+            for name, args, sources in evidence:
+                self._batch_sources(actor, scope, name, args)
                 self.db.execute(
                     "INSERT INTO tool_audit(actor,task,op,sources,at) VALUES(?,?,?,?,?)",
-                    (actor, task, name, encode([head]), self.now()),
+                    (actor, task, name, encode(sources), self.now()),
                 )
-            out.append({"tool": name, "value": value, "version": head})
-        with self.cv:
-            context()
-            for call, answer in zip(calls, out):
-                if (
-                    answer["version"]
-                    != self.one("SELECT head FROM docs WHERE id=?", (w["doc"],))[0]
-                ):
-                    fail(409, "Source changed")
-                if call["tool"] == "diff":
-                    for v in ("left", "right"):
-                        self.version(actor, w["doc"], call["args"][v])
-                if call["tool"] in ("search", "head"):
-                    self.need(actor, w["doc"], "discover")
         return out
 
     def fixture_source(self, source, project, revision, value, online=True):

@@ -64,7 +64,9 @@ class Office(Files, Tools, Central):
                 (doc, topic),
             )
             if not r:
-                return "waiting", None, []
+                # Deterministic tools can still read the selected formal document.
+                # The missing fact prevents generation until the task wakes up.
+                return "waiting", v, []
             facts.append(dict(r, audience="private"))
         if not v:
             return "waiting", None, []
