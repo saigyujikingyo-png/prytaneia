@@ -326,39 +326,72 @@ class Tools:
         return out
 
     def fixture_source(self, source, project, revision, value, online=True):
-        """Offline fixture owner controls the canonical revision. No arbitrary adapter imports."""
+        """Offline fixture owner controls the canonical revision. No arbitrary imports."""
         ident(source)
+        ident(project)
         integer(revision, 1)
         scalar(value, 4000)
+        if type(online) is not bool:
+            fail(400, "Expected a boolean source status")
         with self.tx():
             old = self.one("SELECT * FROM connectors WHERE id=?", (source,))
-            if old and (
-                old["project"] != project
-                or revision < old["revision"]
-                or (old["revision"] == revision and old["value"] != value)
-            ):
-                fail(409, "Non-monotonic source revision")
+            if old:
+                if (
+                    old["project"] != project
+                    or revision < old["revision"]
+                    or (old["revision"] == revision and old["value"] != value)
+                ):
+                    fail(409, "Non-monotonic source revision")
+                if old["revision"] == revision and old["online"] == online:
+                    return
             self.db.execute(
-                "INSERT OR REPLACE INTO connectors VALUES(?,?,?,?,?)",
-                (source, project, revision, value, bool(online)),
+                """INSERT INTO connectors VALUES(?,?,?,?,?)
+                   ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,
+                   value=excluded.value, online=excluded.online""",
+                (source, project, revision, value, online),
             )
+            # The response guard must see interruptions, even offline -> online
+            # at an unchanged revision. Keep source contents out of the journal.
+            self.event("source-change", source, "local-operator")
+
+    def _connector(self, actor, source):
+        row = self.one(
+            "SELECT project,revision,online FROM connectors WHERE id=?",
+            (ident(source),),
+        )
+        if not row:
+            fail()
+        self.member(actor, row["project"])
+        old = self.one(
+            "SELECT cursor FROM syncs WHERE actor=? AND source=?", (actor, source)
+        )
+        position = old[0] if old else 0
+        if row["online"] != 1 or not 0 <= position <= row["revision"]:
+            fail(409, "Source or cursor uncertain")
+        return row, position
+
+    def sync_status(self, actor, source):
+        """Return only this person's committed local position, never the source body."""
+        with self.cv:
+            _, position = self._connector(actor, source)
+            return {"source": source, "cursor": position}
 
     def sync(self, actor, source, cursor):
         with self.tx():
-            r = self.one("SELECT * FROM connectors WHERE id=?", (source,))
-            if not r:
-                fail()
-            self.member(actor, r["project"])
-            old = self.one(
-                "SELECT cursor FROM syncs WHERE actor=? AND source=?", (actor, source)
-            )
-            if not r["online"] or integer(cursor) != (old[0] if old else 0):
+            row, position = self._connector(actor, source)
+            if integer(cursor) != position:
                 fail(409, "Source or cursor uncertain")
             self.db.execute(
                 "INSERT OR REPLACE INTO syncs VALUES(?,?,?)",
-                (actor, source, r["revision"]),
+                (actor, source, row["revision"]),
             )
-            return {"source": source, "cursor": r["revision"], "value": r["value"]}
+            payload = self.one(
+                "SELECT value FROM connectors WHERE id=? AND revision=? AND online=1",
+                (source, row["revision"]),
+            )
+            if not payload:
+                fail(409, "Source or cursor uncertain")
+            return {"source": source, "cursor": row["revision"], "value": payload[0]}
 
     def propose(self, actor, doc, v, dest, purpose, body, expiry, nonce):
         ident(v)
