@@ -6,6 +6,7 @@ from contextvars import ContextVar
 
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
+from office_fields import FIELD_ADAPTER, Fields
 from office_files import Files, fail, finite, scalar, sha
 from office_schema import migrate, backup_legacy
 from office_storage import Objects, private_dir
@@ -19,7 +20,7 @@ class Offline:
         raise RuntimeError("Model disabled")
 
 
-class Office(Files, Tools, Central):
+class Office(Fields, Files, Tools, Central):
     def __init__(
         self,
         directory,
@@ -56,7 +57,9 @@ class Office(Files, Tools, Central):
                 "UPDATE proposals SET state='unknown' WHERE state='inflight'"
             )
 
-    def _signature(self, actor, doc, selector, pinned, topics, *, require=False):
+    def _signature(
+        self, actor, doc, selector, pinned, topics, *, require=False, confirmer=None
+    ):
         # Observe rights for reconciliation, require them through commit when
         # acting on the evidence on behalf of a person.
         if require:
@@ -64,7 +67,7 @@ class Office(Files, Tools, Central):
         elif not self.allowed(actor, doc, "read"):
             return "blocked", None, []
         head = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
-        v = head if selector == "latest" else pinned
+        v = head if selector in ("latest", "confirmed") else pinned
         if v and v != head:
             if require:
                 self.need(actor, doc, "history")
@@ -72,10 +75,19 @@ class Office(Files, Tools, Central):
                 return "blocked", None, []
         facts = []
         for topic in topics:
-            r = self.one(
-                "SELECT id,topic,author,text FROM events WHERE subject=? AND topic=? AND audience='office' ORDER BY id DESC LIMIT 1",
-                (doc, topic),
-            )
+            if selector == "confirmed":
+                r = self._latest_field(v, topic)
+                if (
+                    not r
+                    or not r["confirmed"]
+                    or (confirmer and r["author"] != confirmer)
+                ):
+                    return "waiting", v, []
+            else:
+                r = self.one(
+                    "SELECT id,topic,author,text FROM events WHERE subject=? AND topic=? AND audience='office' ORDER BY id DESC LIMIT 1",
+                    (doc, topic),
+                )
             if not r:
                 # Deterministic tools can still read the selected formal document.
                 # The missing fact prevents generation until the task wakes up.
@@ -87,7 +99,9 @@ class Office(Files, Tools, Central):
 
     def _work_info(self, task):
         w = self.one(
-            "SELECT t.owner,t.state,t.version,t.subject,w.* FROM work w JOIN tasks t ON w.task=t.id WHERE w.task=?",
+            """SELECT t.owner,t.state,t.version,t.subject,w.*,wc.author AS confirmer
+            FROM work w JOIN tasks t ON w.task=t.id
+            LEFT JOIN wait_confirmations wc ON wc.task=w.task WHERE w.task=?""",
             (task,),
         )
         topics = [
@@ -98,24 +112,42 @@ class Office(Files, Tools, Central):
         ]
         return w, topics
 
+    def _work_signature(self, w, topics, *, require=False):
+        return self._signature(
+            w["owner"],
+            w["doc"],
+            w["selector"],
+            w["pinned"],
+            topics,
+            require=require,
+            confirmer=w["confirmer"],
+        )
+
+    def _dispatch_field(self, task):
+        # Resolve small exact projections under the writer. They do not queue
+        # behind model calls, and a failed commit rolls the message back too.
+        row = self.one("SELECT * FROM tasks WHERE id=? AND state='queued'", (task,))
+        if row:
+            self._claim_doc(row)
+
     def reconcile(self, doc, event, owner=None):
         rows = list(
             self.db.execute(
-                """SELECT w.task FROM work w JOIN tasks t ON t.id=w.task
+                """SELECT w.task,w.selector FROM work w JOIN tasks t ON t.id=w.task
         WHERE w.doc=? AND t.state NOT IN ('closed','expired','exhausted') AND (? IS NULL OR t.owner=?)""",
                 (doc, owner, owner),
             )
         )
-        for (task,) in rows:
+        for task, selector in rows:
             self._refresh(task, event)
+            if selector == "confirmed":
+                self._dispatch_field(task)
 
     def _refresh(self, task, event):
         w, topics = self._work_info(task)
         if w["state"] in ("closed", "expired", "exhausted"):
             return
-        sig, _, _ = self._signature(
-            w["owner"], w["doc"], w["selector"], w["pinned"], topics
-        )
+        sig, _, _ = self._work_signature(w, topics)
         if self.now() >= w["deadline"]:
             sig = "expired"
         if sig != w["last_sig"]:
@@ -132,6 +164,8 @@ class Office(Files, Tools, Central):
                 "UPDATE work SET last_sig=?,reason=?,cursor=? WHERE task=?",
                 (sig, state, event, task),
             )
+            if next_state in ("waiting", "blocked", "expired"):
+                self._withdraw_field(w, w["version"] + 1)
             self._revoke_claim(task, "policy-or-source")
         elif event > w["cursor"]:
             self.db.execute("UPDATE work SET cursor=? WHERE task=?", (event, task))
@@ -171,6 +205,25 @@ class Office(Files, Tools, Central):
         ):
             fail(400, "Invalid prerequisites")
         topics = sorted(ident(t) for t in topics)
+        return self._register(
+            actor, doc, question, selector, pinned, topics, ttl, budget, nonce
+        )
+
+    def _register(
+        self,
+        actor,
+        doc,
+        question,
+        selector,
+        pinned,
+        topics,
+        ttl,
+        budget,
+        nonce,
+        *,
+        confirmer=None,
+    ):
+        field = selector == "confirmed"
         if not 1 <= finite(ttl) <= 604800 or not 1 <= integer(budget, 1) <= 32:
             fail(400, "Invalid budget")
         with self.tx():
@@ -186,7 +239,9 @@ class Office(Files, Tools, Central):
                     >= 256
                 ):
                     fail(429, "Active task budget reached")
-                sig, _, _ = self._signature(actor, doc, selector, pinned, topics)
+                sig, _, _ = self._signature(
+                    actor, doc, selector, pinned, topics, confirmer=confirmer
+                )
                 state = sig if sig in ("blocked", "waiting") else "queued"
                 project = self.one("SELECT project FROM docs WHERE id=?", (doc,))[0]
                 counts = self.one(
@@ -203,7 +258,12 @@ class Office(Files, Tools, Central):
                 self.db.executemany(
                     "INSERT INTO interests VALUES(?,?)", [(task, t) for t in topics]
                 )
-                e = self.event("watch", doc, actor)
+                if confirmer is not None:
+                    self.db.execute(
+                        "INSERT INTO wait_confirmations VALUES(?,?,?)",
+                        (task, topics[0], confirmer),
+                    )
+                e = self.event("field.follow" if field else "watch", doc, actor)
                 self.db.execute(
                     "INSERT INTO work VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (
@@ -213,14 +273,24 @@ class Office(Files, Tools, Central):
                         pinned,
                         self.now() + ttl,
                         budget,
-                        self.engine.name,
+                        FIELD_ADAPTER if field else self.engine.name,
                         sig,
                         state,
                         e,
                     ),
                 )
+                if field:
+                    self._dispatch_field(task)
                 return {"task": task}
 
+            if field:
+                return self.remember(
+                    actor,
+                    "field.follow",
+                    nonce,
+                    [doc, topics[0], confirmer, ttl, budget],
+                    save,
+                )
             return self.remember(
                 actor,
                 "watch",
@@ -261,16 +331,16 @@ class Office(Files, Tools, Central):
         w, topics = self._work_info(task)
         if w["state"] != "queued":
             return None
-        sig, v, facts = self._signature(
-            t["owner"], w["doc"], w["selector"], w["pinned"], topics
-        )
+        sig, v, facts = self._work_signature(w, topics)
         if sig in ("blocked", "waiting"):
             self.db.execute("UPDATE tasks SET state=? WHERE id=?", (sig, task))
             return None
         count = self.one("SELECT count(*) FROM attempts WHERE task=?", (task,))[0]
-        if count >= w["budget"] or self.engine.name == "off":
+        field = w["selector"] == "confirmed"
+        if count >= w["budget"] or (not field and self.engine.name == "off"):
             state = "exhausted" if count >= w["budget"] else "blocked"
             self.db.execute("UPDATE tasks SET state=? WHERE id=?", (state, task))
+            self._withdraw_field(w, w["version"])
             self.db.execute(
                 "UPDATE work SET reason=? WHERE task=?",
                 ("attempt budget" if state == "exhausted" else "model disabled", task),
@@ -285,6 +355,17 @@ class Office(Files, Tools, Central):
         self.db.execute(
             "INSERT INTO observations VALUES(?,?,?,?)", (a, w["doc"], v, sig)
         )
+        if field:
+            run = dict(
+                id=task,
+                version=w["version"],
+                attempt=a,
+                evidence=evidence,
+                _v=v,
+                _sig=sig,
+            )
+            self._finish_doc(run, facts[0]["text"], None)
+            return None
         signal = RevisionSignal()
         self.native_claims[task] = (w["version"], signal)
         return dict(
@@ -325,9 +406,7 @@ class Office(Files, Tools, Central):
     def _valid_doc(self, run):
         w, t = self._work_info(run["id"])
         return (
-            self.now() < w["deadline"]
-            and self._signature(w["owner"], w["doc"], w["selector"], w["pinned"], t)[0]
-            == run["_sig"]
+            self.now() < w["deadline"] and self._work_signature(w, t)[0] == run["_sig"]
         )
 
     def _finish_doc(self, run, answer, error):
@@ -354,7 +433,9 @@ class Office(Files, Tools, Central):
                 ("Incomplete or unavailable evidence/backend", task),
             )
         else:
-            old = self.one("SELECT max(id) FROM mail WHERE task=?", (task,))[0]
+            old = self.one(
+                "SELECT max(id) FROM mail WHERE task=? AND kind!='withdrawn'", (task,)
+            )[0]
             m = self.db.execute(
                 "INSERT INTO mail(task,owner,version,kind,replaces,text,evidence) VALUES(?,?,?,?,?,?,?)",
                 (
@@ -385,7 +466,7 @@ class Office(Files, Tools, Central):
             if not w:
                 fail()
             visible = self.allowed(actor, w["doc"], "read")
-            sig = self._signature(actor, w["doc"], w["selector"], w["pinned"], t)[0]
+            sig = self._work_signature(w, t)[0]
             healthy = (
                 visible and sig not in ("blocked", "waiting") and sig == w["last_sig"]
             )
@@ -394,11 +475,19 @@ class Office(Files, Tools, Central):
                 if healthy or r["state"] in ("closed", "expired", "exhausted")
                 else ("blocked" if not visible or sig == "blocked" else "waiting")
             )
+            if self.now() >= w["deadline"] and state not in ("closed", "exhausted"):
+                state = "expired"
+            details = {}
+            if visible and w["selector"] == "confirmed":
+                details["field"] = dict(topic=t[0], confirmer=w["confirmer"])
             return dict(
+                **details,
                 task=task,
                 state=state,
                 revision=r["version"],
-                reason=w["reason"] if healthy else state,
+                reason=w["reason"]
+                if healthy and state not in ("closed", "expired")
+                else state,
                 objective=r["question"] if visible else None,
                 adapter=w["adapter"],
                 deadline=w["deadline"],
@@ -417,7 +506,7 @@ class Office(Files, Tools, Central):
             result = []
             for r in rows:
                 w, t = self._work_info(r["task"])
-                sig = self._signature(actor, w["doc"], w["selector"], w["pinned"], t)[0]
+                sig, selected, facts = self._work_signature(w, t)
                 current = (
                     self.now() < w["deadline"]
                     and sig not in ("blocked", "waiting", "expired")
@@ -425,8 +514,26 @@ class Office(Files, Tools, Central):
                     and w["version"] == r["version"]
                     and w["state"] == "answered"
                 )
+                details = {}
+                if current and w["selector"] == "confirmed":
+                    (fact,) = facts
+                    current = (
+                        r["doc"] == w["doc"]
+                        and r["source"] == selected
+                        and json.loads(r["evidence"]) == [selected, fact["id"]]
+                        and r["text"] == fact["text"]
+                    )
+                    if current:
+                        details["field"] = dict(
+                            doc=w["doc"],
+                            version=selected,
+                            topic=fact["topic"],
+                            author=fact["author"],
+                            event=fact["id"],
+                        )
                 result.append(
                     dict(
+                        **details,
                         id=r["id"],
                         task=r["task"],
                         kind=r["kind"] if current else "withdrawn",
@@ -440,8 +547,12 @@ class Office(Files, Tools, Central):
     def cancel(self, actor, task, nonce):
         with self.tx():
             self._owned(actor, integer(task, 1))
+            w, _ = self._work_info(task)
+            if not w:
+                fail()
 
             def save():
+                self._withdraw_field(w, w["version"] + 1)
                 self.db.execute(
                     "UPDATE tasks SET state='closed',version=version+1 WHERE id=?",
                     (task,),

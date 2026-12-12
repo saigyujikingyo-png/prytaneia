@@ -30,3 +30,19 @@ A session must still identify the same person after the request body arrives, wh
 An already authorized synthetic send requires a durable outcome even if its initiator's session ends. After the dispatch transaction commits, the service records only the observed receipt or an unknown result for that proposal. No user session is carried into background work. Unknown results do not authorize another send.
 
 For a time-limited operation the write must also finish its final authority check strictly before expiry. An alternative longer grant may support the same action. A delegated grant cannot outlive either required right. Approving an access request cannot shorten an existing stronger direct grant. An explicit policy edit is a separate operation.
+
+## Confirmed fields on the current formal revision
+
+Sales can follow the delivery date from a particular buyer even while inference is off. These commands share the document writer, task budget, change log and inbox. A draft, the older document-wide `fact` operation and a generated answer cannot satisfy this wait.
+
+| Command | Example JSON body | Effect |
+| --- | --- | --- |
+| `field.get` | `{"doc":"d","topic":"delivery"}` | A reader gets the current version, event cursor and state. A confirmed result includes its author and value. |
+| `field.follow` | `{"doc":"d","topic":"delivery","confirmer":"buyer","ttl":86400,"budget":16,"nonce":"follow1"}` | A reader receives a private task number. A null confirmer accepts any authorized publisher. A name is an exact principal filter and does not perform a directory lookup. |
+| `field.set` | `{"doc":"d","topic":"delivery","version":"v","expected":0,"value":"June 15","nonce":"confirm1"}` | A reader with publish permission attests a value for the selected version. The author comes from the session. A null value withdraws an existing confirmation. |
+
+Use the version and event returned by a fresh lookup. Event zero means no record on that version. An absent formal version is `unpublished`. A new formal version starts in `waiting` even for a restore with identical bytes. A withdrawal leaves its own event and a `withdrawn` state. Never fall back to an earlier confirmation. A publication by a different authorized person supersedes the earlier value, so a task waiting on a named buyer resumes waiting. The earlier publisher losing permission to make future edits does not annul an authorized organizational publication.
+
+A topic is a case-sensitive identifier of 1–80 ASCII characters. A value is 1–2,000 characters of nonblank plain text. Concurrent changes to either the document head or the field produce a conflict. Read the current values again and obtain a fresh human decision. Do not blindly retry with updated cursors. The nonce rule above applies to lost acknowledgements. A receipt identifies the original write and does not disclose its value.
+
+The action releases an exact text projection under the same transaction. The message contains `field` provenance and the ordered evidence pair of version and event. A cursor reader receives an empty withdrawal notice when a prior value becomes unavailable. Discard the content it replaces. A later correction references the last content message. Check the task and current authority on every read. Stops, exhausted budgets and TTLs are terminal. As in other tasks, expiry is checked on read even between background sweeps. The published text is a human assertion within a file's access scope. It does not prove a supplier performed an external action.

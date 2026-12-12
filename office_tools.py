@@ -55,9 +55,7 @@ class Tools:
         ):
             fail()
         self._valid_until(w["deadline"])
-        sig, _, _ = self._signature(
-            actor, w["doc"], w["selector"], w["pinned"], topics, require=True
-        )
+        sig, _, _ = self._work_signature(w, topics, require=True)
         if sig in {"waiting", "blocked"}:
             fail()
         return encode([w["version"], sig])
@@ -210,9 +208,7 @@ class Tools:
         ):
             fail(409, "Task scope expired")
         self._valid_until(min(expires, w["deadline"]))
-        sig, selected, _ = self._signature(
-            actor, w["doc"], w["selector"], w["pinned"], topics, require=True
-        )
+        sig, selected, _ = self._work_signature(w, topics, require=True)
         if sig == "blocked":
             fail()
         # A revoke/regrant may leave identical document bytes. The task revision

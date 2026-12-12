@@ -45,6 +45,9 @@ ROUTES = {
     "tasks": ("", ""),
     "inbox": ("", "after"),
     "fact": ("doc topic text expected nonce", ""),
+    "field.get": ("doc topic", ""),
+    "field.set": ("doc topic version value expected nonce", ""),
+    "field.follow": ("doc topic confirmer ttl budget nonce", ""),
     "space.put": ("title body ttl nonce", "task"),
     "space.list": ("", ""),
     "space.get": ("item", ""),
@@ -62,6 +65,7 @@ ROUTES = {
 }
 READS = {
     "me",
+    "field.get",
     "list",
     "search",
     "read",
@@ -194,6 +198,9 @@ def dispatch(a, actor, op, p, sink):
         "task": a.report,
         "inbox": a.messages,
         "fact": a.fact,
+        "field.get": a.get_field,
+        "field.set": a.set_field,
+        "field.follow": a.follow_field,
         "space.list": a.workspace,
         "space.clear": a.workspace_clear,
         "tools": a.discover_tools,
