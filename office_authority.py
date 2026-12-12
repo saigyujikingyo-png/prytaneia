@@ -496,12 +496,14 @@ class Office(Fields, Files, Tools, Central):
                 cursor=w["cursor"] if visible else None,
             )
 
-    def messages(self, actor, after=0):
+    def messages(self, actor, after=0, task=None):
         with self.cv:
+            if task is not None:
+                integer(task, 1)
             rows = self.db.execute(
                 """SELECT m.*,p.doc,p.source FROM mail m JOIN projections p ON p.mail=m.id
-            WHERE m.owner=? AND m.id>? ORDER BY m.id LIMIT 100""",
-                (actor, integer(after)),
+            WHERE m.owner=? AND m.id>? AND (? IS NULL OR m.task=?) ORDER BY m.id LIMIT 100""",
+                (actor, integer(after), task, task),
             ).fetchall()
             result = []
             for r in rows:

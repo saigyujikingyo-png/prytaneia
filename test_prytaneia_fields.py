@@ -142,7 +142,14 @@ class ConfirmedFieldTests(HttpFixture):
         withdrawn = self.write(v, None, first)[1]["event"]
         self.assertEqual(
             self.get(),
-            dict(**self.where, version=v, state="withdrawn", event=withdrawn),
+            dict(
+                **self.where,
+                version=v,
+                state="withdrawn",
+                event=withdrawn,
+                can_publish=False,
+                title=None,
+            ),
         )
         self.assertEqual(self.app.workspace("p1"), [])
         self.assertEqual(self.state(task), "waiting")
@@ -345,3 +352,32 @@ class ConfirmedFieldTests(HttpFixture):
         finally:
             done.set()
         self.wait(q)
+
+    def test_field_card_separates_discovery_and_publication_and_scopes_inbox(self):
+        v = self.publish()
+        one = self.follow_task()
+        self.follow_task(nonce="second")
+        self.assertEqual(self.write(v, "<b>untrusted</b>")[0], 200)
+        reader = self.get()
+        self.assertFalse(reader["can_publish"])
+        self.assertIsNone(reader["title"])
+        self.assertTrue(self.get("p2")["can_publish"])
+        self.right("p:p1", "discover")
+        self.assertEqual(self.get()["title"], "Budget")
+        self.assertEqual(self.get()["value"], "<b>untrusted</b>")
+        self.assertEqual(len(self.call("inbox", {}, "p1")[1]), 2)
+        status, messages = self.call("inbox", dict(task=one), "p1")
+        self.assertEqual((status, len(messages)), (200, 1))
+        self.assertEqual(messages[0]["task"], one)
+        self.assertEqual(self.call("inbox", dict(task=one), "p0"), (200, []))
+        self.assertEqual(self.call("inbox", dict(task=True), "p1")[0], 400)
+        request = dict(**self.where, include_follows=True)
+        self.assertEqual(len(self.call("field.get", request, "p1")[1]["active"]), 2)
+        self.assertEqual(self.call("field.get", request, "p0")[1]["active"], [])
+        self.assertEqual(
+            self.call("field.get", request | {"include_follows": 1}, "p1")[0], 400
+        )
+        self.app.cancel("p1", one, "done")
+        self.assertEqual(len(self.call("field.get", request, "p1")[1]["active"]), 1)
+        self.now[0] += 501
+        self.assertEqual(self.call("field.get", request, "p1")[1]["active"], [])

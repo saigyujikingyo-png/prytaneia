@@ -6,24 +6,32 @@ const nonce = () => crypto.randomUUID();
 const display = v => {el("result").textContent = typeof v === "string" ? v : JSON.stringify(v,null,2);};
 async function api(op,args={},binary=false){
   const r=await fetch("/api/"+op,{method:"POST",credentials:"omit",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(args)});
-  if(!r.ok){let v;try{v=await r.json();}catch{v={error:"授权或连接状态已变化"};}throw Error(v.error);}
+  if(!r.ok){let v;try{v=await r.json();}catch{v={error:"授权或连接状态已变化"};}throw Object.assign(Error(v.error),{status:r.status});}
   return binary ? r.blob() : r.json();
 }
 function run(id,fn){el(id).onclick=async()=>{try{const r=await fn();if(r!==undefined)display(r);}catch(e){display(e.message);}};}
-function tab(id){document.querySelectorAll(".tab").forEach(s=>s.hidden=s.id!==id);document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.tab===id)));}
+function tab(id){document.dispatchEvent(new CustomEvent("office:tab",{detail:id}));document.querySelectorAll(".tab").forEach(s=>s.hidden=s.id!==id);document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.tab===id)));}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 for(const s of "discover read download edit publish grant history".split(" ")){el("action").add(new Option(s,s));}
 const doc=()=>val("doc"), head=()=>val("head")||null, version=()=>val("v"), target=()=>val("target")||doc();
+let fileSearch=0;
 async function files(search=false){
- const project=val("project"),q=val("q");
+ const project=val("project"),q=val("q"),request=++fileSearch;
  const rows=await api(search&&q?"search":"list",search&&q?{project,query:q}:{project});
+ if(request!==fileSearch || project!==val("project")) return;
  el("documents").replaceChildren();
- for(const row of rows){const b=document.createElement("button");b.textContent=row.title;b.onclick=()=>{el("doc").value=row.id;el("target").value=row.id;el("head").value=row.head||"";el("v").value="";display(row);};el("documents").append(b);}
+ for(const row of rows){const b=document.createElement("button");b.textContent=row.title;b.dataset.docId=row.id;b.onclick=()=>{for(const button of el("documents").children)button.setAttribute("aria-pressed",String(button===b));el("doc").value=row.id;el("target").value=row.id;el("head").value=row.head||"";el("v").value="";display(row);};b.setAttribute("aria-pressed",String(doc()===row.id));el("documents").append(b);}
  return rows;
 }
-run("enter",async()=>{token=val("token");const me=await api("me");el("token").value="";el("project").replaceChildren(...me.projects.map(s=>new Option(s,s)));el("who").textContent=me.principal;el("login").hidden=true;el("app").hidden=false;tab("files");const h=await api("health");el("backend").textContent=h.backend+" · "+h.compute.status;await files();return "已登录";});
+run("enter",async()=>{token=val("token");const me=await api("me");el("token").value="";el("project").replaceChildren(...me.projects.map(s=>new Option(s,s)));el("who").textContent=me.principal;el("login").hidden=true;el("app").hidden=false;tab("files");const h=await api("health");el("backend").textContent=h.backend==="off"?"模型已关闭 · 手动协作可用":h.backend+" · "+h.compute.status;await files();return "已登录";});
 run("logout",()=>{token="";location.reload();});
-el("project").onchange=async()=>{for(const id of ["doc","head","target","v"])el(id).value="";try{display(await files());}catch(e){display(e.message);}};
+el("project").onchange=async()=>{
+  for(const id of ["doc","head","target","v"]) el(id).value="";
+  el("documents").replaceChildren();
+  display("就绪");
+  document.dispatchEvent(new Event("office:project"));
+  try { display(await files()); } catch(e) { display(e.message); }
+};
 run("refresh",()=>files());run("search",()=>files(true));
 run("create",async()=>{const r=await api("create",{project:val("project"),title:val("title"),nonce:nonce()});el("doc").value=r.doc;el("target").value=r.doc;el("head").value="";await files();return r;});
 async function selected(id){const f=el(id).files[0];if(!f||f.size>2097152)throw Error("请选择 2 MiB 以下的文件");const bytes=new Uint8Array(await f.arrayBuffer());let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return {title:f.name,body:btoa(s)};}

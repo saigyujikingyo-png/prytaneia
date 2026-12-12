@@ -43,9 +43,9 @@ ROUTES = {
     "cancel": ("task nonce", ""),
     "task": ("task", ""),
     "tasks": ("", ""),
-    "inbox": ("", "after"),
+    "inbox": ("", "after task"),
     "fact": ("doc topic text expected nonce", ""),
-    "field.get": ("doc topic", ""),
+    "field.get": ("doc topic", "include_follows"),
     "field.set": ("doc topic version value expected nonce", ""),
     "field.follow": ("doc topic confirmer ttl budget nonce", ""),
     "space.put": ("title body ttl nonce", "task"),
@@ -318,6 +318,7 @@ class Handler(BaseHTTPRequestHandler):
                 files = {
                     "/": ("index.html", "text/html; charset=utf-8"),
                     "/app.js": ("app.js", "text/javascript"),
+                    "/fields.js": ("fields.js", "text/javascript"),
                     "/app.css": ("app.css", "text/css"),
                 }
                 if self.path not in files:

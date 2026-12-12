@@ -38,15 +38,37 @@ class Fields:
             (version, topic, FIELD_AUDIENCE),
         )
 
-    def get_field(self, actor, doc, topic):
+    def get_field(self, actor, doc, topic, *, include_follows=False):
         ident(topic)
+        if type(include_follows) is not bool:
+            fail(400, "Expected a boolean")
         with self.cv:
             self.need(actor, doc, "read")
-            version = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
+            version, title = self.one("SELECT head,title FROM docs WHERE id=?", (doc,))
             row = self._latest_field(version, topic) if version else None
             result = dict(
-                doc=doc, topic=topic, version=version, event=row["id"] if row else 0
+                doc=doc,
+                topic=topic,
+                version=version,
+                event=row["id"] if row else 0,
+                can_publish=self.allowed(actor, doc, "publish"),
+                title=title if self.allowed(actor, doc, "discover") else None,
             )
+            if include_follows:
+                # One coherent view, even after many older closed tasks.
+                # No unrelated subscriptions or other people's interests.
+                result["active"] = [
+                    dict(item)
+                    for item in self.db.execute(
+                        """SELECT w.task,t.state,c.author AS confirmer FROM work w
+                    JOIN tasks t ON t.id=w.task JOIN interests i ON i.task=w.task
+                    LEFT JOIN wait_confirmations c ON c.task=w.task
+                    WHERE w.doc=? AND i.topic=? AND w.selector='confirmed' AND t.owner=?
+                    AND t.state NOT IN ('closed','expired','exhausted') AND w.deadline>?
+                    ORDER BY w.task DESC""",
+                        (doc, topic, actor, self.now()),
+                    )
+                ]
             if not row:
                 return dict(result, state="waiting" if version else "unpublished")
             if not row["confirmed"]:
