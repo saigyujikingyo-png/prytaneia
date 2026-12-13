@@ -1,6 +1,6 @@
 # Prytaneia HTTP API
 
-The [route table and dispatcher](../../office_web.py) are the canonical request-field contract. Send `POST /api/<operation>` with an explicit content length, `Content-Type: application/json`, one JSON object and one `Authorization: Bearer <session>` header. The service derives the principal from a provisioned session or the configured gateway. Caller-supplied actors, conflicting origins and duplicate or unknown fields are rejected. No cookie, form or interactive login is involved.
+The [route table and dispatcher](../../office_web.py) are the canonical request-field contract. Send `POST /api/<operation>` with an explicit content length and one `Authorization: Bearer <session>` header. The default body is a single JSON object with `Content-Type: application/json`. Only `draft` and `space.put` also accept [binary upload](#binary-file-transfers). The service derives the principal from a provisioned session or the configured gateway. Caller-supplied actors, conflicting origins and duplicate or unknown fields are rejected. No cookie, form or interactive login is involved.
 
 Normal replies and errors use JSON. An authorized `download` returns `application/octet-stream` as an attachment. Reading a version and downloading bytes require separate rights. All responses are non-cacheable. There is no HTML rendering or static file path. A request to `GET /` returns JSON 404 even with an active session. Check `POST /api/health` instead. Never treat a partial response as a successful result.
 
@@ -10,6 +10,7 @@ Normal replies and errors use JSON. An authorized `download` returns `applicatio
 | Inspect a version | `list`, `read` or `download`, `history`, `diff` | Each operation checks current rights. Unauthorized entries and counts remain hidden. |
 | Request access | `access`, then an authorized grantor uses `requests` and `decide` | An access request conveys no permission until granted. |
 | Follow a changing source | `watch`, `task`, `inbox`, optionally `cancel` | Central records the task's dependencies and validates its evidence again before delivery. |
+| Flag an impossible shipment date | `shipment.follow`, `field.set`, `task`, `inbox` | Each authorized subscriber receives their own warning when the two confirmed dates conflict. |
 | Work in private | `space.put`, `space.list`, `space.get`, optionally `space.draft` | Copying a source-bound item into a draft rechecks its source under the draft transaction. |
 | Read a synthetic connector | `sync.status`, `sync` | Only members of its project can read an available source. Each person advances a separate local cursor. |
 | Propose a synthetic delivery | `propose`, `preview`, `approve`, `deliver`, `reconcile` | Approved bytes and source versions are checked at effect time. Uncertain delivery requires reconciliation. |
@@ -19,6 +20,39 @@ For example, an authenticated client sends `POST /api/list` with `{"project":"at
 Read and download accept an omitted or null version to select the current head. A review, publication, restore, comparison or proposed delivery requires explicit version IDs. Empty strings, booleans and zero never select a version. For `watch`, supply a version for `exact` and JSON null for `latest`. Text limits count the full stored value, including leading and trailing spaces.
 
 Opaque identifiers link requests, work and versions. Mutations that specify a nonce use it with the same operation and identical payload when recovering a lost acknowledgement. A changed payload is a conflict. A read after withdrawal, even one using an earlier identifier or receipt, rechecks authority. Clients must discard truncated streamed responses. The local reference and model-off modes keep all formal file operations available. See the [operator procedure](operations.md) for session setup, backup and recovery.
+
+## Binary file transfers
+
+Use one length-delimited request for each file from zero through 262,144,000 bytes inclusive (250 MiB). Supply exactly one `Content-Type: application/octet-stream`, one `Content-Length` in decimal bytes and one `Prytaneia-Metadata` header. The metadata is the canonical padded URL-safe base64 encoding of UTF-8 JSON, at most 4,096 encoded characters. Omit `body` from that object. The file itself is the entire raw request body. The service rejects transfer coding, content coding, unknown fields and mixed upload formats. A short body leaves no new version or workspace item.
+
+| Operation | Decoded example metadata | Success |
+| --- | --- | --- |
+| `draft` | `{"doc":"d","source":"drawing.pdf","parent":null,"nonce":"d01"}` | `{"draft":"…"}` |
+| `space.put` | `{"title":"Drawing","ttl":3600,"nonce":"p01"}` | `{"item":"…"}` |
+
+Use the actual head ID as `parent` when the document already has a formal version. To bind a private item to a source task, include its integer `task` in the metadata. The following Python client fragment streams a file selected by the caller. The connected local client, open binary file, metadata and session are supplied by the caller.
+
+```python
+import base64
+import json
+import os
+
+def submit_draft(conn, selected, fields, session):
+    selected.seek(0)
+    envelope = json.dumps(fields, ensure_ascii=False).encode("utf-8")
+    conn.request("POST", "/api/draft", body=selected, headers={
+        "Authorization": "Bearer " + session,
+        "Content-Type": "application/octet-stream",
+        "Content-Length": str(os.fstat(selected.fileno()).st_size),
+        "Prytaneia-Metadata": base64.urlsafe_b64encode(envelope).decode("ascii"),
+    })
+    reply = conn.getresponse()
+    return reply.status, json.loads(reply.read())
+```
+
+Request downloads using JSON. `download` accepts `{"doc":"d","v":"version-id"}` and requires download permission. A private owner can call `space.get` with `{"item":"i","binary":true}`. Expect an attachment with the declared byte count. Save to a temporary file and only expose it after checking completion. A session, policy or evidence change can cut the response short. A disconnected upload has no resume token. After an uncertain write, reuse the same nonce, metadata and bytes. Transport encoding is excluded from the logical content identity.
+
+The older JSON `body` field accepts standard base64 for files up to 2 MiB. The entire JSON request is limited to 3 MiB. Larger inline content, `read` or default `space.get` requests return 413. Large formal files remain discoverable by title under the usual privileges. Search skips their bodies and `diff` reports verified binary equality. The model evidence budget (24,000 bytes), deterministic tool result budget (32,768 encoded bytes) and simulated delivery attachment limit (2 MiB) remain independent of file storage.
 
 ## Task-scoped deterministic batches
 
@@ -62,6 +96,23 @@ The action releases an exact text projection under the same transaction. The mes
 
 Use `field.get` with `include_follows=true` for both the current value and the caller's active subscriptions to that field. A reader without discovery permission gets a null title. `can_publish` describes the current read. Every write independently checks permissions, the formal head and the event.
 
+## Shipment date conflicts
+
+Each interested reader calls `POST /api/shipment.follow` with their own session and `{"doc":"d","ttl":86400,"budget":16,"nonce":"watch1"}`. There is no caller-selected recipient. The result is a persistent task ID. Deadlines run for 1–604,800 seconds and budgets permit 1–32 warnings. No inference or document parsing is involved.
+
+Authorized people use `field.get` and `field.set` on the same current formal version. Confirm `ship.promised` for the customer commitment and `ship.earliest` for the earliest possible shipment. Each field has its own event cursor. Both are plain calendar dates in strict `YYYY-MM-DD` format. Publisher identity comes from the authenticated session. These field names do not assign business roles or grant authority.
+
+| Active task's `shipment.status` | Condition | Inbox behavior |
+| --- | --- | --- |
+| `incomplete` | Missing version, absent or withdrawn confirmation | Wait |
+| `invalid` | Both present, at least one date cannot be interpreted exactly | Wait for human review |
+| `aligned` | Earliest date on or before promise | No warning |
+| `conflict` | Promise before earliest date | Private warning or correction |
+
+For example, a promise of `2031-10-12` and an earliest date of `2031-10-15` produce an interval of three calendar days. The warning carries `shipment.doc`, `shipment.version`, `shipment.days` and two objects `earliest` and `promised`, each with `date`, `author` and `event`. The ordered evidence list is the formal version, earliest event and promised event regardless of arrival order.
+
+Warning and field update commit together. The task does not spend budget while waiting. A correction supersedes the old warning. A resolved conflict, withdrawal, cancellation or authority loss invalidates previously returned content. Treat a withdrawal as an instruction to discard stale content. Only a fresh check can distinguish agreement from missing information. A new formal head requires two fresh confirmations. No order changes, customer communications or ERP writes occur as a result of a warning.
+
 `inbox` accepts a positive integer `task` filter and an `after` cursor. The task ID never confers read access. On a conflict or uncertain result, check the record and the caller's tasks before a new decision. [The process-level API test](../../qa_backend.py) exercises this sequence over loopback with inference disabled.
 
 ## Legacy compatibility
@@ -87,3 +138,33 @@ A local operator may supply a fixture revision with `fixture_source`. The source
 For a member with an active session, `sync.status` takes only `source`. It returns the committed position for that person, starting at zero. Reading a status, submitting the wrong cursor and asking outside the project do not load the value column. `sync` requires `source` and that exact `cursor`. It commits the current revision as the new cursor and returns that snapshot. This is a current-value service. It may skip intermediate revisions. A source going offline blocks both operations.
 
 A committed cursor does not prove that the client received a complete reply. Discard partial responses. If the connection fails, check `sync.status` after availability and access have been confirmed, then explicitly request the current value if needed. Already received bytes cannot be recalled. The shared change checkpoint can conservatively interrupt a concurrent download even on an unrelated change. No cursor or connector value creates a formal document, a human confirmation or permission to send anything.
+
+## Managed release workflow
+
+[Coordination](../../office_coordination.py) adds five operations to the same authenticated API. A [local rule](operations.md#managed-documents-in-schema-4) binds an empty target to one purpose, its recipient and reviewer teams and 1–8 field dependencies. Each dependency has a short slot name, a source document, a topic, one releasing team and an optional fixture connector. Authorisation is checked independently at both ends. The target permission for receiving fields is membership in the recipient team, read and at least one of edit or publish. A reviewer also needs the named reviewer role and publish. A source steward must belong to the configured source team and hold read and publish on that source.
+
+| Operation | JSON request | Use |
+|---|---|---|
+| `release.open` | `{"template":"d","title":"Next case","nonce":"c1"}` | Creates a new empty document with the same rules in the same project. Requires the reusable flag, read, publish and grant on the template and both target roles. Returns `doc`. New documents start with normal creator permissions only. No inherited bytes, shares, approvals or releases. A derived document cannot itself be reused. |
+| `handover` | `{}`, optionally `after` and boolean `include_released` | Returns `items` and a nullable document cursor `after`. At most 32 items per call. A document's actions stay together. Refresh from the beginning for a new live view. Calling this never acknowledges or sends anything. |
+| `basis.decide` | `{"doc":"d","slot":"scope","source":"s","version":"v","event":7,"expected":0,"active":true,"expires":2000000000,"nonce":"c2"}` | A steward selects the exact current confirmed field. Use the identifiers from that steward's current handover and verify with `field.get`. Returns `decision`, the new change number. The actual expiry is finite Unix time in seconds, after now and no later than current authority. |
+| `basis.get` | `{"doc":"d"}` | Returns the target head, purpose, entity, ordered inputs and a nullable `basis` digest. Each input contains slot, source entity and state. Only `released` entries contain value and expiry. With any input waiting, there is no usable digest. |
+| `release.branches` | `{"doc":"d","head":null}`, optionally `before` | Supply the observed formal head or null for a new case. A changed head returns 409. Returns up to 32 visible active draft IDs with `mine` and state, and a nullable `before` cursor. Only a reviewer with history and publish can list other authors' drafts. An invalid or invisible cursor is rejected. |
+
+### Source and recipient actions
+
+A source action identifies the target document, receiving entity and team, purpose, slot, source ID, topic, version, event and previous decision. `confirm` means a current formal field is missing. `decide` means a human decision is due. Use `include_released=true` to see existing `released` actions. If a connector is configured, `sync_source` requires an online fixture with the correct project and the steward's current cursor. Use `sync.status`, `sync` and a fresh `handover`. Include the returned `anchor` object with exactly `revision` and `changed` in a positive decision. A different revision, or going offline and online at the same revision, invalidates the release. The steward must check the field again.
+
+A new decision always uses the previous `decision` as `expected` or zero before the first decision. To withdraw just this use, supply `active=false`, the latest `expected`, the same document, slot and source, null for version, event and expiry, and a new nonce. Omit the anchor or set it to null. A retry with the original nonce returns only the original receipt. It cannot reinstate a superseded permission. A source-wide correction via `field.set` affects every case using that field.
+
+Recipients may see `await_inputs`, `prepare`, `await_draft`, `review`, `await_review`, `publish`, `await_publication`, `recheck`, `correct_delivery` or `check_receipt`. The list shows one target priority per case. Uncertain delivery takes precedence over correction, which takes precedence over internal work. `affected` lists missing or changed slot names where available. When authority over a review changed, this list can be empty. The action is a prompt to inspect current records. A concurrent change can invalidate it.
+
+### Review, publication and settlement
+
+1. Read `basis.get` and the intended candidate. For a managed target, pass the exact returned digest in the additional `basis` field of `review`. The branch state moves from `unreviewed` to `reviewed`. A superseded proof produces `recheck`. A fresh confirmation, even with the same value, has a new identity. Use a new draft for a new review. The original review remains recorded.
+2. `publish` still requires the expected parent and an explicit reviewed draft. The publisher must be on the receiving team. Managed documents refuse direct `restore`. To bring historical bytes forward, submit them against the current head for a fresh review. Existing reads, history and downloads retain the original document permissions.
+3. Only a configured output in an enrolled project may use the local delivery fixture. Specify its exact purpose. The proposal digest includes the evidence digest. Preview, approval and dispatch all check the current source releases, reviewer and document authority. `fixture:restricted` remains unavailable for ordinary approval. The fixture attachment cap remains 2 MiB.
+4. An outstanding dispatch or unknown result blocks another dispatch for the case. A different proposal cannot repeat delivery of the same version to the same destination. After a successful dispatch, a change of basis requires a new reviewed version and a separate correction. A mere internal publication cannot clear an outstanding correction.
+5. `reconcile` only matches an unknown proposal to an independently read local receipt with exactly the expected packet digest. For a managed case, this lookup can outlive expiry or a head change. It requires its original actor, recipient membership, current read, download, edit and publish, plus history for an old version. It cannot send or restore access to a source. If the original receipt cannot be verified, the outcome stays unknown. No automatic retry is available.
+
+These operations share the single writer, session checks, nonce receipts and response guard. Rule creation is an offline privilege. Neither a model output nor arbitrary uploaded text grants permission. An approved field is a human assertion about a version. Inspections and review cannot establish that an arbitrary attachment accurately quotes that field.

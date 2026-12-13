@@ -25,9 +25,12 @@ def require(condition, step):
 
 
 @contextmanager
-def server(data, exits):
+def server(data, exits, *, fixture_sink=False):
+    args = [*ENTRY, "serve", "--data", str(data), "--port", "0", "--model", "off"]
+    if fixture_sink:
+        args.append("--enable-local-effect-fixture")
     with subprocess.Popen(
-        [*ENTRY, "serve", "--data", str(data), "--port", "0", "--model", "off"],
+        args,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         text=True,

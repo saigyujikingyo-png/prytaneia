@@ -23,7 +23,7 @@ The off profile supports publication, explicit confirmations, version comparison
 
 ## Service boundary
 
-Central alone holds the database owner lock. A second service on the same database is rejected. The authenticated API binds loopback, requires POST, verifies identity at emission and refuses origin or actor overrides. Backend callers need not supply an Origin header. If provided it must match the loopback Host exactly, with the HTTP scheme. Response chunks are 16 KiB. A byte already reserved or sent cannot be retracted. An unrelated authority event can conservatively cut a large response short. Clients must discard incomplete responses and use their original nonce when checking an uncertain mutation.
+Central alone holds the database owner lock. A second service on the same database is rejected. The authenticated API binds loopback, requires POST, verifies identity at emission and refuses origin or actor overrides. Backend callers need not supply an Origin header. If provided it must match the loopback Host exactly, with the HTTP scheme. Response chunks are 16 KiB. A byte already reserved or sent cannot be retracted. For a formal download, the service checks the session before every piece and checks the selected file again after any database change or applicable grant expiry. It holds the same verified descriptor through delivery and hashes each 256 KiB block again before sending its pieces. Other JSON responses can still be cut short by an unrelated authority event. Clients must discard incomplete responses and use their original nonce when checking an uncertain mutation.
 
 The primary Linux service account owns a private 0700 data tree. No encryption-at-rest provider is bundled. Secure the disk and independent backup media, configure OS-level access and encrypted transport separately before real use. Never issue public links to the SQLite file, objects, or token file. History and event records are retained in this Alpha. Workspace values expire and an operator runs `gc` to reclaim them. Tell people to export valuable authorized work or request publication before its expiry. No employee activity ranking or raw HTTP body/credential log is generated. Model outputs, task objectives and formal content are themselves sensitive in the authority database.
 
@@ -64,9 +64,17 @@ The authenticated native profile requires the locked Qwen3 full-attention checkp
 
 The selected enterprise profile and historical single-GPU rerun are documented in [hardware.md](hardware.md). API field definitions and example employee flows are in [api.md](api.md). Use [acceptance.md](acceptance.md) for test commands, evidence and outstanding gates.
 
-## Workspace dependencies in schema 2
+## File size and staging
 
-This development branch opens new synthetic databases at schema 2. Opening a schema 1 ledger with this code starts a one-way migration. Run it only against an isolated test copy during this phase. Stop the previous owner first. Verify a complete offline backup, including every object, with the old software. The service saves an additional database-only recovery snapshot named `ledger.pre-v2.sqlite` before changing the schema. A subsequent attempt takes a new snapshot without overwriting the earlier one. The recovery snapshot contains sensitive state and requires the same private directory and retention controls as the ledger. It cannot replace the full backup.
+Private items and document drafts accept up to 250 MiB each (262,144,000 bytes). Configure a trusted ingress for a body at least this large, an encoded metadata value up to 4,096 characters and an explicit Content-Length. Disable request-body logging. Use the [binary contract](api.md#binary-file-transfers) for files above 2 MiB. The service reads uploads in blocks of at most 256 KiB and uses a seven-second socket inactivity timeout. It does not hold the database writer or the object lock while waiting for an upload. The private staging directory must be on the same filesystem as the objects directory.
+
+A private workspace can hold 500 MiB per owner, counted by item length even when payload bytes are shared. Expired items count until cleanup. The default object store holds up to 16,777,216,000 unique bytes (64 maximum-size files). Versions and large workspace items share this capacity. Small private items stay in the ledger. Reserve additional space for the database, its journals, backups and up to 24 simultaneous staged uploads (6,000 MiB in the worst case). The store ceiling is an Alpha safeguard. Set a separate retention plan. Clearing private items never deletes a promoted draft or a published version. Rejected writes discard newly installed unreferenced objects. Crashes can still leave orphans for the existing offline collector.
+
+## Workspace dependencies in schema 3
+
+This development branch opens new synthetic databases at [schema 4](#managed-documents-in-schema-4). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+
+The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
 One additional relation ties a promoted workspace draft to its source task and the revision the author actually used. Temporary item removal does not remove that link. A promoted manual item remains an independent draft. The reserved `workspace:` source prefix is assigned by the promotion operation. It cannot be supplied as an ordinary upload name.
 
@@ -80,4 +88,47 @@ WHERE v.kind='draft' AND substr(v.source,1,10)='workspace:' AND b.draft IS NULL
 
 Do not reconstruct authority by editing the database or renaming old files. Obtain a new authorized draft when the original cannot be substantiated. A source correction, cancellation, loss of rights or exhausted task invalidates an unpublished derived draft. The checks apply to draft bytes, history, diff, review and publication. A reviewer of material tied to an older exact version also needs history permission. An explicit, authorized publication creates a new formal document version. Later changes to the originating task do not undo that human decision. The same authorized publication nonce can recover its original result if the reply was lost.
 
-Schema changes and their version update share one transaction. Registration and existing blob references stay intact. The previous program refuses a schema 2 ledger. Roll back only from a complete authorized recovery point after policy and receipt reconciliation. The pre-upgrade snapshot alone can lack objects, revocations or intervening decisions.
+Schema changes and their version update share one transaction. Registration and existing blob references stay intact. A schema 2 program refuses schema 3. A schema 3 program refuses schema 4. Roll back only from a complete authorized recovery point after policy and receipt reconciliation. The pre-upgrade snapshot alone can lack objects, revocations or intervening decisions.
+
+## Managed documents in schema 4
+
+Run the first upgrade on an isolated authorized copy. A version 3 database gets a database-only recovery point named `ledger.pre-v4.sqlite` before the transaction. Earlier schema versions retain the snapshot names described above. If a previous attempt left a snapshot in place, the next attempt uses a new suffix. The full backup must include all referenced immutable objects. Check the restored file and access rules at the original version before migrating. Never reset the version number to roll back an active database.
+
+The upgrade adds project-to-entity mappings, release plans, input slots, immutable release decisions and review proofs. It creates no grants or plans for existing documents. Rollback before installation completes leaves the earlier schema and records intact. A database missing required release columns must not start. Restrict any recovery copies to the same operator boundary as the live ledger.
+
+### Install an input policy
+
+Use an existing synthetic ledger, a new empty target, and source documents with their participating teams. The local operator controls this file. Keep it outside the repository. Replace the example identifiers with actual values from the synthetic ledger. The top-level plan and its inputs accept exactly the fields shown, with `reusable` and each `connector` optional. Enabling reuse permits new cases only under the same rules. Omit it to keep a policy single-case.
+
+```json
+{
+  "doc": "new-target-id",
+  "purpose": "quote",
+  "reviewers": "approval",
+  "recipients": "caseworkers",
+  "entities": {"export": "seller", "plant": "maker", "planning": "maker"},
+  "inputs": [
+    {"slot": "scope", "source": "quality-id", "topic": "scope", "team": "quality"},
+    {"slot": "available", "source": "date-id", "topic": "available", "team": "planning-team", "connector": "stock"}
+  ],
+  "reusable": true,
+  "nonce": "quote-policy-1"
+}
+```
+
+Stop the service before inserting the trusted policy. Use the deployed interpreter and an unambiguous UTF-8 file of at most 65,536 bytes. The command requires an existing database and rejects duplicate keys.
+
+```sh
+python3 -SB office_web.py configure-release --data "$R/data" --plan "$R/plan.json"
+```
+
+Restart the single service as usual. The [process exercise](../../qa_coordination.py) creates complete sample configurations, calls the operator command and reopens the service. Once installed, an authorized lead can call `release.open` on a reusable template while the service is running. A new case never inherits the template's approvals or individual grants.
+
+### Operational limits
+
+- Each named team must belong to the corresponding document project. Check the complete mapping before enrolling a project. The role names are internal identifiers. Maintain memberships with the trusted provisioning interface. A new member can use current role releases when separately granted the required document rights.
+- Project enrollment also disables new unconfigured fixture dispatches in **every participating project**, including source projects. Resolve any pending older proposals and segregate unrelated projects before enabling it. The API has no detach or template editing command. Use new rules for new work. Historical records remain under their original policies.
+- Connector revisions are synthetic and local. An online flag and acknowledged revision cannot replace authentic external evidence. Confirm the source value before authorizing a release. A service restart does not perform a sync.
+- The handover list is derived from current permissions. Refresh it after interruptions and before work. Do not expose it to a shared bot with a single administrator identity. Trustworthy wall-clock time is required for expiring grants. Changes to the permissions of the same document can conservatively invalidate an earlier decision.
+- Review and dispatch remain separate. Under the local effect fixture, a dispatch commit precedes the output and independent receipt. After an interruption inspect `handover` and use the original proposal ID with `reconcile`. Only a matching receipt settles. Keep absent or inconsistent outcomes unknown and retain the original evidence for manual resolution. Never recreate a missing receipt or force a retry.
+- The local listener queues up to 24 connections as requested from the host. There are still at most 24 concurrent request handlers. A gateway, enterprise identity source and external effect adapter are outside this verification.

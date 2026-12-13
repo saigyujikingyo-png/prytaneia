@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 2
+VERSION = 4
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -46,6 +46,58 @@ CREATE TABLE draft_basis(
 """
 
 
+WORKSPACE_OBJECTS = """
+CREATE TABLE workspace_objects(
+    item TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+    blob TEXT NOT NULL,
+    size INTEGER NOT NULL CHECK(size>0)
+)
+"""
+
+
+# Each statement runs inside migrate's transaction (executescript would
+# commit the previous migration). A v3 database has no implicit releases.
+RELEASE_SCHEMA = (
+    """CREATE TABLE project_entities(
+       project TEXT PRIMARY KEY REFERENCES projects,
+       entity TEXT NOT NULL)""",
+    """CREATE TABLE release_plans(
+       doc TEXT PRIMARY KEY REFERENCES docs,
+       reviewers TEXT NOT NULL REFERENCES teams,
+       recipients TEXT NOT NULL REFERENCES teams,
+       purpose TEXT NOT NULL, arity INTEGER NOT NULL CHECK(arity BETWEEN 1 AND 8),
+       reusable INTEGER NOT NULL CHECK(reusable IN (0,1)), template TEXT REFERENCES release_plans,
+       CHECK(reusable=0 OR template IS NULL))""",
+    """CREATE TABLE release_slots(
+       doc TEXT NOT NULL REFERENCES release_plans, slot TEXT NOT NULL,
+       source TEXT NOT NULL REFERENCES docs, topic TEXT NOT NULL,
+       team TEXT NOT NULL REFERENCES teams, connector TEXT REFERENCES connectors,
+       PRIMARY KEY(doc,slot), UNIQUE(doc,source,topic), CHECK(doc<>source))""",
+    """CREATE INDEX by_source_doc ON release_slots(source,topic)""",
+    """CREATE TABLE attestations(
+       id INTEGER PRIMARY KEY REFERENCES changes,
+       doc TEXT NOT NULL, slot TEXT NOT NULL, issuer TEXT NOT NULL REFERENCES persons,
+       version TEXT REFERENCES versions, field_event INTEGER REFERENCES events,
+       epoch INTEGER NOT NULL, expires REAL, anchor TEXT, value_digest TEXT,
+       FOREIGN KEY(doc,slot) REFERENCES release_slots(doc,slot),
+       CHECK((expires IS NULL)=(version IS NULL)
+         AND (expires IS NULL)=(field_event IS NULL) AND (expires IS NULL)=(value_digest IS NULL)))""",
+    """CREATE INDEX latest_attestation ON attestations(doc,slot,id DESC)""",
+    """CREATE TABLE review_evidence(
+       draft TEXT PRIMARY KEY REFERENCES reviews,
+       evidence TEXT NOT NULL, epoch INTEGER NOT NULL, expires REAL)""",
+    """CREATE INDEX by_change_target ON changes(kind,target,id DESC)""",
+    """CREATE INDEX proposal_progress ON proposals(doc,state,version)""",
+)
+
+
+def _verify_release_schema(db):
+    db.execute("""SELECT pe.entity,p.doc,p.reviewers,p.recipients,p.purpose,p.arity,p.reusable,p.template,s.slot,s.source,s.topic,s.team,s.connector,
+                  a.id,a.issuer,a.version,a.field_event,a.epoch,a.expires,a.anchor,a.value_digest,r.draft,r.evidence,r.epoch,r.expires
+                  FROM project_entities pe, release_plans p, release_slots s, attestations a,
+                  review_evidence r LIMIT 0""")
+
+
 def _upgrade_promotions(db):
     rows = db.execute(
         """SELECT v.id, v.blob, w.bytes, w.task, w.source_signature,
@@ -68,26 +120,38 @@ def _upgrade_promotions(db):
 def migrate(db, path, existing):
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version == VERSION:
+        _verify_release_schema(db)
         # A partially restored schema must not be interpreted as manual drafts.
         db.execute("SELECT draft,task,source_signature FROM draft_basis LIMIT 0")
+        db.execute("SELECT item,blob,size FROM workspace_objects LIMIT 0")
         return
-    if version not in (0, 1):
+    if version not in (0, 1, 2, 3):
         raise ValueError("Unsupported Office schema")
     with db:
         if version == 0:
             db.executescript("BEGIN IMMEDIATE;\n" + DDL)
         else:
             db.execute("BEGIN IMMEDIATE")
-        db.execute(BASIS)
+        if version < 2:
+            db.execute(BASIS)
+        else:
+            db.execute("SELECT draft,task,source_signature FROM draft_basis LIMIT 0")
         if version == 1:
             _upgrade_promotions(db)
-        db.execute("PRAGMA user_version=2")
+        if version < 3:
+            db.execute(WORKSPACE_OBJECTS)
+        else:
+            db.execute("SELECT item,blob,size FROM workspace_objects LIMIT 0")
+        for statement in RELEASE_SCHEMA:
+            db.execute(statement)
+        _verify_release_schema(db)
+        db.execute("PRAGMA user_version=4")
 
 
 def backup_legacy(db, path):
     version = db.execute("PRAGMA user_version").fetchone()[0]
     target = Path(path).with_suffix(
-        ".pre-alpha.sqlite" if version == 0 else ".pre-v2.sqlite"
+        ".pre-alpha.sqlite" if version == 0 else f".pre-v{version + 1}.sqlite"
     )
     if target.exists():
         # Never overwrite an earlier recovery point.

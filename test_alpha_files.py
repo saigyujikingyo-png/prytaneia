@@ -10,11 +10,26 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 
 from central import Central, Rejected
 from inference import Extractive
 from office_authority import Office
-from office_storage import MAX_FILE, backup, restore, release_restore
+from office_storage import backup, restore, release_restore
+
+
+def remove_release_schema(db):
+    """Construct a pre-v4 fixture. Real migrations must reject partial schemas."""
+    for name in (
+        "review_evidence",
+        "attestations",
+        "release_slots",
+        "release_plans",
+        "project_entities",
+    ):
+        db.execute("DROP TABLE " + name)
+    db.execute("DROP INDEX proposal_progress")
+    db.execute("DROP INDEX by_change_target")
 
 
 class Fixture(unittest.TestCase):
@@ -163,16 +178,18 @@ class FileTests(Fixture):
 
     def test_integrity_quota_and_orphan_grace(self):
         a = self.app
-        self.assertRaises(
-            Rejected,
-            a.draft,
-            "p0",
-            self.d,
-            io.BytesIO(b"x" * (MAX_FILE + 1)),
-            None,
-            "local",
-            "n",
-        )
+        # The full, unscaled boundary is exercised by qa_large_files.py.
+        with patch("office_storage.MAX_FILE", 65536):
+            self.assertRaises(
+                Rejected,
+                a.draft,
+                "p0",
+                self.d,
+                io.BytesIO(b"x" * 65537),
+                None,
+                "local",
+                "n",
+            )
         a.store.install(io.BytesIO(b"orphan"))
         self.assertEqual(a.collect_orphans(60), 0)
         p = next(a.store.objects.iterdir())

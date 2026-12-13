@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from central import Rejected
 from office_storage import backup, release_restore, restore
-from test_alpha_files import Fixture
+from test_alpha_files import Fixture, remove_release_schema
 
 
 class ReviewTests(Fixture):
@@ -199,11 +199,13 @@ class ReviewTests(Fixture):
             db.execute(
                 "UPDATE workspaces SET bytes=? WHERE id=?", (b"different", modified)
             )
+            remove_release_schema(db)
+            db.execute("DROP TABLE workspace_objects")
             db.execute("DROP TABLE draft_basis")
             db.execute("PRAGMA user_version=1")
         db.close()
         self.app = self.make()
-        self.assertEqual(self.app.one("PRAGMA user_version")[0], 2)
+        self.assertEqual(self.app.one("PRAGMA user_version")[0], 4)
         snap = sqlite3.connect(self.root / "ledger.pre-v2.sqlite")
         try:
             self.assertEqual(snap.execute("PRAGMA user_version").fetchone()[0], 1)
@@ -234,6 +236,8 @@ class ReviewTests(Fixture):
         self.app = None
         path = self.root / "ledger.sqlite"
         with sqlite3.connect(path) as db:
+            remove_release_schema(db)
+            db.execute("DROP TABLE workspace_objects")
             db.execute("DROP TABLE draft_basis")
             db.execute("PRAGMA user_version=1")
         db.close()

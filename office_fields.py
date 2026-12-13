@@ -1,18 +1,52 @@
 """Explicit, version-bound publications and private, deterministic follow-ups."""
 
+from datetime import date
+
 from central import ident, integer
 from office_files import fail, scalar
 
 # Distinct from the document-wide "office" facts, and not a valid desk ID.
 FIELD_AUDIENCE = "office:confirmed"
 FIELD_ADAPTER = "confirmed-field.v1"
+FIELD_ADAPTERS = {"confirmed": FIELD_ADAPTER, "shipment": "shipment.v1"}
+SHIPMENT_TOPICS = ("ship.earliest", "ship.promised")
+
+
+def shipment_status(facts):
+    """Return a comparison of two confirmed calendar dates on a single head."""
+    if tuple(f["topic"] for f in facts) != SHIPMENT_TOPICS:
+        return "incomplete", None
+    try:
+        earliest, promised = (date.fromisoformat(f["text"]) for f in facts)
+    except ValueError:
+        return "invalid", None
+    # Require YYYY-MM-DD even on Python versions accepting other ISO forms.
+    if any(d.isoformat() != f["text"] for d, f in zip((earliest, promised), facts)):
+        return "invalid", None
+    days = (earliest - promised).days
+    return ("conflict" if days > 0 else "aligned"), days
+
+
+def shipment_alert(doc, version, facts):
+    status, days = shipment_status(facts)
+    if status != "conflict":
+        fail(409, "No verified shipment conflict")
+    earliest, promised = facts
+    text = (
+        f"承诺发货日为 {promised['text']}，比最早可发货日 {earliest['text']} "
+        f"提前 {days} 天。请销售和生产核对排期。"
+    )
+    detail = {"doc": doc, "version": version, "days": days}
+    for name, f in zip(("earliest", "promised"), facts):
+        detail[name] = {"date": f["text"], "author": f["author"], "event": f["id"]}
+    return text, detail
 
 
 class Fields:
     def _withdraw_field(self, w, revision):
         # A reader using inbox(after) may already have advanced past the
         # original. Add a content-free invalidation for that reader.
-        if w["selector"] != "confirmed":
+        if w["selector"] not in FIELD_ADAPTERS:
             return
         last = self.one(
             "SELECT id,kind FROM mail WHERE task=? ORDER BY id DESC LIMIT 1",
@@ -27,11 +61,12 @@ class Fields:
         ).lastrowid
         self.db.execute("INSERT INTO projections VALUES(?,?,NULL)", (notice, w["doc"]))
 
-    def _latest_field(self, version, topic):
+    def _latest_field(self, version, topic, *, metadata_only=False):
         # Select the last event first. A withdrawal must mask every preceding
         # publication, even when the subscriber asked for one particular author.
+        columns = "e.id" if metadata_only else "e.id,e.topic,e.author,e.text"
         return self.one(
-            """SELECT e.id,e.topic,e.author,e.text,c.event IS NOT NULL AS confirmed
+            f"""SELECT {columns},c.event IS NOT NULL AS confirmed
                FROM events e LEFT JOIN confirmations c ON c.event=e.id
                WHERE e.subject=? AND e.topic=? AND e.audience=?
                ORDER BY e.id DESC LIMIT 1""",
@@ -127,4 +162,17 @@ class Fields:
             budget,
             nonce,
             confirmer=confirmer,
+        )
+
+    def follow_shipment(self, actor, doc, ttl, budget, nonce):
+        return self._register(
+            actor,
+            doc,
+            "核对承诺发货日与最早可发货日",
+            "shipment",
+            None,
+            SHIPMENT_TOPICS,
+            ttl,
+            budget,
+            nonce,
         )

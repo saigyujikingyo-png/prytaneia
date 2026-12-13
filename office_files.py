@@ -5,12 +5,14 @@ import hashlib
 import hmac
 import json
 import math
+import os
 import secrets
 import time
 import uuid
 from contextlib import contextmanager
 
 from central import Rejected, encode, ident
+from office_storage import Attachment, MAX_FILE, MAX_INLINE, fsync_dir, referenced_blobs
 
 ACTIONS = frozenset("discover read download edit publish grant history".split())
 MAX_ACTIVE = 256
@@ -255,6 +257,8 @@ class Files:
             if not t:
                 fail()
             self.member(person, t[0])
+            if self._in_team(person, group) == active:
+                return
             if active:
                 for doc, action in self.db.execute(
                     """SELECT doc,action FROM grants WHERE whom=?
@@ -272,30 +276,39 @@ class Files:
                 )
             event = self.event("membership", group, operator)
             docs = self.db.execute(
-                "SELECT DISTINCT doc FROM grants WHERE whom=?", ("g:" + group,)
+                """SELECT doc FROM grants WHERE whom=?
+                   UNION SELECT source FROM release_slots WHERE team=?
+                   UNION SELECT doc FROM release_plans WHERE reviewers=? OR recipients=?""",
+                ("g:" + group, group, group, group),
             ).fetchall()
             for (d,) in docs:
+                self.db.execute("UPDATE docs SET epoch=epoch+1 WHERE id=?", (d,))
                 self.reconcile(d, event, owner=person)
+
+    def _new_document(self, actor, project, title):
+        """Caller owns a transaction and has checked project membership."""
+        doc = key()
+        self.db.execute(
+            "INSERT INTO docs(id,project,title) VALUES(?,?,?)", (doc, project, title)
+        )
+        self.db.executemany(
+            "INSERT INTO grants(doc,whom,action) VALUES(?,?,?)",
+            [(doc, "p:" + actor, action) for action in ACTIONS],
+        )
+        self.event("create", doc, actor)
+        return {"doc": doc}
 
     def create(self, actor, project, title, nonce):
         title = scalar(title)
         with self.tx():
             self.member(actor, project)
-
-            def save():
-                doc = key()
-                self.db.execute(
-                    "INSERT INTO docs(id,project,title) VALUES(?,?,?)",
-                    (doc, project, title),
-                )
-                self.db.executemany(
-                    "INSERT INTO grants(doc,whom,action) VALUES(?,?,?)",
-                    [(doc, "p:" + actor, a) for a in ACTIONS],
-                )
-                self.event("create", doc, actor)
-                return {"doc": doc}
-
-            result = self.remember(actor, "create", nonce, [project, title], save)
+            result = self.remember(
+                actor,
+                "create",
+                nonce,
+                [project, title],
+                lambda: self._new_document(actor, project, title),
+            )
             self.need(actor, result["doc"], "discover")
             return result
 
@@ -435,6 +448,29 @@ class Files:
                 and query.casefold() in r["title"].casefold()
             ][:100]
 
+    @contextmanager
+    def _link_staged(self, staged):
+        # Keep the object writer lock through commit. A nonce replay, rejected
+        # quota or stale parent need not leave 250 MiB behind. An exception
+        # after commit must never remove a now-referenced object.
+        with self.store.lock:
+            target = self.store.path(staged.digest)
+            fresh = not os.path.lexists(target)
+            try:
+                yield self.store.install(staged)
+            finally:
+                if fresh and target.is_file():
+                    with self.cv:
+                        live = self.one(
+                            """SELECT 1 FROM versions WHERE blob=?
+                               UNION ALL SELECT 1 FROM workspace_objects WHERE blob=?
+                               LIMIT 1""",
+                            (staged.digest, staged.digest),
+                        )
+                    if not live:
+                        target.unlink()
+                        fsync_dir(self.store.objects)
+
     def draft(self, actor, doc, stream, parent, source, nonce, *, source_check=None):
         source = scalar(source)
         if parent is not None:
@@ -443,51 +479,65 @@ class Files:
             fail(400, "Workspace origins are assigned by the service")
         with self.cv:
             self.need(actor, doc, "edit")
-        with self.store.lock:
-            digest, size = self.store.install(stream)
-            with self.tx():
-                self.need(actor, doc, "edit")
-                origin = source_check() if source_check is not None else None
-                if origin is not None and sha(origin["bytes"]) != digest:
-                    fail(409, "Workspace contents changed")
+            epoch = self.one("SELECT epoch FROM docs WHERE id=?", (doc,))[0]
+        ident(nonce)
+        with (
+            self.store.stage(stream) as staged,
+            self._link_staged(staged) as (digest, size),
+        ):
+            return self._record_draft(
+                actor, doc, parent, source, nonce, source_check, digest, size, epoch
+            )
 
-                def save():
-                    if (
-                        self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
-                        != parent
-                    ):
-                        fail(409, "Formal head changed")
-                    if (
-                        self.one("SELECT count(*) FROM versions WHERE doc=?", (doc,))[0]
-                        >= 4096
-                    ):
-                        fail(429, "Version budget reached")
-                    v = key()
-                    self.db.execute(
-                        "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?)",
-                        (
-                            v,
-                            doc,
-                            parent,
-                            source,
-                            actor,
-                            "draft",
-                            digest,
-                            size,
-                            self.now(),
-                        ),
-                    )
-                    if origin is not None:
-                        self.db.execute(
-                            "INSERT INTO draft_basis VALUES(?,?,?)",
-                            (v, origin["task"], origin["source_signature"]),
-                        )
-                    self.event("draft", doc, actor)
-                    return {"draft": v}
+    def _record_draft(
+        self, actor, doc, parent, source, nonce, source_check, digest, size, epoch
+    ):
+        # The object lock covers the transition from installed bytes to a durable reference.
+        with self.tx():
+            self.need(actor, doc, "edit")
+            if epoch != self.one("SELECT epoch FROM docs WHERE id=?", (doc,))[0]:
+                fail(409, "Document policy changed during upload")
+            origin = source_check() if source_check is not None else None
+            if origin is not None and (
+                (origin["blob"] or sha(origin["bytes"])) != digest
+                or origin["size"] != size
+            ):
+                fail(409, "Workspace contents changed")
 
-                return self.remember(
-                    actor, "draft", nonce, [doc, parent, source, digest, size], save
+            def save():
+                if self.one("SELECT head FROM docs WHERE id=?", (doc,))[0] != parent:
+                    fail(409, "Formal head changed")
+                if (
+                    self.one("SELECT count(*) FROM versions WHERE doc=?", (doc,))[0]
+                    >= 4096
+                ):
+                    fail(429, "Version budget reached")
+                v = key()
+                self.db.execute(
+                    "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?)",
+                    (
+                        v,
+                        doc,
+                        parent,
+                        source,
+                        actor,
+                        "draft",
+                        digest,
+                        size,
+                        self.now(),
+                    ),
                 )
+                if origin is not None:
+                    self.db.execute(
+                        "INSERT INTO draft_basis VALUES(?,?,?)",
+                        (v, origin["task"], origin["source_signature"]),
+                    )
+                self.event("draft", doc, actor)
+                return {"draft": v}
+
+            return self.remember(
+                actor, "draft", nonce, [doc, parent, source, digest, size], save
+            )
 
     def _current_draft(self, actor, row):
         if not row["source"].startswith("workspace:"):
@@ -533,11 +583,27 @@ class Files:
             self.need(actor, doc, "history")
         return r
 
-    def read(self, actor, doc, v=None, *, download=False):
+    def attachment(self, actor, doc, v=None):
+        with self.cv:
+            r = self.version(actor, doc, v, download=True)
+            epoch, head = self.one("SELECT epoch,head FROM docs WHERE id=?", (doc,))
+            # This service holds one exclusive SQLite connection. Only a
+            # formal head has exactly one timed dependency, its download grant.
+            unchanged = None
+            if r["kind"] in ("published", "restore") and r["id"] == head:
+                until = self.need(actor, doc, "download")
+                unchanged = (self.db.total_changes, until)
+            return Attachment(r["blob"], r["bytes"], (r["id"], epoch), unchanged)
+
+    def read(self, actor, doc, v=None, *, download=False, max_bytes=MAX_FILE):
         with self.cv:
             r = self.version(actor, doc, v, download=download)
+            if r["bytes"] > max_bytes:
+                fail(413, "Content exceeds inline budget. Use authorized download.")
             blob, version = r["blob"], r["id"]
         data = self.store.read(blob)
+        if len(data) != r["bytes"]:
+            fail(503, "Object size mismatch")
         with self.cv:
             current = self.version(actor, doc, v, download=download)
             if current["id"] != version:
@@ -561,7 +627,7 @@ class Files:
                 visible.append(dict(r))
             return visible
 
-    def review(self, actor, doc, draft, nonce):
+    def review(self, actor, doc, draft, nonce, *, basis=None):
         ident(draft)
         with self.tx():
             self.need(actor, doc, "read", "publish")
@@ -574,10 +640,12 @@ class Files:
                     "INSERT OR IGNORE INTO reviews VALUES(?,?,?)",
                     (draft, actor, self.now()),
                 )
+                self._review_evidence(actor, doc, draft, basis)
                 self.event("review", doc, actor)
                 return {"reviewed": draft}
 
-            return self.remember(actor, "review", nonce, [doc, draft], save)
+            command = [doc, draft] if basis is None else [doc, draft, basis]
+            return self.remember(actor, "review", nonce, command, save)
 
     def publish(self, actor, doc, v, expected, nonce, *, restore=False):
         ident(v)
@@ -603,7 +671,12 @@ class Files:
                 return settled
             r = self.version(actor, doc, v)
         # Verify immutable bytes before entering the DB transaction.
-        self.store.read(r["blob"])
+        if r["bytes"] <= MAX_INLINE:
+            if len(self.store.read(r["blob"])) != r["bytes"]:
+                fail(503, "Object size mismatch")
+        else:
+            with self.store.verified(r["blob"], r["bytes"]):
+                pass
         with self.tx():
             settled = authorize()
             if settled is not None:
@@ -621,6 +694,7 @@ class Files:
                     or not self.one("SELECT 1 FROM reviews WHERE draft=?", (v,))
                 ):
                     fail(409, "Review required")
+                self._publication_guard(actor, doc, v, restore)
                 new = key()
                 self.db.execute(
                     "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?)",
@@ -646,6 +720,16 @@ class Files:
     def diff(self, actor, doc, left, right):
         ident(left)
         ident(right)
+        with self.cv:
+            rows = [self.version(actor, doc, v) for v in (left, right)]
+        if any(r["bytes"] > MAX_INLINE for r in rows):
+            for r in rows:
+                with self.store.verified(r["blob"], r["bytes"]):
+                    pass
+            with self.cv:
+                self.version(actor, doc, left)
+                self.version(actor, doc, right)
+            return {"type": "binary", "equal": rows[0]["blob"] == rows[1]["blob"]}
         a = self.read(actor, doc, left)
         b = self.read(actor, doc, right)
         try:
@@ -673,12 +757,13 @@ class Files:
         if finite(grace) < 60:
             fail(400, "Minimum grace is 60 seconds")
         with self.store.lock, self.cv:
-            keep = {r[0] for r in self.db.execute("SELECT DISTINCT blob FROM versions")}
+            keep = referenced_blobs(self.db)
             removed = 0
             for directory in (self.store.objects, self.store.staging):
                 for path in directory.iterdir():
                     if (
-                        path.name not in keep
+                        path not in self.store.active_staging
+                        and path.name not in keep
                         and time.time() - path.lstat().st_mtime >= grace
                     ):
                         path.unlink()

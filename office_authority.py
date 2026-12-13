@@ -6,7 +6,8 @@ from contextvars import ContextVar
 
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
-from office_fields import FIELD_ADAPTER, Fields
+from office_coordination import Coordination
+from office_fields import FIELD_ADAPTERS, Fields, shipment_alert, shipment_status
 from office_files import Files, fail, finite, scalar, sha
 from office_schema import VERSION, migrate, backup_legacy
 from office_storage import Objects, private_dir
@@ -20,7 +21,7 @@ class Offline:
         raise RuntimeError("Model disabled")
 
 
-class Office(Fields, Files, Tools, Central):
+class Office(Coordination, Fields, Files, Tools, Central):
     _office_schema_version = VERSION
 
     def __init__(
@@ -83,7 +84,7 @@ class Office(Fields, Files, Tools, Central):
         elif not self.allowed(actor, doc, "read"):
             return "blocked", None, []
         head = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
-        v = head if selector in ("latest", "confirmed") else pinned
+        v = head if selector == "latest" or selector in FIELD_ADAPTERS else pinned
         if v and v != head:
             if require:
                 self.need(actor, doc, "history")
@@ -91,7 +92,7 @@ class Office(Fields, Files, Tools, Central):
                 return "blocked", None, []
         facts = []
         for topic in topics:
-            if selector == "confirmed":
+            if selector in FIELD_ADAPTERS:
                 r = self._latest_field(v, topic)
                 if (
                     not r
@@ -111,6 +112,8 @@ class Office(Fields, Files, Tools, Central):
             facts.append(dict(r, audience="private"))
         if not v:
             return "waiting", None, []
+        if selector == "shipment" and shipment_status(facts)[0] != "conflict":
+            return "waiting", v, facts
         return sha(encode([v, [f["id"] for f in facts]]).encode()), v, facts
 
     def _work_info(self, task):
@@ -162,7 +165,7 @@ class Office(Fields, Files, Tools, Central):
         rows = self.db.execute(
             """SELECT w.task,w.selector FROM interests i
                JOIN work w ON w.task=i.task JOIN tasks t ON t.id=i.task
-               WHERE i.topic=? AND w.doc=? AND (w.selector='confirmed')=?
+               WHERE i.topic=? AND w.doc=? AND (w.selector IN ('confirmed','shipment'))=?
                  AND t.state NOT IN ('closed','expired','exhausted')
                ORDER BY w.task""",
             (topic, doc, confirmed),
@@ -172,7 +175,7 @@ class Office(Fields, Files, Tools, Central):
     def _refresh_rows(self, rows, event):
         for task, selector in rows:
             self._refresh(task, event)
-            if selector == "confirmed":
+            if selector in FIELD_ADAPTERS:
                 self._dispatch_field(task)
 
     def _refresh(self, task, event):
@@ -255,7 +258,10 @@ class Office(Fields, Files, Tools, Central):
         *,
         confirmer=None,
     ):
-        field = selector == "confirmed"
+        field = selector in FIELD_ADAPTERS
+        operation = {"confirmed": "field.follow", "shipment": "shipment.follow"}.get(
+            selector, "watch"
+        )
         if not 1 <= finite(ttl) <= 604800 or not 1 <= integer(budget, 1) <= 32:
             fail(400, "Invalid budget")
         with self.tx():
@@ -295,7 +301,7 @@ class Office(Fields, Files, Tools, Central):
                         "INSERT INTO wait_confirmations VALUES(?,?,?)",
                         (task, topics[0], confirmer),
                     )
-                e = self.event("field.follow" if field else "watch", doc, actor)
+                e = self.event(operation, doc, actor)
                 self.db.execute(
                     "INSERT INTO work VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (
@@ -305,7 +311,7 @@ class Office(Fields, Files, Tools, Central):
                         pinned,
                         self.now() + ttl,
                         budget,
-                        FIELD_ADAPTER if field else self.engine.name,
+                        FIELD_ADAPTERS.get(selector, self.engine.name),
                         sig,
                         state,
                         e,
@@ -315,6 +321,8 @@ class Office(Fields, Files, Tools, Central):
                     self._dispatch_field(task)
                 return {"task": task}
 
+            if selector == "shipment":
+                return self.remember(actor, operation, nonce, [doc, ttl, budget], save)
             if field:
                 return self.remember(
                     actor,
@@ -358,8 +366,9 @@ class Office(Fields, Files, Tools, Central):
             )
 
     def _adapter_blocker(self, w):
-        if w["selector"] == "confirmed":
-            return None if w["adapter"] == FIELD_ADAPTER else "adapter changed"
+        if w["selector"] in FIELD_ADAPTERS:
+            expected = FIELD_ADAPTERS[w["selector"]]
+            return None if w["adapter"] == expected else "adapter changed"
         if "off" in (w["adapter"], self.engine.name):
             return "model disabled"
         if w["adapter"] != self.engine.name:
@@ -377,7 +386,7 @@ class Office(Fields, Files, Tools, Central):
             self.db.execute("UPDATE tasks SET state=? WHERE id=?", (sig, task))
             return None
         count = self.one("SELECT count(*) FROM attempts WHERE task=?", (task,))[0]
-        field = w["selector"] == "confirmed"
+        field = w["selector"] in FIELD_ADAPTERS
         blocker = self._adapter_blocker(w)
         if count >= w["budget"] or blocker:
             state = "exhausted" if count >= w["budget"] else "blocked"
@@ -407,7 +416,12 @@ class Office(Fields, Files, Tools, Central):
                 _v=v,
                 _sig=sig,
             )
-            self._finish_doc(run, facts[0]["text"], None)
+            answer = (
+                shipment_alert(w["doc"], v, facts)[0]
+                if w["selector"] == "shipment"
+                else facts[0]["text"]
+            )
+            self._finish_doc(run, answer, None)
             return None
         signal = RevisionSignal()
         self.native_claims[task] = (w["version"], signal)
@@ -430,7 +444,7 @@ class Office(Fields, Files, Tools, Central):
     def _materialize(self, run):
         if not self._current(run):
             raise Obsolete()
-        data = self.read(run["owner"], run["_doc"], run["_v"])
+        data = self.read(run["owner"], run["_doc"], run["_v"], max_bytes=24000)
         if len(data) > 24000:
             raise ValueError("Mandatory evidence exceeds input budget")
         text = data.decode("utf-8")
@@ -512,7 +526,7 @@ class Office(Fields, Files, Tools, Central):
             if not w:
                 fail()
             visible = self.allowed(actor, w["doc"], "read")
-            sig = self._work_signature(w, t)[0]
+            sig, selected, facts = self._work_signature(w, t)
             healthy = (
                 visible and sig not in ("blocked", "waiting") and sig == w["last_sig"]
             )
@@ -526,6 +540,14 @@ class Office(Fields, Files, Tools, Central):
             details = {}
             if visible and w["selector"] == "confirmed":
                 details["field"] = dict(topic=t[0], confirmer=w["confirmer"])
+            if (
+                visible
+                and w["selector"] == "shipment"
+                and state in ("waiting", "answered")
+            ):
+                details["shipment"] = dict(
+                    version=selected, status=shipment_status(facts)[0]
+                )
             return dict(
                 **details,
                 task=task,
@@ -582,21 +604,30 @@ class Office(Fields, Files, Tools, Central):
                 and w["state"] == "answered"
             )
             details = {}
-            if current and w["selector"] == "confirmed":
-                (fact,) = facts
-                current = (
-                    r["doc"] == w["doc"]
-                    and r["source"] == selected
-                    and json.loads(r["evidence"]) == [selected, fact["id"]]
-                    and r["text"] == fact["text"]
-                )
-                if current:
-                    details["field"] = dict(
+            if current and w["selector"] in FIELD_ADAPTERS:
+                if w["selector"] == "shipment":
+                    text, notice = shipment_alert(w["doc"], selected, facts)
+                else:
+                    (fact,) = facts
+                    text = fact["text"]
+                    notice = dict(
                         doc=w["doc"],
                         version=selected,
                         topic=fact["topic"],
                         author=fact["author"],
                         event=fact["id"],
+                    )
+                current = (
+                    r["doc"] == w["doc"]
+                    and r["source"] == selected
+                    and json.loads(r["evidence"])
+                    == [selected, *[f["id"] for f in facts]]
+                    and r["text"] == text
+                    and self._adapter_blocker(w) is None
+                )
+                if current:
+                    details["shipment" if w["selector"] == "shipment" else "field"] = (
+                        notice
                     )
             result.append(
                 dict(

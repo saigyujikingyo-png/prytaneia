@@ -10,13 +10,41 @@ import stat
 import threading
 import uuid
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from central import Rejected
 
 DIGEST = re.compile(r"[a-f0-9]{64}")
-MAX_FILE = 2 << 20
-MAX_STORE = 128 << 20
+MAX_INLINE = 2 << 20  # Bound JSON, text tools and in-ledger bytes separately.
+MAX_FILE = 250 << 20
+MAX_STORE = 64 * MAX_FILE
+BLOCK = 256 << 10
+
+
+@dataclass(frozen=True)
+class Attachment:
+    digest: str
+    size: int
+    # A published document is authorized at a specific version and policy epoch.
+    # Private objects have an immutable item ID and use the live workspace row.
+    revision: tuple[str, int] | None = None
+    unchanged: tuple[int, float] | None = field(default=None, compare=False)
+
+
+@dataclass(frozen=True)
+class _Staged:
+    digest: str
+    size: int
+    path: Path
+
+
+def referenced_blobs(db):
+    # Backups from before file-backed workspaces can still be restored.
+    sql = "SELECT DISTINCT blob FROM versions"
+    if db.execute("PRAGMA user_version").fetchone()[0] >= 3:
+        sql += " UNION SELECT blob FROM workspace_objects"
+    return {row[0] for row in db.execute(sql)}
 
 
 def fsync_dir(path):
@@ -61,6 +89,7 @@ class Objects:
         self.staging = private_dir(self.root / "staging")
         fsync_dir(self.root)
         self.lock = threading.RLock()
+        self.active_staging = set()
         self.fault = fault
 
     def path(self, digest):
@@ -68,14 +97,17 @@ class Objects:
             raise ValueError("Bad stored object identity")
         return self.objects / digest
 
-    def install(self, stream):
-        # Caller holds the object lock until the metadata commit. GC has the same lock.
+    @contextmanager
+    def stage(self, stream):
+        # Never wait on a client while holding either the writer or GC lock.
         name = self.staging / uuid.uuid4().hex
+        with self.lock:
+            self.active_staging.add(name)
         digest, size = hashlib.sha256(), 0
         try:
             with open(name, "xb") as out:
                 self.fault("stage")
-                while chunk := stream.read(65536):
+                while chunk := stream.read(min(BLOCK, MAX_FILE + 1 - size)):
                     size += len(chunk)
                     if size > MAX_FILE:
                         raise Rejected(413, "File limit exceeded")
@@ -84,7 +116,25 @@ class Objects:
                 out.flush()
                 os.fsync(out.fileno())
                 self.fault("fsync")
-            key = digest.hexdigest()
+            yield _Staged(digest.hexdigest(), size, name)
+        finally:
+            with self.lock:
+                self.active_staging.discard(name)
+                name.unlink(missing_ok=True)
+
+    def install(self, stream):
+        # The writer holds self.lock from promotion through the metadata commit.
+        # Offline restore and local fixtures may also supply an ordinary stream.
+        if not isinstance(stream, _Staged):
+            with self.stage(stream) as staged:
+                return self._install(staged)
+        return self._install(stream)
+
+    def _install(self, staged):
+        key, size, name = staged.digest, staged.size, staged.path
+        with self.lock:
+            if name not in self.active_staging:
+                raise ValueError("Inactive upload")
             target = self.path(key)
             if os.path.lexists(target):
                 if not stat.S_ISREG(target.lstat().st_mode):
@@ -101,14 +151,51 @@ class Objects:
                 fsync_dir(self.objects)
             self.fault("install")
             return key, size
-        finally:
-            name.unlink(missing_ok=True)
+
+    @contextmanager
+    def verified(self, key, size):
+        """Check the entire object before opening a response, then each block again.
+
+        Reuse the same descriptor. A later in-place edit must not inject bytes
+        into an already approved reply. Only block digests survive the first pass.
+        """
+        try:
+            with regular(self.path(key)) as f:
+                if not 0 <= size <= MAX_FILE or os.fstat(f.fileno()).st_size != size:
+                    raise ValueError("Object length changed")
+                digest = hashlib.sha256()
+                blocks = []
+                left = size
+                while left:
+                    chunk = f.read(min(BLOCK, left))
+                    if not chunk:
+                        raise ValueError("Short object")
+                    digest.update(chunk)
+                    blocks.append((len(chunk), hashlib.sha256(chunk).digest()))
+                    left -= len(chunk)
+                if f.read(1) or digest.hexdigest() != key:
+                    raise ValueError("Object integrity")
+                f.seek(0)
+
+                def checked():
+                    for n, expected in blocks:
+                        part = f.read(n)
+                        if len(part) != n or hashlib.sha256(part).digest() != expected:
+                            raise Rejected(503, "Object changed during transfer")
+                        yield part
+
+                yield checked()
+        except (ValueError, OSError) as exc:
+            raise Rejected(503, "Object unavailable or damaged") from exc
 
     def read(self, key):
         try:
             with regular(self.path(key)) as f:
-                data = f.read(MAX_FILE + 1)
-            if len(data) > MAX_FILE or hashlib.sha256(data).hexdigest() != key:
+                size = os.fstat(f.fileno()).st_size
+                if size > MAX_FILE:
+                    raise ValueError("Object length")
+                data = f.read(size + 1)
+            if len(data) != size or hashlib.sha256(data).hexdigest() != key:
                 raise ValueError("integrity")
             return data
         except (ValueError, OSError) as exc:
@@ -137,13 +224,22 @@ def backup(office, destination):
     with office.store.lock:
         with office.cv:
             snapshot(office.db, dest / "ledger.sqlite")
-            keys = sorted(
-                r[0] for r in office.db.execute("SELECT DISTINCT blob FROM versions")
-            )
+            keys = sorted(referenced_blobs(office.db))
             checkpoint = office.checkpoint()
         for key in keys:
-            with open(objects / key, "xb") as out:
-                out.write(office.store.read(key))
+            with (
+                regular(office.store.path(key)) as src,
+                open(objects / key, "xb") as out,
+            ):
+                digest, size = hashlib.sha256(), 0
+                while chunk := src.read(BLOCK):
+                    size += len(chunk)
+                    if size > MAX_FILE:
+                        raise Rejected(503, "Invalid backup object size")
+                    digest.update(chunk)
+                    out.write(chunk)
+                if digest.hexdigest() != key:
+                    raise Rejected(503, "Damaged backup source")
                 out.flush()
                 os.fsync(out.fileno())
         fsync_dir(objects)
@@ -182,7 +278,7 @@ def restore(source, dest, expected_manifest):
     fsync_dir(root)
     store = Objects(root)
     for key in manifest["objects"]:
-        target = store.path(key)
+        store.path(key)  # Validate the digest before constructing a source path.
         if filehash(source / "objects" / key) != key:
             raise ValueError("Invalid backup object")
         with regular(source / "objects" / key) as f:
@@ -199,7 +295,7 @@ def restore(source, dest, expected_manifest):
         raise ValueError("Database changed during restore")
     db = sqlite3.connect(root / "ledger.sqlite")
     try:
-        keys = sorted(r[0] for r in db.execute("SELECT DISTINCT blob FROM versions"))
+        keys = sorted(referenced_blobs(db))
         row = db.execute("SELECT coalesce(max(id),0) FROM changes").fetchone()[0]
         if (
             keys != manifest["objects"]

@@ -32,6 +32,8 @@ mkdir -m 700 "$R/tmp"
 export TMPDIR="$R/tmp" TMP="$R/tmp" TEMP="$R/tmp" PYTHONDONTWRITEBYTECODE=1
 python3 -B -m unittest discover -v
 python3 -SB qa_backend.py --out "$R/backend.json"
+python3 -SB qa_coordination.py --out "$R/cases.json"
+python3 -SB bench_coordination.py --out "$R/handover.json"
 python3 -B bench_alpha.py --out "$R/cpu.json"
 python3 -B qa_recovery.py --out "$R/restore.json"
 python3 -B demo.py --data "$R/two-desk"
@@ -46,6 +48,25 @@ Each concurrency level independently replays seed 7401 with 40 tasks, 10 users a
 The raw rows distinguish queue and service time and include answer hashes. Final reactive response p95 was 4.400, 24.485, 4.771 and 25.649 ms at 1/2/4/8 clients (40 final observations per cell). The test does not establish monotonic scaling, savings per employee, or a latency SLA. Cold-start and queuing regimes differ; full recorded p50/p95/p99 are in the data. GPU kernel energy, real-world network traffic and human review time were not instrumented.
 
 The measured single-object recovery drill used 131,072 bytes. Backup took 3.37 ms and restore through re-open and verification took 30.17 ms in this run. A revoked reader remained denied and the older authority snapshot remained fenced. No general RTO or physical-disaster recovery guarantee follows from one local run.
+
+## Large attachments and calendar coordination
+
+The [full-size exercise](../../qa_large_files.py) uses the normal service process, fresh principals, raw HTTP uploads and independently hashed downloads. [Three Linux runs](../prytaneia/transfer-samples.json) cover 250 MiB drafts, a private item, promotion, approval, a restart and ten simultaneous readers per run. Both upload routes reject one byte above the cap before receiving a body. An authorized second publisher confirms a shipment constraint while receiving a file. Both subscribed readers see the same two event IDs. A third principal has an empty inbox. A later human correction retracts the warnings. The target LAN, identity gateway, inference hardware and real business systems remain NOT_RUN in this exercise.
+
+[Transfer tests](../../test_prytaneia_transfers.py) also exercise a partial upload, damaged object, old authorization, private expiry, interrupted delivery, quota, restore, source revision and migration. [Shipment tests](../../test_prytaneia_shipments.py) check both arrival orders, concurrent confirmations, transaction rollback, invalid dates, explicit withdrawal, deadline, cancellation, budget exhaustion and independent permissions. The [operator guide](operations.md#workspace-dependencies-in-schema-3) covers the ledger change.
+
+## Cross-entity coordination on synthetic records
+
+These checks extend the backend on an isolated development branch. They preserve the historical A0–A7 results above. See [case flows and per-request timing](../prytaneia/coordination.md) and the [route contract](api.md#managed-release-workflow).
+
+| Need | Implementation | Reproduction and outcome |
+|---|---|---|
+| One explicit authority per use | [Coordination](../../office_coordination.py), [schema 4](../../office_schema.py) | [Coordination tests](../../test_prytaneia_coordination.py) passed on synthetic Linux. They cover role separation, two racing decisions, revoked authority, slot loss, source mismatch, stale revisions and expiry before commit or response. |
+| Shared history with private work | [Files](../../office_files.py), [branch and handover projections](../../office_coordination.py) | Only visible active forks enter the current view. A task change invalidates its promoted draft. Credentials and private workspace bytes are absent from the branch list. |
+| Reuse across organizations | [Three-profile run](../../qa_coordination.py), [server](../../office_web.py) | Three fresh ledgers, 255 local HTTP responses and 12 clean service exits. Every case rejected stale delivery, then matched one initial local packet and one independent correction. Opening a new case copied zero releases. |
+| Crash and recovery | [Tools](../../office_tools.py), [recovery](../../qa_recovery.py) | Real process exits before and after local fixture output. Missing receipts stayed unknown. A matched receipt settled exactly once. An earlier backup could not restore a withdrawn permission. |
+| Targeted impact under contention | [Ten-person run](../../bench_coordination.py) | Each batch identified exactly the affected 32 of 64 synthetic cases. No inference was needed. The published measurements are loopback client times only. |
+| Production connectors, private files, LAN, hardware or model intervention | None in this exercise | NOT_RUN. No external transactions, customer messages, monitoring, hardware allocation or model training. |
 
 ## Limits and review checklist
 

@@ -1,0 +1,133 @@
+{
+  "architecture": "x86_64",
+  "python": "3.12.3",
+  "samples": [
+    {
+      "concurrent_bytes": 2621440000,
+      "exits": [
+        0,
+        0
+      ],
+      "file_bytes": 262144000,
+      "loopback_seconds_including_client_work": {
+        "concurrent": 4.589172,
+        "confirm_and_read_both_inboxes": 0.017422,
+        "download": 0.462029,
+        "draft": 1.679948,
+        "space.get": 0.616838,
+        "space.put": 0.649086
+      },
+      "max_child_rss_kib": 38436,
+      "oversize_prebody_rejections": 2,
+      "payload_only_lower_bound_seconds_for_all_clients": {
+        "10Gbps": 2.097152,
+        "1Gbps": 20.97152,
+        "2.5Gbps": 8.388608
+      },
+      "scope": "synthetic HTTP on loopback, Linux CPU, production LAN NOT_RUN",
+      "sha256": "efd93ea885b899bbd14804a9f5a36e2dd85f2a9fd02da63b7d2cfcf5bb88ca5e",
+      "shipment": {
+        "conflict_days": 3,
+        "uninvolved_inboxes_checked_empty": 1,
+        "verified_inboxes": 2,
+        "withdrawals": 2
+      },
+      "stored_objects": 1,
+      "verified_downloads": {
+        "parallel": 10,
+        "private": 1,
+        "published": 1
+      }
+    },
+    {
+      "concurrent_bytes": 2621440000,
+      "exits": [
+        0,
+        0
+      ],
+      "file_bytes": 262144000,
+      "loopback_seconds_including_client_work": {
+        "concurrent": 5.002725,
+        "confirm_and_read_both_inboxes": 0.010235,
+        "download": 0.471141,
+        "draft": 0.758843,
+        "space.get": 0.557018,
+        "space.put": 0.60817
+      },
+      "max_child_rss_kib": 38992,
+      "oversize_prebody_rejections": 2,
+      "payload_only_lower_bound_seconds_for_all_clients": {
+        "10Gbps": 2.097152,
+        "1Gbps": 20.97152,
+        "2.5Gbps": 8.388608
+      },
+      "scope": "synthetic HTTP on loopback, Linux CPU, production LAN NOT_RUN",
+      "sha256": "efd93ea885b899bbd14804a9f5a36e2dd85f2a9fd02da63b7d2cfcf5bb88ca5e",
+      "shipment": {
+        "conflict_days": 3,
+        "uninvolved_inboxes_checked_empty": 1,
+        "verified_inboxes": 2,
+        "withdrawals": 2
+      },
+      "stored_objects": 1,
+      "verified_downloads": {
+        "parallel": 10,
+        "private": 1,
+        "published": 1
+      }
+    },
+    {
+      "concurrent_bytes": 2621440000,
+      "exits": [
+        0,
+        0
+      ],
+      "file_bytes": 262144000,
+      "loopback_seconds_including_client_work": {
+        "concurrent": 4.973779,
+        "confirm_and_read_both_inboxes": 0.010395,
+        "download": 0.45495,
+        "draft": 0.72697,
+        "space.get": 0.544401,
+        "space.put": 0.611262
+      },
+      "max_child_rss_kib": 38272,
+      "oversize_prebody_rejections": 2,
+      "payload_only_lower_bound_seconds_for_all_clients": {
+        "10Gbps": 2.097152,
+        "1Gbps": 20.97152,
+        "2.5Gbps": 8.388608
+      },
+      "scope": "synthetic HTTP on loopback, Linux CPU, production LAN NOT_RUN",
+      "sha256": "efd93ea885b899bbd14804a9f5a36e2dd85f2a9fd02da63b7d2cfcf5bb88ca5e",
+      "shipment": {
+        "conflict_days": 3,
+        "uninvolved_inboxes_checked_empty": 1,
+        "verified_inboxes": 2,
+        "withdrawals": 2
+      },
+      "stored_objects": 1,
+      "verified_downloads": {
+        "parallel": 10,
+        "private": 1,
+        "published": 1
+      }
+    }
+  ],
+  "scope": "Three synthetic CPU runs on Linux IPv4 loopback. Model off. Real network and deployment NOT_RUN.",
+  "source_sha256": {
+    "central.py": "8c7b6843e86421100e623c53da496e0463ec977862e74aed900eda2d113ed195",
+    "inference.py": "618adeed9fa442ace5b1491b8e8ffe20116f320a676f69a3c927d243189fac24",
+    "office_authority.py": "fa329277d9b1d63a6c4470e7b19dfeaa56842ee4952d216ef3c98fb8e8650c1a",
+    "office_fields.py": "c98e03a7488e52729e62b6450aca2d8fc257b39f8cbf7418f1b34c39d8f844f8",
+    "office_files.py": "1ff6cda27f74a856d162bfc86cdd79f97b449a1cadd09d193876162dbe7c5593",
+    "office_schema.py": "51b8c12cac56abc3e417e2fbb8564f76dda5883528708bd159b9547c45625cc8",
+    "office_security.py": "7a1933fc54e8e447b55424b3c4bde64e5bfdaa3411adbb6308ec3da2ad66e51d",
+    "office_storage.py": "91bdac6a2136700ab0c2718c76e66e22bff7aad5de3d4c0687b75cceaee53703",
+    "office_tools.py": "e88f179a2c006dfc41b089b6827e37381c01a35e4e56bb581282966f75a01e1b",
+    "office_web.py": "bb40846207bb7e1063be8f413261f56c99ece6b1205179ae26de1e340a25d160",
+    "qa_backend.py": "1c3fc9f314e1e336308fbd1f7202cf7fbe24586593d6ccb9c65ee31a82370f06",
+    "qa_large_files.py": "1d95cdde4a788a4dc99427325b33b2a2913b87dddc613d124dedb5e6e9be43d7"
+  },
+  "sqlite": "3.45.1"
+}

@@ -2,11 +2,13 @@
 
 import base64
 import decimal
+import hashlib
+import io
 import os
 
 from central import encode, ident, integer
 from office_files import fail, finite, key, scalar, sha
-from office_storage import MAX_FILE, private_dir, regular
+from office_storage import Attachment, BLOCK, MAX_FILE, MAX_INLINE, private_dir, regular
 
 TOOL_FIELDS = {
     "head": {"doc"},
@@ -16,7 +18,8 @@ TOOL_FIELDS = {
     "sum": {"values"},
 }
 TOOL_ACTION = {"head": "discover", "read": "read", "diff": "history"}
-MAX_WORKSPACE = 4 << 20
+MAX_WORKSPACE = 2 * MAX_FILE
+WORKSPACE_FROM = "FROM workspaces w LEFT JOIN workspace_objects o ON o.item=w.id"
 
 
 class LocalFixtureSink:
@@ -73,33 +76,92 @@ class Tools:
             return False
 
     def workspace_put(self, actor, title, body, ttl, nonce, task=None):
+        if not isinstance(body, bytes):
+            fail(400, "Invalid workspace item")
+        if len(body) > MAX_FILE:
+            fail(413, "File limit exceeded")
+        if len(body) > MAX_INLINE:
+            return self.workspace_stream(
+                actor, title, io.BytesIO(body), ttl, nonce, task
+            )
+        return self._save_item(
+            actor, title, ttl, nonce, task, body, sha(body), len(body)
+        )
+
+    def workspace_stream(
+        self, actor, title, body, ttl, nonce, task=None, *, manifest=None
+    ):
         scalar(title)
-        if (
-            not isinstance(body, bytes)
-            or len(body) > MAX_FILE
-            or not 1 <= finite(ttl) <= 86400
-        ):
+        ident(nonce)
+        if not 1 <= finite(ttl) <= 86400:
+            fail(400, "Invalid workspace item")
+        with self.cv:
+            initial = (
+                self._workspace_signature(actor, task) if task is not None else None
+            )
+        with self.store.stage(body) as staged:
+            if manifest is not None and manifest != {
+                "format": 1,
+                "file": title,
+                "size": staged.size,
+                "sha256": staged.digest,
+            }:
+                fail(409, "Content changed since inventory")
+            if staged.size <= MAX_INLINE:
+                with regular(staged.path) as f:
+                    data = f.read(staged.size + 1)
+                if len(data) != staged.size or sha(data) != staged.digest:
+                    fail(503, "Workspace staging changed")
+                return self._save_item(
+                    actor,
+                    title,
+                    ttl,
+                    nonce,
+                    task,
+                    data,
+                    staged.digest,
+                    staged.size,
+                    expected=initial,
+                )
+            with self._link_staged(staged) as (digest, size):
+                return self._save_item(
+                    actor, title, ttl, nonce, task, None, digest, size, expected=initial
+                )
+
+    def _save_item(
+        self, actor, title, ttl, nonce, task, data, digest, size, *, expected=None
+    ):
+        scalar(title)
+        if not 1 <= finite(ttl) <= 86400:
             fail(400, "Invalid workspace item")
         with self.tx():
             sig = self._workspace_signature(actor, task) if task is not None else None
+            if expected is not None and expected != sig:
+                fail(409, "Workspace source changed during upload")
 
             def save():
-                n = self.one(
-                    "SELECT coalesce(sum(length(bytes)),0) FROM workspaces WHERE owner=?",
+                used = self.one(
+                    "SELECT coalesce(sum(coalesce(o.size,length(w.bytes))),0) "
+                    + WORKSPACE_FROM
+                    + " WHERE w.owner=?",
                     (actor,),
                 )[0]
-                if n + len(body) > MAX_WORKSPACE:
+                if used + size > MAX_WORKSPACE:
                     fail(429, "Workspace quota reached")
                 i = key()
                 self.db.execute(
                     "INSERT INTO workspaces VALUES(?,?,?,?,?,?,?)",
-                    (i, actor, task, title, body, self.now() + ttl, sig),
+                    (i, actor, task, title, data or b"", self.now() + ttl, sig),
                 )
+                if data is None:
+                    self.db.execute(
+                        "INSERT INTO workspace_objects VALUES(?,?,?)", (i, digest, size)
+                    )
                 self.event("workspace-put", i, actor)
                 return {"item": i}
 
             return self.remember(
-                actor, "workspace.put", nonce, [title, sha(body), ttl, task], save
+                actor, "workspace.put", nonce, [title, digest, ttl, task], save
             )
 
     def workspace(self, actor):
@@ -107,50 +169,87 @@ class Tools:
             return [
                 {k: r[k] for k in ("id", "title", "task", "expires", "size")}
                 for r in self.db.execute(
-                    "SELECT id,title,task,expires,source_signature,length(bytes) AS size FROM workspaces WHERE owner=? AND expires>? ORDER BY rowid DESC LIMIT 100",
+                    "SELECT w.id,w.title,w.task,w.expires,w.source_signature,"
+                    "coalesce(o.size,length(w.bytes)) AS size "
+                    + WORKSPACE_FROM
+                    + " WHERE w.owner=? AND w.expires>? ORDER BY w.rowid DESC LIMIT 100",
                     (actor, self.now()),
                 )
                 if self._workspace_visible(actor, r)
             ]
 
-    def workspace_get(self, actor, item):
+    def _item(self, actor, item):
+        r = self.one(
+            "SELECT w.*,o.blob,coalesce(o.size,length(w.bytes)) AS size "
+            + WORKSPACE_FROM
+            + " WHERE w.id=? AND w.owner=? AND w.expires>?",
+            (ident(item), actor, self.now()),
+        )
+        if r is None or not self._workspace_visible(actor, r):
+            fail()
+        self._valid_until(r["expires"])
+        return r
+
+    def workspace_attachment(self, actor, item):
         with self.cv:
-            r = self.one(
-                "SELECT bytes,task,source_signature FROM workspaces WHERE id=? AND owner=? AND expires>?",
-                (item, actor, self.now()),
-            )
-            if not r or not self._workspace_visible(actor, r):
-                fail()
-            return bytes(r[0])
+            r = self._item(actor, item)
+            if r["blob"] is None:
+                return bytes(r["bytes"])
+            return Attachment(r["blob"], r["size"])
+
+    def workspace_get(self, actor, item, *, max_bytes=MAX_FILE):
+        source = self.workspace_attachment(actor, item)
+        if isinstance(source, bytes):
+            return source
+        if source.size > max_bytes:
+            fail(413, "Use binary workspace download")
+        data = self.store.read(source.digest)
+        if len(data) != source.size or self.workspace_attachment(actor, item) != source:
+            fail(409, "Workspace source changed")
+        return data
 
     def workspace_draft(self, actor, item, doc, parent, nonce):
-        import io
-
         def validate():
-            row = self.one(
-                "SELECT * FROM workspaces WHERE id=? AND owner=? AND expires>?",
-                (item, actor, self.now()),
-            )
-            if row is None or not self._workspace_visible(actor, row):
-                fail()
-            self._valid_until(row["expires"])
+            row = self._item(actor, item)
             if row["task"] is not None:
                 work, _ = self._work_info(row["task"])
                 if work["doc"] != doc:
                     fail(403, "Derived material belongs to its source document")
             return row
 
+        if parent is not None:
+            ident(parent)
         with self.cv:
-            body = bytes(validate()["bytes"])
-        return self.draft(
-            actor,
-            doc,
-            io.BytesIO(body),
-            parent,
-            "workspace:" + item,
-            nonce,
-            source_check=validate,
-        )
+            self.need(actor, doc, "edit")
+            row = validate()
+            epoch = self.one("SELECT epoch FROM docs WHERE id=?", (doc,))[0]
+        source = "workspace:" + item
+        if row["blob"] is None:
+            return self.draft(
+                actor,
+                doc,
+                io.BytesIO(row["bytes"]),
+                parent,
+                source,
+                nonce,
+                source_check=validate,
+            )
+        # The workspace already owns immutable bytes. Promote a verified
+        # reference, then recheck the source and destination in the same write.
+        with self.store.lock:
+            with self.store.verified(row["blob"], row["size"]):
+                pass
+            return self._record_draft(
+                actor,
+                doc,
+                parent,
+                source,
+                nonce,
+                validate,
+                row["blob"],
+                row["size"],
+                epoch,
+            )
 
     def workspace_clear(self, actor, item, nonce):
         with self.tx():
@@ -166,29 +265,35 @@ class Tools:
 
     def clean_workspace(self):
         with self.tx():
-            return self.db.execute(
+            removed = self.db.execute(
                 "DELETE FROM workspaces WHERE expires<=?", (self.now(),)
             ).rowcount
+            if removed:
+                # Expiry followed by deletion can leave the same number of
+                # expired rows. Invalidate in-flight inline JSON responses too.
+                self.event("workspace-expire", "workspaces", "local-operator")
+            return removed
 
     def inventory(self, approved_root, name):
         ident(name)
         root = private_dir(approved_root)
+        digest, size = hashlib.sha256(), 0
         with regular(root / name) as f:
-            data = f.read(MAX_FILE + 1)
-        if len(data) > MAX_FILE:
-            fail(413, "Import limit exceeded")
-        return {"format": 1, "file": name, "size": len(data), "sha256": sha(data)}
+            while part := f.read(BLOCK):
+                size += len(part)
+                if size > MAX_FILE:
+                    fail(413, "Import limit exceeded")
+                digest.update(part)
+        return {"format": 1, "file": name, "size": size, "sha256": digest.hexdigest()}
 
     def import_fixture(self, actor, approved_root, name, nonce, manifest=None):
         # Local operator chooses the root. No HTTP operation accepts filesystem paths.
         ident(name)
         root = private_dir(approved_root)
         with regular(root / name) as f:
-            data = f.read(MAX_FILE + 1)
-        current = {"format": 1, "file": name, "size": len(data), "sha256": sha(data)}
-        if manifest is not None and manifest != current:
-            fail(409, "Content changed since inventory")
-        return self.workspace_put(actor, name, data, 86400, nonce)
+            return self.workspace_stream(
+                actor, name, f, 86400, nonce, manifest=manifest
+            )
 
     def discover_tools(self, actor, doc):
         with self.cv:
@@ -297,7 +402,9 @@ class Tools:
                 value = selected
             elif name == "read":
                 try:
-                    value = self.read(actor, doc, selected).decode("utf-8")
+                    value = self.read(actor, doc, selected, max_bytes=32768).decode(
+                        "utf-8"
+                    )
                 except UnicodeError:
                     fail(415, "Text source required")
             elif name == "diff":
@@ -410,9 +517,12 @@ class Tools:
                 or self.one("SELECT head FROM docs WHERE id=?", (doc,))[0] != v
             ):
                 fail(409, "Current formal version required")
+            if r["bytes"] > MAX_INLINE:
+                fail(413, "Fixture attachment exceeds the delivery budget")
             expiry = float(expiry)
             self._valid_until(expiry)
             data = [actor, doc, v, r["blob"], dest, purpose, body, expiry]
+            data.extend(self._delivery_basis(actor, r, purpose))
             digest = sha(encode(data).encode())
 
             def save():
@@ -438,18 +548,26 @@ class Tools:
 
             return self.remember(actor, "propose", nonce, data, save)
 
-    def _proposal(self, actor, i):
+    def _proposal(self, actor, i, *, historical=False):
         r = self.one("SELECT * FROM proposals WHERE id=? AND actor=?", (i, actor))
         if not r:
             fail()
         self.need(actor, r["doc"], "read", "download", "edit")
-        if (
-            self.now() >= r["expires"]
-            or self.one("SELECT head FROM docs WHERE id=?", (r["doc"],))[0]
-            != r["version"]
-        ):
-            fail(409, "Proposal expired or superseded")
-        self._valid_until(r["expires"])
+        historical = historical and self._plan(r["doc"]) is not None
+        # A historical lookup may ONLY match an already-uncertain local
+        # effect. It never authorizes preview, approval or another send.
+        if historical:
+            if r["state"] != "unknown":
+                fail(409, "No outstanding receipt")
+            self.need(actor, r["doc"], "publish")
+        else:
+            if (
+                self.now() >= r["expires"]
+                or self.one("SELECT head FROM docs WHERE id=?", (r["doc"],))[0]
+                != r["version"]
+            ):
+                fail(409, "Proposal expired or superseded")
+            self._valid_until(r["expires"])
         version = self.version(actor, r["doc"], r["version"], download=True)
         now_digest = sha(
             encode(
@@ -462,6 +580,9 @@ class Tools:
                     r["purpose"],
                     bytes(r["payload"]).decode(),
                     float(r["expires"]),
+                    *self._delivery_basis(
+                        actor, version, r["purpose"], historical=historical
+                    ),
                 ]
             ).encode()
         )
@@ -534,7 +655,9 @@ class Tools:
             fail(503, "Local fixture unavailable")
         with self.cv:
             r = self._proposal(actor, i)
-        attachment = self.read(actor, r["doc"], r["version"], download=True)
+        attachment = self.read(
+            actor, r["doc"], r["version"], download=True, max_bytes=MAX_INLINE
+        )
         packet = self._packet(r, attachment)
         with self.tx():
             r = self._proposal(actor, i)
@@ -545,6 +668,13 @@ class Tools:
                 return {"receipt": r["terminal"]}
             if r["state"] != "approved" or r["risk"] != "normal":
                 fail(409, "Cannot send; inspect proposal state")
+            if self._plan(r["doc"]) and self.one(
+                """SELECT 1 FROM proposals WHERE doc=? AND
+                   (state IN ('unknown','inflight') OR
+                    (state='delivered' AND version=? AND dest=?))""",
+                (r["doc"], r["version"], r["dest"]),
+            ):
+                fail(409, "Resolve the previous delivery or publish a new version")
             self.db.execute("UPDATE proposals SET state='inflight' WHERE id=?", (i,))
             self.event("dispatch", r["doc"], actor)
         try:
@@ -569,13 +699,16 @@ class Tools:
         if type(sink) is not LocalFixtureSink:
             fail(503, "Fixture unavailable")
         with self.cv:
-            r = self._proposal(actor, i)
+            r = self._proposal(actor, i, historical=True)
         packet = self._packet(
-            r, self.read(actor, r["doc"], r["version"], download=True)
+            r,
+            self.read(
+                actor, r["doc"], r["version"], download=True, max_bytes=MAX_INLINE
+            ),
         )
         observed = sink.lookup(i)
         with self.tx():
-            r = self._proposal(actor, i)
+            r = self._proposal(actor, i, historical=True)
             self.need(actor, r["doc"], "publish")
             if r["state"] != "unknown" or observed != sha(packet):
                 fail(409, "No matching independent receipt")

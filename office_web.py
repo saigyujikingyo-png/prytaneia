@@ -16,7 +16,14 @@ from central import Rejected, encode
 from office_authority import Office, Offline
 from office_files import fail
 from office_security import JsonHandler, local_origin
-from office_storage import MAX_FILE, backup, restore, release_restore
+from office_storage import (
+    Attachment,
+    MAX_FILE,
+    MAX_INLINE,
+    backup,
+    restore,
+    release_restore,
+)
 from office_tools import LocalFixtureSink
 
 MAX_BODY = 3 << 20
@@ -27,7 +34,15 @@ ROUTES = {
     "search": ("project query", ""),
     "create": ("project title nonce", ""),
     "draft": ("doc body parent source nonce", ""),
-    "review": ("doc draft nonce", ""),
+    "review": ("doc draft nonce", "basis"),
+    "release.open": ("template title nonce", ""),
+    "release.branches": ("doc head", "before"),
+    "basis.get": ("doc", ""),
+    "basis.decide": (
+        "doc slot source version event expected active expires nonce",
+        "anchor",
+    ),
+    "handover": ("", "after include_released"),
     "publish": ("doc v expected nonce", ""),
     "restore": ("doc v expected nonce", ""),
     "read": ("doc", "v"),
@@ -48,9 +63,10 @@ ROUTES = {
     "field.get": ("doc topic", "include_follows"),
     "field.set": ("doc topic version value expected nonce", ""),
     "field.follow": ("doc topic confirmer ttl budget nonce", ""),
+    "shipment.follow": ("doc ttl budget nonce", ""),
     "space.put": ("title body ttl nonce", "task"),
     "space.list": ("", ""),
-    "space.get": ("item", ""),
+    "space.get": ("item", "binary"),
     "space.clear": ("item nonce", ""),
     "space.draft": ("item doc parent nonce", ""),
     "tools": ("doc", ""),
@@ -67,6 +83,9 @@ ROUTES = {
 READS = {
     "me",
     "field.get",
+    "basis.get",
+    "release.branches",
+    "handover",
     "list",
     "search",
     "read",
@@ -96,7 +115,12 @@ def content_search(a, actor, project, query):
         with a.cv:
             if not r["head"] or not a.allowed(actor, r["id"], "read"):
                 continue
-        b = a.read(actor, r["id"], r["head"])
+            size = a.version(actor, r["id"], r["head"])["bytes"]
+        b = (
+            a.read(actor, r["id"], r["head"], max_bytes=MAX_INLINE)
+            if size <= MAX_INLINE
+            else b""
+        )
         try:
             text = b[:65536].decode()
         except UnicodeError:
@@ -107,12 +131,54 @@ def content_search(a, actor, project, query):
 
 
 def b64(s):
-    if not isinstance(s, str) or len(s) > 4 * ((MAX_FILE + 2) // 3):
+    if not isinstance(s, str) or len(s) > 4 * ((MAX_INLINE + 2) // 3):
         fail(413, "File too large")
     try:
-        return base64.b64decode(s, validate=True)
+        data = base64.b64decode(s, validate=True)
+        if len(data) > MAX_INLINE:
+            fail(413, "Use binary upload")
+        return data
     except (binascii.Error, ValueError):
         fail(400, "Invalid content encoding")
+
+
+class _Upload:
+    """A single length-delimited binary HTTP body, read by the staging writer."""
+
+    def __init__(self, stream, remaining, check):
+        self.stream = stream
+        self.remaining = remaining
+        self.check = check
+
+    def read(self, n):
+        if self.remaining == 0:
+            return b""
+        self.check()
+        part = self.stream.read(min(n, self.remaining))
+        if not part:
+            fail(400, "Incomplete upload")
+        self.remaining -= len(part)
+        return part
+
+
+def _unique(pairs):
+    d = dict(pairs)
+    if len(d) != len(pairs):
+        fail(400, "Duplicate JSON field")
+    return d
+
+
+def _metadata(headers):
+    encoded = headers.get_all("Prytaneia-Metadata") or []
+    if len(encoded) != 1 or not 0 < len(encoded[0]) <= 4096:
+        fail(400, "Single bounded upload metadata required")
+    raw = base64.b64decode(encoded[0], altchars=b"-_", validate=True)
+    if base64.urlsafe_b64encode(raw).decode() != encoded[0]:
+        fail(400, "Expected URL-safe base64 metadata")
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+    if not isinstance(data, dict) or "body" in data:
+        fail(400, "Invalid metadata")
+    return data
 
 
 def dispatch(a, actor, op, p, sink):
@@ -148,27 +214,34 @@ def dispatch(a, actor, op, p, sink):
         return a.draft(
             actor,
             p["doc"],
-            io.BytesIO(b64(p["body"])),
+            p["body"] if isinstance(p["body"], _Upload) else io.BytesIO(b64(p["body"])),
             p["parent"],
             p["source"],
             p["nonce"],
         )
     if op == "space.put":
+        if isinstance(p["body"], _Upload):
+            return a.workspace_stream(actor, **p)
         return a.workspace_put(actor, **dict(p, body=b64(p["body"])))
     if op == "space.draft":
         return a.workspace_draft(actor, **p)
     if op == "restore":
         return a.publish(actor, **p, restore=True)
-    if op in ("read", "download"):
-        body = a.read(actor, **p, download=op == "download")
-        if op == "download":
-            return body
+    if op == "download":
+        return a.attachment(actor, **p)
+    if op == "read":
+        body = a.read(actor, **p, max_bytes=MAX_INLINE)
         try:
             return {"text": body.decode("utf-8")}
         except UnicodeError:
             fail(415, "Binary object; use authorized download")
     if op == "space.get":
-        return {"base64": base64.b64encode(a.workspace_get(actor, **p)).decode()}
+        if type(p.get("binary", False)) is not bool:
+            fail(400, "Invalid binary flag")
+        if p.get("binary"):
+            return a.workspace_attachment(actor, p["item"])
+        data = a.workspace_get(actor, p["item"], max_bytes=MAX_INLINE)
+        return {"base64": base64.b64encode(data).decode()}
     if op == "tasks":
         with a.cv:
             return [
@@ -188,6 +261,11 @@ def dispatch(a, actor, op, p, sink):
         "list": a.listing,
         "create": a.create,
         "review": a.review,
+        "release.open": a.open_release,
+        "release.branches": a.release_branches,
+        "basis.get": a.basis,
+        "basis.decide": a.attest,
+        "handover": a.handover,
         "publish": a.publish,
         "history": a.history,
         "diff": a.diff,
@@ -204,6 +282,7 @@ def dispatch(a, actor, op, p, sink):
         "field.get": a.get_field,
         "field.set": a.set_field,
         "field.follow": a.follow_field,
+        "shipment.follow": a.follow_shipment,
         "space.list": a.workspace,
         "space.clear": a.workspace_clear,
         "tools": a.discover_tools,
@@ -217,21 +296,33 @@ def dispatch(a, actor, op, p, sink):
     return fn(actor, **p)
 
 
-def stamp(a):
+def stamp(a, op=None):
     # Cheap fail-closed response fence, conservative when an unrelated record changes.
     with a.cv:
         now = a.now()
         return (
             a.checkpoint(),
+            # Dispatch writes a change. Settlement only updates the existing
+            # proposal, so an in-flight count also fences outstanding reads.
+            # A new dispatch cannot hide a transition: it changes checkpoint.
+            a.one("SELECT count(*) FROM proposals WHERE state='inflight'")[0]
+            if op in ("handover", "preview")
+            else None,
             a.one("SELECT count(*) FROM grants WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM workspaces WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM proposals WHERE expires<=?", (now,))[0],
+            a.one("SELECT count(*) FROM attestations WHERE expires<=?", (now,))[0],
+            a.one("SELECT count(*) FROM review_evidence WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM work WHERE deadline<=?", (now,))[0],
         )
 
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    # The inherited backlog can be only five. Keep the existing upper
+    # bound on active handlers and admit one burst of that same size.
+    connection_limit = 24
+    request_queue_size = connection_limit
 
     def __init__(self, port, app, sink=None, gateway=None):
         self.gateway = gateway
@@ -239,7 +330,7 @@ class Server(ThreadingHTTPServer):
             None  # Optional local test barrier, never client-controlled.
         )
         self.app, self.sink = app, sink
-        self.net_slots = threading.BoundedSemaphore(24)
+        self.net_slots = threading.BoundedSemaphore(self.connection_limit)
         self.rate = collections.OrderedDict()
         self.rate_lock = threading.Lock()
         super().__init__(("127.0.0.1", port), Handler)
@@ -284,26 +375,34 @@ class Handler(JsonHandler):
         self.connection.settimeout(7)
 
     def send_body(self, status, body, mime="application/json", guard=None):
+        return self.send_parts(status, (body,), len(body), mime, guard)
+
+    def send_parts(self, status, parts, length, mime, guard):
         if guard:
             guard()
         self.send_response(status)
         self.send_header("Content-Type", mime)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(length))
         if mime == "application/octet-stream":
             self.send_header(
                 "Content-Disposition", 'attachment; filename="office-document.bin"'
             )
         self.end_headers()
-        for i in range(0, len(body), 16384):
-            if guard and self.server.before_chunk:
-                self.server.before_chunk(i)
-            try:
-                if guard:
-                    guard()
-            except Rejected:
-                self.close_connection = True
-                return
-            self.wfile.write(body[i : i + 16384])
+        pos = 0
+        try:
+            for part in parts:
+                for i in range(0, len(part), 16384):
+                    if guard:
+                        if self.server.before_chunk:
+                            self.server.before_chunk(pos)
+                        guard()
+                    chunk = part[i : i + 16384]
+                    self.wfile.write(chunk)
+                    pos += len(chunk)
+        except Exception:
+            # Headers have been sent. A short response must fail Content-Length,
+            # and no second HTTP message may be appended to the binary bytes.
+            self.close_connection = True
 
     def serve(self):
         try:
@@ -315,8 +414,14 @@ class Handler(JsonHandler):
             ):
                 fail(404)
             op = self.path[5:]
-            if self.headers.get_content_type() != "application/json":
-                fail(415, "JSON required")
+            if len(self.headers.get_all("Content-Type") or []) != 1:
+                fail(415, "One content type required")
+            mime = self.headers.get_content_type()
+            binary = mime == "application/octet-stream" and op in ("draft", "space.put")
+            if not binary and mime != "application/json":
+                fail(415, "Unsupported request format")
+            if self.headers.get_all("Content-Encoding"):
+                fail(415, "Encoded requests are unsupported")
             auth = self.headers.get_all("Authorization") or []
             if len(auth) != 1 or not auth[0].startswith("Bearer "):
                 fail(401, "Authentication required")
@@ -333,20 +438,41 @@ class Handler(JsonHandler):
                 or len(self.headers.get_all("Content-Length") or []) != 1
             ):
                 fail(400, "Length required")
-            n = int(self.headers["Content-Length"])
-            if not 0 < n <= MAX_BODY:
-                fail(413, "Request size exceeded")
-            raw = self.rfile.read(n)
-            if len(raw) != n:
-                fail(400, "Incomplete request")
+            length = self.headers["Content-Length"]
+            if not length.isascii() or not length.isdecimal():
+                fail(400, "Invalid length")
+            n = int(length)
+            if binary:
+                if n > MAX_FILE:
+                    fail(413, "File limit exceeded")
+                data = _metadata(self.headers)
+            else:
+                if self.headers.get_all("Prytaneia-Metadata"):
+                    fail(400, "Unexpected upload metadata")
+                if not 0 < n <= MAX_BODY:
+                    fail(413, "Request size exceeded")
+                raw = self.rfile.read(n)
+                if len(raw) != n:
+                    fail(400, "Incomplete request")
+                data = json.loads(raw, object_pairs_hook=_unique)
 
-            def unique(pairs):
-                d = dict(pairs)
-                if len(d) != len(pairs):
-                    fail(400, "Duplicate JSON field")
-                return d
-
-            data = json.loads(raw, object_pairs_hook=unique)
+            def receipt_scope():
+                # These acknowledgements contain only a durable ID. A second
+                # employee can commit another change before the first response.
+                if op == "space.put":
+                    task = data.get("task")
+                    return actor, a._workspace_signature(
+                        actor, task
+                    ) if task is not None else None
+                if op in {"field.set", "field.follow", "shipment.follow", "draft"}:
+                    doc = data["doc"]
+                    a.need(actor, doc, "edit" if op == "draft" else "read")
+                    if op == "field.set":
+                        a.need(actor, doc, "publish")
+                    return tuple(
+                        a.one("SELECT head,epoch FROM docs WHERE id=?", (doc,))
+                    )
+                return stamp(a, op)
 
             def session_check(committing=False):
                 nonlocal current
@@ -361,22 +487,51 @@ class Handler(JsonHandler):
                 if committing and op not in READS:
                     # Capture our own revision while the SQLite writer still
                     # holds the lock. Never adopt a later caller's permission state.
-                    current = stamp(a)
+                    current = receipt_scope()
 
-            current = stamp(a)
+            current = stamp(a, op)
             session_check()
+            if binary:
+                data["body"] = _Upload(self.rfile, n, session_check)
             binding = a._session_check.set(session_check)
             try:
                 result = dispatch(a, actor, op, data, self.server.sink)
             finally:
                 a._session_check.reset(binding)
 
+            unchanged = result.unchanged if isinstance(result, Attachment) else None
+
             def guard():
+                nonlocal unchanged
                 with a.cv:
                     session_check()
-                    if stamp(a) != current:
+                    if isinstance(result, Attachment):
+                        # This shortcut lives only for this response. Every
+                        # write or deadline forces selection from live state.
+                        if (
+                            unchanged is not None
+                            and a.db.total_changes == unchanged[0]
+                            and a.now() < unchanged[1]
+                        ):
+                            return
+                        # Recheck the selected version, principal, policy epoch
+                        # and task basis. Other employees can keep working.
+                        selected = (
+                            a.attachment(actor, **data)
+                            if op == "download"
+                            else a.workspace_attachment(actor, data["item"])
+                        )
+                        if selected != result:
+                            fail(409, "File authority changed")
+                        unchanged = selected.unchanged
+                    elif receipt_scope() != current:
                         fail(409, "Authority changed; refresh")
 
+            if isinstance(result, Attachment):
+                with a.store.verified(result.digest, result.size) as chunks:
+                    return self.send_parts(
+                        200, chunks, result.size, "application/octet-stream", guard
+                    )
             if isinstance(result, bytes):
                 return self.send_body(200, result, "application/octet-stream", guard)
             return self.send_body(200, encode(result).encode(), guard=guard)
@@ -447,12 +602,37 @@ def main():
         if name == "import":
             for arg in ("actor", "nonce", "manifest"):
                 r.add_argument("--" + arg, required=True)
+    policy = sub.add_parser(
+        "configure-release", help="Bind a new document to trusted local rules"
+    )
+    policy.add_argument("--data", required=True, type=Path)
+    policy.add_argument("--plan", required=True, type=Path)
     for name in ("restore", "unfence"):
         r = sub.add_parser(name)
         r.add_argument("--snapshot", required=True, type=Path)
         r.add_argument("--data", required=True, type=Path)
         r.add_argument("--pin", required=True)
     args = p.parse_args()
+    if args.cmd == "configure-release":
+        from office_storage import regular
+
+        with regular(args.plan) as f:
+            raw = f.read(65537)
+        if len(raw) > 65536:
+            p.error("Oversized release plan")
+        plan = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        if not isinstance(plan, dict) or set(plan) - {"reusable"} != {
+            "doc",
+            "purpose",
+            "inputs",
+            "reviewers",
+            "recipients",
+            "entities",
+            "nonce",
+        }:
+            p.error("Invalid release plan fields")
+        if not (args.data / "ledger.sqlite").is_file():
+            p.error("An existing ledger is required")
     if args.cmd == "restore":
         return print(restore(args.snapshot, args.data, args.pin))
     if args.cmd == "unfence":
@@ -495,6 +675,8 @@ def main():
             ) as f:
                 json.dump(demo_seed(a), f)
             print("Created ten synthetic identities in a private operator file.")
+        elif args.cmd == "configure-release":
+            print(encode(a.configure_release("local-operator", **plan)))
         elif args.cmd == "rotate":
             with os.fdopen(
                 os.open(
