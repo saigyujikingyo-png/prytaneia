@@ -14,6 +14,7 @@ from pathlib import Path
 
 from central import Rejected, encode
 from office_authority import Office, Offline
+from office_erp import Observation, guard_observation, observe
 from office_files import fail
 from office_security import JsonHandler, local_origin
 from office_storage import (
@@ -76,6 +77,7 @@ ROUTES = {
     "batch": ("task intent expires calls", ""),
     "sync": ("source cursor", ""),
     "sync.status": ("source", ""),
+    "erp.read": ("scope", ""),
     "propose": ("doc v dest purpose body expiry nonce", ""),
     "preview": ("i", ""),
     "approve": ("i digest nonce", ""),
@@ -107,6 +109,7 @@ READS = {
     "tools",
     "batch",
     "sync.status",
+    "erp.read",
     "preview",
     "health",
 }
@@ -215,6 +218,8 @@ def dispatch(a, actor, op, p, sink):
                 else "ready"
             },
         }
+    if op == "erp.read":
+        return observe(a, actor, **p)
     if op == "draft":
         return a.draft(
             actor,
@@ -513,6 +518,8 @@ class Handler(JsonHandler):
                 nonlocal unchanged, current
                 with a.cv:
                     session_check()
+                    if isinstance(result, Observation):
+                        guard_observation(a, actor, result)
                     if isinstance(result, Attachment):
                         # This shortcut lives only for this response. Every
                         # write or deadline forces selection from live state.
@@ -549,6 +556,8 @@ class Handler(JsonHandler):
                     return self.send_parts(
                         200, chunks, result.size, "application/octet-stream", guard
                     )
+            if isinstance(result, Observation):
+                return self.send_body(200, encode(result.body).encode(), guard=guard)
             if isinstance(result, bytes):
                 return self.send_body(200, result, "application/octet-stream", guard)
             return self.send_body(200, encode(result).encode(), guard=guard)
