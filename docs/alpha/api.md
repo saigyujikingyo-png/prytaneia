@@ -195,4 +195,4 @@ Receipt verification comes first, followed by delivery corrections, review failu
 
 ## ERP read contract
 
-`erp.read` accepts only the `scope` key, for example `{"scope":"sample"}`. The ordinary service returns 503 because it has no provider. The [synthetic fixture contract](../prytaneia/erp-contract.md) covers strict projections, scoped access and revocation. There is no external transaction path on this endpoint.
+`erp.read` accepts only the `scope` key, for example `{"scope":"sample"}`. The ordinary service returns 503 because it has no provider. The [synthetic fixture contract](../prytaneia/erp-contract.md) covers strict projections, scoped access and revocation. Only an `observed` result carries a value. An authorized read with missing evidence can return HTTP 200 with `insufficient_evidence` or `review_required` and no value. Do not deduce shipment or stock from HTTP success. There is no external transaction path on this endpoint.

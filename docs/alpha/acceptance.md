@@ -20,7 +20,7 @@ On a historical export of `c6e5f4a`, all **65 unit and integration tests passed*
 
 ## Two-stage work and personal handover
 
-The [workflow and raw timings](../prytaneia/continuity.md) apply only to the synthetic CPU path. An isolated source export of `202c847` passed 272 tests, including the [synthetic ERP contract](../prytaneia/erp-contract.md). None of these checks contacts an enterprise service or infers deployment readiness.
+The [workflow and raw timings](../prytaneia/continuity.md) apply only to the synthetic CPU path. An isolated source export of `8b6127f` passed 275 tests, including the [synthetic ERP contract](../prytaneia/erp-contract.md). The earlier run on `202c847` passed 272. The added tests cover withheld evidence, errors without a source revision and response substitution. The handover benchmark and process checks retain their original revision labels. None of these checks contacts an enterprise service or infers deployment readiness.
 
 | Check | Observed scope | Evidence or limit |
 | --- | --- | --- |
