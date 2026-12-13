@@ -11,7 +11,7 @@ from office_erp import SyntheticERP, VIEWS
 from test_prytaneia_coordination import CoordinationFixture
 
 EXAMPLES = {
-    "inventory.available": dict(quantity="0.000000", unit="kg"),
+    "inventory.available": dict(quantity="0.000000", unit="kg", review_required=False),
     "shipping.earliest": dict(date="2032-02-29"),
     "purchase.in_transit": dict(
         quantity="123.45", unit="piece", expected_on="2032-03-02"
@@ -69,6 +69,7 @@ class ReadContract(CoordinationFixture):
                     dict(
                         scope="sample",
                         synthetic=True,
+                        status="observed",
                         resource="sample-42",
                         view=view,
                         purpose="schedule",
@@ -134,6 +135,27 @@ class ReadContract(CoordinationFixture):
         self.now[0] = 1200
         self.assertEqual(self.observe()[0], 404)
 
+    def test_pending_review_has_no_quantity_and_never_supplies_an_implicit_date(self):
+        data = dict(quantity="99.85", unit="box")
+        for bad in [
+            data,
+            data | dict(review_required="false"),
+            data | dict(review_required=0),
+        ]:
+            self.assertRaises(Rejected, self.issue, data=bad)
+        self.issue(data=data | dict(review_required=True))
+        status, view = self.observe()
+        self.assertEqual(
+            (status, view["status"], view["data"]), (200, "review_required", None)
+        )
+        for text in ("99.85", "box", "quantity", "date"):
+            self.assertNotIn(text, json.dumps(view))
+        self.issue(data=data | dict(review_required=False), revision="revision-9")
+        status, view = self.observe()
+        self.assertEqual(status, 200)
+        self.assertEqual(view["data"]["quantity"], "99.85")
+        self.assertNotIn("date", view["data"])
+
     def test_strict_projections_no_partial_reply_or_type_coercion(self):
         for data in (
             [{"quantity": "1"}],
@@ -147,6 +169,8 @@ class ReadContract(CoordinationFixture):
             dict(unit="../box", quantity="1"),
             dict(unit="kg", quantity="-1"),
         ):
+            if isinstance(data, dict):
+                data["review_required"] = False
             self.assertRaises(Rejected, self.issue, data=data)
         for value in ("2031-02-29", "20250101", "not-a-day", 1):
             self.assertRaises(
@@ -177,7 +201,7 @@ class ReadContract(CoordinationFixture):
             self.assertEqual(self.observe()[0], 502)
         for changes, code in [
             ({"revision": "other"}, 409),
-            ({"data": dict(quantity="300", unit="kg")}, 502),
+            ({"data": dict(quantity="300", unit="kg", review_required=False)}, 502),
             ({"status": "denied"}, 502),
             ({"unsafe": "write"}, 502),
         ]:

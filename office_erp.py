@@ -13,7 +13,7 @@ from office_files import fail, finite, key, sha
 # Each request is for one resource and the smallest agreed projection.
 VIEWS = MappingProxyType(
     {
-        "inventory.available": ("quantity", "unit"),
+        "inventory.available": ("quantity", "unit", "review_required"),
         "shipping.earliest": ("date",),
         "purchase.in_transit": ("quantity", "unit", "expected_on"),
         "document.revision": ("state",),
@@ -22,6 +22,10 @@ VIEWS = MappingProxyType(
 
 
 def _validate_value(kind, value):
+    if kind == "review_required":
+        if type(value) is not bool:
+            raise ValueError
+        return
     if not isinstance(value, str):
         raise ValueError
     if kind == "quantity":
@@ -251,6 +255,9 @@ class SyntheticERP:
                 fail(409, "Refresh the read authorization")
             if status != "ok" or sample.status != "ok":
                 fail(503, "Read unavailable")
+            # Mixed or otherwise disputed stock must not be promoted into a
+            # numeric answer. Never infer a shipping commitment from a quantity.
+            needs_review = data.get("review_required", False)
             body = dict(
                 scope=scope,
                 synthetic=True,
@@ -258,7 +265,8 @@ class SyntheticERP:
                 view=q["view"],
                 purpose=q["purpose"],
                 revision=sample.revision,
-                data=data,
+                status="review_required" if needs_review else "observed",
+                data=None if needs_review else data,
             )
             return Observation(scope, sample, body)
 
