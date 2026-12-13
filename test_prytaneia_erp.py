@@ -156,6 +156,80 @@ class ReadContract(CoordinationFixture):
         self.assertEqual(view["data"]["quantity"], "99.85")
         self.assertNotIn("date", view["data"])
 
+    def test_known_scope_with_insufficient_evidence_never_guesses_a_revision(self):
+        baseline = self.app.db.total_changes
+        for view, reason in [
+            ("inventory.available", "review_required"),
+            ("shipping.earliest", "insufficient_evidence"),
+            ("purchase.in_transit", "insufficient_evidence"),
+            ("document.revision", "insufficient_evidence"),
+        ]:
+            self.issue(view=view, revision=None, status=reason, data=None)
+            status, body = self.observe()
+            self.assertEqual(status, 200)
+            self.assertEqual(
+                body,
+                dict(
+                    scope="sample",
+                    synthetic=True,
+                    resource="sample-42",
+                    view=view,
+                    purpose="schedule",
+                    status=reason,
+                    revision=None,
+                    data=None,
+                ),
+            )
+            self.assertEqual(self.observe(who="reader")[0], 404)
+            self.assertRaises(Rejected, self.issue, view=view, status=reason, data=None)
+            self.assertRaises(
+                Rejected,
+                self.issue,
+                view=view,
+                status=reason,
+                revision=None,
+                data=EXAMPLES[view],
+            )
+            self.assertRaises(
+                Rejected, self.issue, view=view, revision=None, data=EXAMPLES[view]
+            )
+        self.assertEqual(self.app.db.total_changes, baseline)
+
+    def test_placeholder_is_bound_to_the_authorized_observation(self):
+        reply = self.api._reply
+        for expected, injection in [
+            ("unavailable", dict(status="review_required")),
+            ("review_required", dict(status="insufficient_evidence")),
+            ("insufficient_evidence", dict(data=EXAMPLES["shipping.earliest"])),
+            (
+                "insufficient_evidence",
+                dict(status="ok", revision=None, data=EXAMPLES["inventory.available"]),
+            ),
+        ]:
+            self.issue(revision=None, status=expected, data=None)
+
+            def wrong(q, sample):
+                return encode(json.loads(reply(q, sample)) | injection).encode()
+
+            with patch.object(self.api, "_reply", wrong):
+                self.assertEqual(self.observe()[0], 502)
+        self.issue(status="insufficient_evidence", revision=None, data=None)
+        self.server.before_chunk = lambda n: self.api.revoke("sample")
+        with self.assertRaises(http.client.IncompleteRead) as stopped:
+            self.observe()
+        self.assertEqual(stopped.exception.partial, b"")
+
+    def test_failures_without_source_versions_stay_errors(self):
+        for outcome, http_status in [
+            ("denied", 404),
+            ("absent", 404),
+            ("unavailable", 503),
+            ("stale", 409),
+        ]:
+            self.issue(revision=None, status=outcome, data=None)
+            code, body = self.observe()
+            self.assertEqual((code, list(body)), (http_status, ["error"]))
+
     def test_strict_projections_no_partial_reply_or_type_coercion(self):
         for data in (
             [{"quantity": "1"}],

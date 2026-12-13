@@ -21,6 +21,11 @@ VIEWS = MappingProxyType(
 )
 
 
+# The scope is readable, but the business fact is not established.
+WITHHELD = ("insufficient_evidence", "review_required")
+FAILURES = ("denied", "unavailable", "stale", "absent")
+
+
 def _validate_value(kind, value):
     if kind == "review_required":
         if type(value) is not bool:
@@ -66,7 +71,7 @@ class Access:
 @dataclass(frozen=True)
 class Sample:
     access: Access
-    revision: str
+    revision: str | None
     data: str
     status: str
 
@@ -109,10 +114,18 @@ def _check_reply(raw, query, sample):
             if set(reply) != {"request_sha256", "status"}:
                 raise ValueError
             status = reply["status"]
-            if status not in {"denied", "unavailable", "stale", "absent"}:
+            if status in WITHHELD:
+                if status != sample.status or sample.revision is not None:
+                    raise ValueError
+            elif status not in FAILURES:
                 raise ValueError
             return None, status
-        if set(reply) != {"status", "request_sha256", "revision", "data"}:
+        if sample.status != "ok" or set(reply) != {
+            "status",
+            "request_sha256",
+            "revision",
+            "data",
+        }:
             raise ValueError
         if reply["revision"] != sample.revision:
             return None, "stale"
@@ -169,14 +182,16 @@ class SyntheticERP:
             view,
             document,
             policy_revision,
-            revision,
         ):
             ident(s)
+        if revision is not None or status == "ok":
+            ident(revision)
         if (
             view not in VIEWS
             or not isinstance(catalog, str)
             or not re.fullmatch("[0-9a-f]{64}", catalog)
-            or status not in ("ok", "denied", "absent", "unavailable", "stale")
+            or status not in ("ok",) + FAILURES + WITHHELD
+            or (status in WITHHELD and revision is not None)
             or (status == "ok") != (data is not None)
         ):
             fail(400, "Invalid synthetic scope")
@@ -253,11 +268,17 @@ class SyntheticERP:
                 fail()
             if status == "stale":
                 fail(409, "Refresh the read authorization")
-            if status != "ok" or sample.status != "ok":
+            if status == "unavailable":
                 fail(503, "Read unavailable")
-            # Mixed or otherwise disputed stock must not be promoted into a
-            # numeric answer. Never infer a shipping commitment from a quantity.
-            needs_review = data.get("review_required", False)
+            # Never infer a confirmed date or quantity from incomplete evidence.
+            # A known revision can still explicitly flag a disputed observation.
+            if status == "ok":
+                if data.get("review_required", False):
+                    status, data = "review_required", None
+                else:
+                    status = "observed"
+            elif status not in WITHHELD:
+                fail(502, "Unsupported synthetic ERP response")
             body = dict(
                 scope=scope,
                 synthetic=True,
@@ -265,8 +286,8 @@ class SyntheticERP:
                 view=q["view"],
                 purpose=q["purpose"],
                 revision=sample.revision,
-                status="review_required" if needs_review else "observed",
-                data=None if needs_review else data,
+                status=status,
+                data=data,
             )
             return Observation(scope, sample, body)
 
