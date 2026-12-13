@@ -1,0 +1,253 @@
+"""Per-person catch-up on the same ledger. No reminders or document bodies are copied."""
+
+import json
+import re
+import time
+
+from central import encode, integer
+from office_files import fail, sha
+
+ACTION_LIMIT = 256
+HISTORY_LIMIT = 64
+MAX_WAITS = 10
+MAX_WAIT_MS = 3000
+
+# Lower numbers are urgent. An adviser may only permute actions within one band.
+PRIORITY = {
+    "check_receipt": 0,
+    "correct_delivery": 1,
+    "recheck": 2,
+    "sync_source": 3,
+    "confirm": 3,
+    "decide": 3,
+    "review": 3,
+    "publish": 3,
+    "prepare": 3,
+    "await_draft": 4,
+    "await_publication": 4,
+    "await_review": 4,
+    "await_issuer": 4,
+    "await_inputs": 4,
+    "await_upstream": 4,
+}
+
+
+def _fingerprint(data):
+    return sha(encode(data).encode())
+
+
+def _revision(value):
+    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
+        fail(400, "Expected a briefing revision")
+    return value
+
+
+def ranking_input(brief):
+    """Optional offline ranking receives no document keys, names, values or activity."""
+    return {
+        "revision": brief["revision"],
+        "items": [
+            {k: row[k] for k in ("ref", "action", "priority", "change")}
+            for row in brief["items"]
+        ],
+    }
+
+
+def _rank(brief, advice):
+    """No free text, subjects, tools, hidden cases, status changes or omissions."""
+    if not isinstance(advice, dict) or set(advice) != {"revision", "order"}:
+        fail(400, "Expected a revision and a complete order")
+    if _revision(advice["revision"]) != brief["revision"]:
+        fail(409, "Refresh the briefing")
+    order = advice["order"]
+    items = brief["items"]
+    lookup = {item["ref"]: item for item in items}
+    if (
+        not isinstance(order, list)
+        or len(order) != len(items)
+        or not all(isinstance(x, str) for x in order)
+        or set(order) != set(lookup)
+        or len(items) != len(lookup)
+    ):
+        fail(400, "Expected each current reference exactly once")
+    arranged = [lookup[x] for x in order]
+    if any(x["priority"] != y["priority"] for x, y in zip(items, arranged)):
+        fail(409, "Priority is fixed by policy")
+    return dict(brief, items=arranged)
+
+
+class Briefing:
+    def _activities(self, actor, lower, upper):
+        # Only the actor's own document actions, filtered again on every read.
+        # A release belongs to its source steward, who may not read the target.
+        rows = self.db.execute(
+            """SELECT COALESCE(s.source,c.target),c.kind,COUNT(*),MAX(c.id)
+               FROM changes c
+               LEFT JOIN attestations a ON a.id=c.id
+               LEFT JOIN release_slots s ON s.doc=a.doc AND s.slot=a.slot
+               WHERE c.actor=? AND c.id>? AND c.id<=? AND c.kind IN (
+                   'draft','publish','review','field.confirm','field.withdraw',
+                   'release.allow','release.withdraw','proposal','approve','dispatch',
+                   'manual-reconciliation')
+               GROUP BY COALESCE(s.source,c.target),c.kind ORDER BY MAX(c.id) DESC""",
+            (actor, lower, upper),
+        )
+        visible = {}
+        items = []
+        for doc, kind, count, _ in rows:
+            if doc not in visible:
+                visible[doc] = self.allowed(actor, doc, "read") and self.allowed(
+                    actor, doc, "discover"
+                )
+            if not visible[doc]:
+                continue
+            if len(items) == HISTORY_LIMIT:
+                return dict(recent=items, more=True)
+            items.append(dict(doc=doc, kind=kind, count=count))
+        return dict(recent=items, more=False)
+
+    def _brief(self, actor):
+        """Caller holds cv throughout the read, including across handover pages."""
+        mark = self.one(
+            """SELECT m.revision,m.fingerprints,c.at FROM shift_marks m
+               JOIN changes c ON c.id=m.revision AND c.actor=m.actor AND c.kind='briefing.mark'
+               WHERE m.actor=?""",
+            (actor,),
+        )
+        last = mark["revision"] if mark else 0
+        seen = json.loads(mark["fingerprints"]) if mark else {}
+        fingerprints = {}
+        items = []
+        after = None
+        while True:
+            page = self.handover(actor, after=after, _snapshot=True)
+            for task in page["items"]:
+                if len(items) >= ACTION_LIMIT:
+                    fail(
+                        409,
+                        "Briefing too large. Use the paginated handover without marking.",
+                    )
+                key = _fingerprint([actor, task["doc"], task.get("slot")])
+                state = _fingerprint(task)
+                change = (
+                    "new"
+                    if key not in seen
+                    else "ongoing"
+                    if seen[key] == state
+                    else "changed"
+                )
+                fingerprints[key] = state
+                entry = {
+                    k: task[k]
+                    for k in (
+                        "doc",
+                        "slot",
+                        "action",
+                        "purpose",
+                        "affected",
+                        "proposal",
+                    )
+                    if k in task
+                }
+                items.append(
+                    dict(
+                        entry,
+                        priority=PRIORITY[task["action"]],
+                        change=change,
+                        ref=_fingerprint([actor, last, key, state]),
+                    )
+                )
+            after = page["after"]
+            if not after:
+                break
+        items.sort(key=lambda item: item["priority"])
+        previous = None
+        if last:
+            start = self.one(
+                """SELECT coalesce(MAX(id),0) FROM changes
+                   WHERE actor=? AND kind='briefing.mark' AND id<?""",
+                (actor, last),
+            )[0]
+            previous = self._activities(actor, start, last)
+        view = dict(
+            marked_at=mark["at"] if mark else None,
+            items=items,
+            previous=previous,
+            current=self._activities(actor, last, self.checkpoint()),
+        )
+        view["revision"] = _fingerprint([actor, last, view])
+        return view, fingerprints
+
+    def _next_boundary(self):
+        # Expiry does not write a change. Schedule only the next in-memory
+        # wake for a waiting reader. Never return unrelated times or counts.
+        at = self.now()
+        return self.one(
+            """SELECT min(deadline) FROM (
+              SELECT min(expires) AS deadline FROM grants WHERE expires>?
+              UNION ALL SELECT min(expires) FROM attestations WHERE expires>?
+              UNION ALL SELECT min(expires) FROM review_evidence WHERE expires>?
+              UNION ALL SELECT min(deadline) FROM work WHERE deadline>?
+            )""",
+            (at, at, at, at),
+        )[0]
+
+    def briefing(self, actor, *, since=None, wait_ms=0, advice=None):
+        """A bounded long poll. Same revision on unrelated wakes. Advice is read-only."""
+        integer(wait_ms)
+        if since is not None:
+            _revision(since)
+        if wait_ms > MAX_WAIT_MS or wait_ms and (since is None or advice is not None):
+            fail(400, "Wait requires a revision, no advice and at most 3000 ms")
+        deadline = time.monotonic() + wait_ms / 1000
+        with self.cv:
+            if wait_ms:
+                if actor in self._waiting or len(self._waiting) >= MAX_WAITS:
+                    fail(429, "Too many open briefing requests")
+                self._waiting.add(actor)
+            try:
+                while True:
+                    if self.stopping:
+                        fail(503, "Service stopping")
+                    check = self._session_check.get()
+                    if check:
+                        check(False)
+                    boundary = self._next_boundary()
+                    view, _ = self._brief(actor)
+                    left = deadline - time.monotonic()
+                    if boundary is not None:
+                        until = boundary - self.now()
+                        if until <= 0:
+                            continue
+                        left = min(left, until)
+                    if view["revision"] != since or left <= 0:
+                        if advice is not None:
+                            return _rank(view, advice)
+                        return view
+                    self.cv.wait(left)
+            finally:
+                if wait_ms:
+                    self._waiting.remove(actor)
+
+    def mark_briefing(self, actor, revision, nonce):
+        """Remember which exact pointers were seen. Never authorize or complete work."""
+        _revision(revision)
+        with self.tx():
+
+            def record():
+                boundary = self._next_boundary()
+                if boundary is not None:
+                    self._valid_until(boundary)
+                current, fingerprints = self._brief(actor)
+                if current["revision"] != revision:
+                    fail(409, "Refresh the briefing")
+                event = self.event("briefing.mark", actor, actor)
+                self.db.execute(
+                    """INSERT INTO shift_marks VALUES(?,?,?)
+                       ON CONFLICT(actor) DO UPDATE SET
+                       revision=excluded.revision, fingerprints=excluded.fingerprints""",
+                    (actor, event, encode(fingerprints)),
+                )
+                return {"marked": revision}
+
+            return self.remember(actor, "briefing.mark", nonce, [revision], record)

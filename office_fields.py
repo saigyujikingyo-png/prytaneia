@@ -64,7 +64,7 @@ class Fields:
     def _latest_field(self, version, topic, *, metadata_only=False):
         # Select the last event first. A withdrawal must mask every preceding
         # publication, even when the subscriber asked for one particular author.
-        columns = "e.id" if metadata_only else "e.id,e.topic,e.author,e.text"
+        columns = "e.id,e.author" if metadata_only else "e.id,e.topic,e.author,e.text"
         return self.one(
             f"""SELECT {columns},c.event IS NOT NULL AS confirmed
                FROM events e LEFT JOIN confirmations c ON c.event=e.id

@@ -6,6 +6,7 @@ from contextvars import ContextVar
 
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
+from office_briefing import Briefing
 from office_coordination import Coordination
 from office_fields import FIELD_ADAPTERS, Fields, shipment_alert, shipment_status
 from office_files import Files, fail, finite, scalar, sha
@@ -21,7 +22,7 @@ class Offline:
         raise RuntimeError("Model disabled")
 
 
-class Office(Coordination, Fields, Files, Tools, Central):
+class Office(Briefing, Coordination, Fields, Files, Tools, Central):
     _office_schema_version = VERSION
 
     def __init__(
@@ -45,6 +46,7 @@ class Office(Coordination, Fields, Files, Tools, Central):
         # Request credentials remain local to the authenticated caller. Workers
         # and offline commands continue to use the durable authority directly.
         self._session_check = ContextVar("session_check", default=None)
+        self._waiting = set()
         self._pending_revocations = None
         self._write_deadline = None
         super().__init__(ledger, engine or Extractive(), workers)

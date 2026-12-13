@@ -38,11 +38,14 @@ ROUTES = {
     "release.open": ("template title nonce", ""),
     "release.branches": ("doc head", "before"),
     "basis.get": ("doc", ""),
+    "basis.scope": ("doc slot target output", ""),
     "basis.decide": (
         "doc slot source version event expected active expires nonce",
-        "anchor",
+        "anchor onward",
     ),
     "handover": ("", "after include_released"),
+    "briefing": ("", "since wait_ms advice"),
+    "briefing.mark": ("revision nonce", ""),
     "publish": ("doc v expected nonce", ""),
     "restore": ("doc v expected nonce", ""),
     "read": ("doc", "v"),
@@ -84,8 +87,10 @@ READS = {
     "me",
     "field.get",
     "basis.get",
+    "basis.scope",
     "release.branches",
     "handover",
+    "briefing",
     "list",
     "search",
     "read",
@@ -264,8 +269,11 @@ def dispatch(a, actor, op, p, sink):
         "release.open": a.open_release,
         "release.branches": a.release_branches,
         "basis.get": a.basis,
+        "basis.scope": a.basis_scope,
         "basis.decide": a.attest,
         "handover": a.handover,
+        "briefing": a.briefing,
+        "briefing.mark": a.mark_briefing,
         "publish": a.publish,
         "history": a.history,
         "diff": a.diff,
@@ -306,7 +314,7 @@ def stamp(a, op=None):
             # proposal, so an in-flight count also fences outstanding reads.
             # A new dispatch cannot hide a transition: it changes checkpoint.
             a.one("SELECT count(*) FROM proposals WHERE state='inflight'")[0]
-            if op in ("handover", "preview")
+            if op in ("handover", "preview", "briefing", "briefing.mark")
             else None,
             a.one("SELECT count(*) FROM grants WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM workspaces WHERE expires<=?", (now,))[0],
@@ -502,7 +510,7 @@ class Handler(JsonHandler):
             unchanged = result.unchanged if isinstance(result, Attachment) else None
 
             def guard():
-                nonlocal unchanged
+                nonlocal unchanged, current
                 with a.cv:
                     session_check()
                     if isinstance(result, Attachment):
@@ -525,6 +533,15 @@ class Handler(JsonHandler):
                             fail(409, "File authority changed")
                         unchanged = selected.unchanged
                     elif receipt_scope() != current:
+                        # A long poll may have waited across many commits.
+                        # Only release the exact view still visible to this
+                        # session. A co-worker's unrelated commit is silent.
+                        if op == "briefing":
+                            current = stamp(a, op)
+                            if a.briefing(actor)["revision"] == result[
+                                "revision"
+                            ] and current == stamp(a, op):
+                                return
                         fail(409, "Authority changed; refresh")
 
             if isinstance(result, Attachment):

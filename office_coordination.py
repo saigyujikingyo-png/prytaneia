@@ -1,4 +1,4 @@
-"""Explicit, one-hop use of a confirmed field for a named deliverable.
+"""Explicit use of confirmed fields, including one separately cleared derivative.
 
 Rules belong to the offline operator. An issuer releases exactly one field
 event, never the source file or general access to its project.
@@ -52,14 +52,19 @@ class Coordination:
         ):
             fail(400, "Expected 1 to 8 input rules and an entity mapping")
         rules = []
+        managed = set()
         for item in inputs:
-            if not isinstance(item, dict) or set(item) - {"connector"} != {
+            if not isinstance(item, dict) or set(item) - {"connector", "upstream"} != {
                 "slot",
                 "source",
                 "topic",
                 "team",
             }:
                 fail(400, "Invalid input rule")
+            if type(item.get("upstream", False)) is not bool:
+                fail(400, "Invalid upstream flag")
+            if item.get("upstream"):
+                managed.add(ident(item["slot"]))
             rules.append(
                 tuple(ident(item[k]) for k in ("slot", "source", "topic", "team"))
                 + (ident(item["connector"]) if "connector" in item else None,)
@@ -82,8 +87,8 @@ class Coordination:
             return row[0]
 
         def register():
-            # Prevent a managed output from becoming a source itself. That
-            # would need a transitive proof at every downstream disposition.
+            # Edges only point into a newly provisioned, empty target. An
+            # existing source cannot acquire a new policy behind old grants.
             if self.one(
                 """SELECT 1 FROM release_plans WHERE doc=?
                             UNION ALL SELECT 1 FROM versions WHERE doc=?
@@ -92,7 +97,7 @@ class Coordination:
             ):
                 fail(409, "Expected a new, independent target")
             projects = {check_team(doc, reviewers), check_team(doc, recipients)}
-            for _, source, _, team, connector in rules:
+            for slot, source, _, team, connector in rules:
                 project = check_team(source, team)
                 projects.add(project)
                 if connector and not self.one(
@@ -100,8 +105,13 @@ class Coordination:
                     (connector, project),
                 ):
                     fail(409, "Connector outside input project")
-                if self.one("SELECT 1 FROM release_plans WHERE doc=?", (source,)):
-                    fail(409, "Managed outputs cannot be used as inputs")
+                parent = self._plan(source)
+                if bool(parent) != (slot in managed):
+                    fail(409, "Source policy does not match input rule")
+                if parent and self.one(
+                    "SELECT 1 FROM release_slots WHERE doc=? AND upstream=1", (source,)
+                ):
+                    fail(409, "A derived release cannot be forwarded again")
             if set(entities) != projects:
                 fail(400, "Supply exactly the participating projects")
             for project, entity in entities.items():
@@ -122,8 +132,8 @@ class Coordination:
                 (doc, reviewers, recipients, purpose, len(rules), int(reusable)),
             )
             self.db.executemany(
-                "INSERT INTO release_slots VALUES(?,?,?,?,?,?)",
-                [(doc, *r) for r in rules],
+                "INSERT INTO release_slots VALUES(?,?,?,?,?,?,?)",
+                [(doc, *r, int(r[0] in managed)) for r in rules],
             )
             self.event("release.configure", doc, operator)
             return {"doc": doc, "inputs": len(rules)}
@@ -141,7 +151,8 @@ class Coordination:
                     sorted(rules),
                     entities,
                     reusable,
-                ],
+                ]
+                + ([sorted(managed)] if managed else []),
                 register,
             )
 
@@ -172,7 +183,7 @@ class Coordination:
                 )
                 count = self.db.execute(
                     """INSERT INTO release_slots
-                       SELECT ?,slot,source,topic,team,connector
+                       SELECT ?,slot,source,topic,team,connector,upstream
                        FROM release_slots WHERE doc=?""",
                     (doc, template),
                 ).rowcount
@@ -197,7 +208,9 @@ class Coordination:
 
     def _slots(self, doc):
         return self.db.execute(
-            """SELECT s.*,d.head,d.epoch,pe.entity FROM release_slots s
+            """SELECT s.*,d.head,d.epoch,pe.entity,
+                   EXISTS(SELECT 1 FROM release_plans p WHERE p.doc=s.source) AS managed
+               FROM release_slots s
                JOIN docs d ON d.id=s.source LEFT JOIN project_entities pe ON pe.project=d.project
                WHERE s.doc=? ORDER BY s.slot""",
             (doc,),
@@ -210,8 +223,78 @@ class Coordination:
         )
 
     def _steward(self, actor, rule):
-        return self._in_team(actor, rule["team"]) and all(
+        if not self._in_team(actor, rule["team"]) or not all(
             self.allowed(actor, rule["source"], right) for right in ("read", "publish")
+        ):
+            return False
+        if not rule["upstream"]:
+            return True
+        parent = self._plan(rule["source"])
+        return bool(
+            parent
+            and self._in_team(actor, parent["reviewers"])
+            and self._in_team(actor, parent["recipients"])
+        )
+
+    def _derivative_scope(self, parent, doc, slot):
+        """Only the registered hand-off. No source title, value or identities."""
+        plan = self._plan(doc)
+        route = self.one(
+            """SELECT topic FROM release_slots
+               WHERE doc=? AND slot=? AND source=? AND upstream=1""",
+            (doc, slot, parent),
+        )
+        if not plan or not route or not plan["entity"]:
+            fail()
+        return dict(
+            doc=doc,
+            slot=slot,
+            topic=route["topic"],
+            entity=plan["entity"],
+            recipients=plan["recipients"],
+            purpose=plan["purpose"],
+        )
+
+    def basis_scope(self, actor, doc, slot, target, output):
+        """A source steward can check an exact proposed destination, not enumerate it."""
+        ident(slot)
+        with self.cv:
+            rule = next((r for r in self._slots(ident(doc)) if r["slot"] == slot), None)
+            if not rule or rule["upstream"] or not self._steward(actor, rule):
+                fail()
+            return self._derivative_scope(doc, ident(target), ident(output))
+
+    def _upstream(self, rule, *, require=False, verify=False):
+        """Return the last authorized instant or None. A second hop is opt-in
+        at each original slot. The parent review binds those exact choices.
+        Never expand its values into the child's response.
+        """
+        if rule["managed"] != rule["upstream"]:
+            fail(409, "Inconsistent source policy")
+        if not rule["upstream"]:
+            return math.inf
+        parent = self._plan(rule["source"])
+        head = self.one(
+            """SELECT source FROM versions
+               WHERE doc=? AND id=? AND kind='published'""",
+            (parent["doc"], parent["head"]),
+        )
+        if not head:
+            return None
+        proof = self._review_proof(head["source"])
+        _, record, _ = self._evidence(parent, require=require, verify=verify, leaf=True)
+        if not self._review_live(parent, proof, record):
+            return None
+        consent = encode(
+            self._derivative_scope(parent["doc"], rule["doc"], rule["slot"])
+        )
+        if any(len(pin) != 12 or pin[-1] != consent for pin in record[3]):
+            return None
+        if require:
+            self._require_review(parent, proof, record)
+        return min(
+            proof["expires"] if proof["expires"] is not None else math.inf,
+            *(pin[8] for pin in record[3]),
         )
 
     def _anchor(self, actor, rule):
@@ -244,6 +327,7 @@ class Coordination:
         expires,
         nonce,
         anchor=None,
+        onward=None,
     ):
         """Check both the immutable destination and the currently confirmed source event."""
         ident(doc)
@@ -255,23 +339,30 @@ class Coordination:
                 fail(400, "Invalid source revision")
             integer(anchor["revision"], 1)
             integer(anchor["changed"], 1)
+        if onward is not None:
+            if not isinstance(onward, dict) or set(onward) != {
+                "doc",
+                "slot",
+                "topic",
+                "entity",
+                "recipients",
+                "purpose",
+            }:
+                fail(400, "Expected an exact onward scope")
+            onward = {k: ident(v) for k, v in onward.items()}
         if type(active) is not bool:
             fail(400, "Expected a boolean decision")
         if active:
             ident(version)
             integer(event, 1)
             expires = float(finite(expires))
-        elif any(x is not None for x in (version, event, expires, anchor)):
+        elif any(x is not None for x in (version, event, expires, anchor, onward)):
             fail(400, "Withdrawal needs only the previous decision")
 
         with self.tx():
             until = self.need(actor, source, "read", "publish")
             rule = next((r for r in self._slots(doc) if r["slot"] == slot), None)
-            if (
-                not rule
-                or rule["source"] != source
-                or not self._in_team(actor, rule["team"])
-            ):
+            if not rule or rule["source"] != source or not self._steward(actor, rule):
                 fail()
 
             def decide():
@@ -287,7 +378,18 @@ class Coordination:
                         or field["id"] != event
                     ):
                         fail(409, "Source confirmation changed")
-                    if not self.now() < expires <= until:
+                    if onward is not None and (
+                        rule["upstream"]
+                        or onward
+                        != self._derivative_scope(doc, onward["doc"], onward["slot"])
+                    ):
+                        fail(409, "Onward scope changed")
+                    ceiling = self._upstream(rule, require=True)
+                    if ceiling is None:
+                        fail(409, "No current authority for the derived field")
+                    if rule["upstream"] and field["author"] != actor:
+                        fail()
+                    if not self.now() < expires <= min(until, ceiling):
                         fail(409, "Release exceeds current authority")
                     if bool(rule["connector"]) != (
                         anchor is not None
@@ -300,7 +402,7 @@ class Coordination:
                     "release.allow" if active else "release.withdraw", doc, actor
                 )
                 self.db.execute(
-                    "INSERT INTO attestations VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    "INSERT INTO attestations VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                     (
                         n,
                         doc,
@@ -312,6 +414,7 @@ class Coordination:
                         expires,
                         encode(anchor) if anchor else None,
                         _digest(field["text"]) if active else None,
+                        encode(onward) if onward else None,
                     ),
                 )
                 return {"decision": n}
@@ -320,7 +423,8 @@ class Coordination:
                 actor,
                 "basis.decide",
                 nonce,
-                [doc, slot, source, version, event, expected, active, expires, anchor],
+                [doc, slot, source, version, event, expected, active, expires, anchor]
+                + ([onward] if onward else []),
                 decide,
             )
 
@@ -338,6 +442,7 @@ class Coordination:
             and field["confirmed"]
             and decision["field_event"] == field["id"]
             and self._steward(decision["issuer"], rule)
+            and (not rule["upstream"] or field["author"] == decision["issuer"])
             and (
                 not rule["connector"]
                 or (
@@ -348,26 +453,36 @@ class Coordination:
             )
         )
 
-    def _evidence(self, plan, *, require=False, expose=False):
+    def _evidence(self, plan, *, require=False, expose=False, verify=False, leaf=False):
         inputs, pins = [], []
         rules = self._slots(plan["doc"])
         if (
             not plan["entity"]
             or len(rules) != plan["arity"]
-            or any(not r["entity"] for r in rules)
+            or any(
+                not r["entity"]
+                or r["managed"] != r["upstream"]
+                or (leaf and r["upstream"])
+                for r in rules
+            )
         ):
             fail(409, "Incomplete release configuration")
         for rule in rules:
             d = self._latest_decision(rule["doc"], rule["slot"])
             field = self._latest_field(rule["head"], rule["topic"], metadata_only=True)
             item = dict(slot=rule["slot"], entity=rule["entity"], state="waiting")
-            if self._released(rule, d, field):
+            ceiling = self._upstream(rule, require=require, verify=verify or expose)
+            if (
+                ceiling is not None
+                and self._released(rule, d, field)
+                and d["expires"] <= ceiling
+            ):
                 if require:
                     self.need(d["issuer"], rule["source"], "read", "publish")
                     self._valid_until(d["expires"])
                 # The handover view needs only metadata, even when all
                 # inputs are available. Expansion is a separate operation.
-                if expose or require:
+                if expose or require or verify:
                     value = self.one(
                         "SELECT text FROM events WHERE id=?", (field["id"],)
                     )[0]
@@ -389,6 +504,7 @@ class Coordination:
                         d["anchor"],
                         d["value_digest"],
                     ]
+                    + ([d["onward"]] if d["onward"] else [])
                 )
             inputs.append(item)
         ready = len(pins) == plan["arity"]
@@ -578,7 +694,12 @@ class Coordination:
             return None
         previous = self._latest_decision(plan["doc"], rule["slot"])
         field = self._latest_field(rule["head"], rule["topic"], metadata_only=True)
-        released = self._released(rule, previous, field)
+        ceiling = self._upstream(rule)
+        released = (
+            ceiling is not None
+            and self._released(rule, previous, field)
+            and previous["expires"] <= ceiling
+        )
         if released and not include_released:
             return None
         confirmed = field and field["confirmed"]
@@ -586,6 +707,11 @@ class Coordination:
         action = "decide" if confirmed else "confirm"
         if rule["connector"] and not anchor:
             action = "sync_source"
+        if rule["upstream"]:
+            if ceiling is None:
+                action = "await_upstream"
+            elif confirmed and field["author"] != actor:
+                action = "await_issuer"
         return dict(
             action="released" if released else action,
             connector=rule["connector"],
@@ -601,14 +727,25 @@ class Coordination:
             version=rule["head"],
             event=field["id"] if confirmed else None,
             expected=previous["id"] if previous else 0,
+            **(
+                {"onward": json.loads(previous["onward"])}
+                if released and previous["onward"]
+                else {}
+            ),
+            **({"valid_until": ceiling} if rule["upstream"] else {}),
         )
 
-    def _target_action(self, actor, plan):
+    def _target_action(self, actor, plan, snapshot=False):
         doc = plan["doc"]
         if not self._coordinator(actor, plan):
             return None
         inputs, record, decisions = self._evidence(plan)
         info = dict(doc=doc, entity=plan["entity"], purpose=plan["purpose"])
+
+        if snapshot:
+            # Ephemeral input for a per-person fingerprint. Never serialize
+            # decision IDs or unexpanded links into the public briefing.
+            info["_current"] = [plan["head"], plan["epoch"], decisions]
 
         def affected(evidence):
             if not evidence:
@@ -633,16 +770,20 @@ class Coordination:
         # One fixture inbox per target/purpose. Replacing an internal head
         # does not prove that its correction has reached the recipient.
         sent = self.one(
-            """SELECT b.evidence FROM proposals p JOIN versions v ON v.id=p.version
+            """SELECT b.evidence,v.source FROM proposals p JOIN versions v ON v.id=p.version
                LEFT JOIN review_evidence b ON b.draft=v.source
                WHERE p.doc=? AND p.state='delivered' ORDER BY p.rowid DESC LIMIT 1""",
             (doc,),
         )
-        if sent and sent[0] != encode(record):
+        if sent and not self._review_live(
+            plan, self._review_proof(sent["source"]), record
+        ):
             return dict(info, action="correct_delivery", affected=affected(sent[0]))
         publisher = self.allowed(actor, doc, "publish")
         reviewer = publisher and self._in_team(actor, plan["reviewers"])
         draft = next(self._active_branches(actor, plan), None)
+        if snapshot and draft:
+            info["_current"].append(draft[0])
         proof = draft and self._review_proof(draft[0])
         if proof:
             if self._review_live(plan, proof, record):
@@ -673,7 +814,7 @@ class Coordination:
         missing = [item["slot"] for item in inputs if item["slot"] not in decisions]
         return dict(info, action="await_inputs", affected=missing)
 
-    def handover(self, actor, after=None, include_released=False):
+    def handover(self, actor, after=None, include_released=False, *, _snapshot=False):
         """Per-person work pointers, computed from the current ledger. No copies of field values."""
         if type(include_released) is not bool:
             fail(400, "Expected a boolean")
@@ -704,7 +845,9 @@ class Coordination:
             cursor = None
             for doc, receiving, issuing in docs:
                 plan = self._plan(doc)
-                group = [self._target_action(actor, plan)] if receiving else []
+                group = (
+                    [self._target_action(actor, plan, _snapshot)] if receiving else []
+                )
                 if issuing:
                     group.extend(
                         self._source_action(actor, plan, r, include_released)

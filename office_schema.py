@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 4
+VERSION = 5
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -91,11 +91,26 @@ RELEASE_SCHEMA = (
 )
 
 
+# Existing decisions have no onward scope. Shift marks contain only action
+# fingerprints, never document names, field values, or generated instructions.
+CONTINUITY_SCHEMA = (
+    """ALTER TABLE release_slots ADD COLUMN upstream INTEGER NOT NULL
+       DEFAULT 0 CHECK(upstream IN (0,1))""",
+    "ALTER TABLE attestations ADD COLUMN onward TEXT",
+    """CREATE TABLE shift_marks(
+        actor TEXT PRIMARY KEY REFERENCES persons,
+        revision INTEGER NOT NULL REFERENCES changes, fingerprints TEXT NOT NULL)""",
+    "CREATE INDEX actor_changes ON changes(actor,id)",
+)
+
+
 def _verify_release_schema(db):
     db.execute("""SELECT pe.entity,p.doc,p.reviewers,p.recipients,p.purpose,p.arity,p.reusable,p.template,s.slot,s.source,s.topic,s.team,s.connector,
                   a.id,a.issuer,a.version,a.field_event,a.epoch,a.expires,a.anchor,a.value_digest,r.draft,r.evidence,r.epoch,r.expires
                   FROM project_entities pe, release_plans p, release_slots s, attestations a,
                   review_evidence r LIMIT 0""")
+    db.execute("""SELECT s.upstream,a.onward,m.actor,m.revision,m.fingerprints
+                  FROM release_slots s,attestations a,shift_marks m LIMIT 0""")
 
 
 def _upgrade_promotions(db):
@@ -125,7 +140,7 @@ def migrate(db, path, existing):
         db.execute("SELECT draft,task,source_signature FROM draft_basis LIMIT 0")
         db.execute("SELECT item,blob,size FROM workspace_objects LIMIT 0")
         return
-    if version not in (0, 1, 2, 3):
+    if version not in (0, 1, 2, 3, 4):
         raise ValueError("Unsupported Office schema")
     with db:
         if version == 0:
@@ -142,10 +157,13 @@ def migrate(db, path, existing):
             db.execute(WORKSPACE_OBJECTS)
         else:
             db.execute("SELECT item,blob,size FROM workspace_objects LIMIT 0")
-        for statement in RELEASE_SCHEMA:
+        if version < 4:
+            for statement in RELEASE_SCHEMA:
+                db.execute(statement)
+        for statement in CONTINUITY_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
-        db.execute("PRAGMA user_version=4")
+        db.execute(f"PRAGMA user_version={VERSION}")
 
 
 def backup_legacy(db, path):
