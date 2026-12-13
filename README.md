@@ -12,6 +12,15 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 同一份报价还可以依赖不同主体的质量、库存和采购确认。经办人按岗位查看待办，显式展开获准字段。复核、发布和本地模拟发件都检查同一组依据。旧报价曾经送达时，系统保留更正提示。[跨主体协作、分支与十人交接](docs/prytaneia/coordination.md)给出了可运行的合成案例。
 
+## 获取这个版本
+
+项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择本次后端开发分支。历史分支和早期原型的界面及命令可能不同。
+
+```sh
+git clone --branch codex/prytaneia-continuity-20261213 https://github.com/saigyujikingyo-png/prytaneia.git
+cd prytaneia
+```
+
 ## 直接验证后端
 
 在 Linux 上使用 Python 3.10 或更高版本，以下合成验收只依赖标准库。在当前源码根目录运行。

@@ -24,9 +24,9 @@ Office Git 借用 Git 的稳定身份、版本历史和显式提交思想。使�
 | 步骤 | 设计问题与技术来源 | 此次落点 |
 | --- | --- | --- |
 | 早期两桌演示 | 如何在员工离线时保住承诺，在采购改期后撤下旧答复 | [订单演示](../demo.md)。基础实现已有 SQLite、任务版本、依赖和信箱 |
-| [PR #1](https://github.com/saigyujikingyo-png/galatea-office/pull/1) | 一个本地模型能否在变更时保住另一请求，复用实际相同的 KV 页 | 继承锁定 Qwen3 的单卡实验和原始结果。可复用页、完整词表、单请求时延和整场时延分别验收。私有工作区默认关跨请求缓存 |
-| [PR #2](https://github.com/saigyujikingyo-png/galatea-office/pull/2) | 外部工作流、按需工具、组织记忆和连接器的经验哪些能被复验 | [技术观察 O1–O4](../technology-watch-20261210.md)。采用小型有类型的确定性接口、按权限发现和明确副作用。没有引入完整代理框架、训练系统或向量库 |
-| [PR #3](https://github.com/saigyujikingyo-png/galatea-office/pull/3) 及[补充设计](https://github.com/saigyujikingyo-png/galatea-office/pull/3#issuecomment-7581134460) | 共享盘的最新版、被撤的访问权、个人工作区和外发责任如何区分 | 收敛到文件身份、版本、审批、来源和变更事务。管理者也受资源权限约束 |
+| [PR #1](https://github.com/saigyujikingyo-png/prytaneia/pull/1) | 一个本地模型能否在变更时保住另一请求，复用实际相同的 KV 页 | 继承锁定 Qwen3 的单卡实验和原始结果。可复用页、完整词表、单请求时延和整场时延分别验收。私有工作区默认关跨请求缓存 |
+| [PR #2](https://github.com/saigyujikingyo-png/prytaneia/pull/2) | 外部工作流、按需工具、组织记忆和连接器的经验哪些能被复验 | [技术观察 O1–O4](../technology-watch-20261210.md)。采用小型有类型的确定性接口、按权限发现和明确副作用。没有引入完整代理框架、训练系统或向量库 |
+| [PR #3](https://github.com/saigyujikingyo-png/prytaneia/pull/3) 及[补充设计](https://github.com/saigyujikingyo-png/prytaneia/pull/3#issuecomment-7581134460) | 共享盘的最新版、被撤的访问权、个人工作区和外发责任如何区分 | 收敛到文件身份、版本、审批、来源和变更事务。管理者也受资源权限约束 |
 | [Alpha 任务书](../alpha-integrated-implementation-20261210.md) | 把以上设计交给 8–10 人的小组切实使用 | 按 12 月 12 日明确的纯后端范围，验收带鉴权的 API、关闭推理时的业务流程、故障恢复和等答案实验。[操作手册](operations.md)与[验收矩阵](acceptance.md)给出适用边界 |
 
 ## 已选的硬件与尚待测的事

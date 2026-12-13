@@ -18,9 +18,14 @@ Prytaneia 只交付后端。业务调用通过受权 API 进入同一事务与�
 
 ## 名称及仓库映射
 
-截至 2026-12-12，[所有者命名决议](https://github.com/saigyujikingyo-png/galatea-office/blob/6d7b4ec3134836e738370573bc33d9e82ed11ec3/docs/ADR-prytaneia-hestia-20261210.md) 的状态为 `OWNER_APPROVED_NAMING / MIGRATION_PENDING / DOCUMENTATION_ONLY`。[PR #5](https://github.com/saigyujikingyo-png/galatea-office/pull/5) 仍在审阅流程中。按稳定的 GitHub 仓库 ID `1475769088` 查询，返回 [saigyujikingyo-png/galatea-office](https://github.com/saigyujikingyo-png/galatea-office)。`galatea_office` 是对话中用过的写法。没有把猜测的新地址写入远端或安装说明。
+GitHub 仓库已于 2026-12-13 更名为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)，数字 ID 仍为 `1475769088`。旧址 [galatea-office](https://github.com/saigyujikingyo-png/galatea-office) 保留跳转。已有克隆可在确认原远端指向同一仓库后执行以下命令。
 
-本地后续开发起点为 [Alpha #4](https://github.com/saigyujikingyo-png/galatea-office/pull/4) 的 [2c267aa](https://github.com/saigyujikingyo-png/galatea-office/commit/2c267aabbd84ba039fc102a3836fa24ba76a1924)。#4 与 #5 各自保留。本分支没有切换公共品牌及持久身份。今后做专门迁移时，先核 GitHub 数字 ID 和目标源码祖先，再处理以下兼容面。
+```sh
+git remote set-url origin https://github.com/saigyujikingyo-png/prytaneia.git
+git ls-remote origin HEAD
+```
+
+产品命名沿用[原决议](https://github.com/saigyujikingyo-png/prytaneia/blob/6d7b4ec3134836e738370573bc33d9e82ed11ec3/docs/ADR-prytaneia-hestia-20261210.md)。[命名提案 #5](https://github.com/saigyujikingyo-png/prytaneia/pull/5) 记录了当时的迁移状态。本分支从 [Alpha #4](https://github.com/saigyujikingyo-png/prytaneia/pull/4) 的 [2c267aa](https://github.com/saigyujikingyo-png/prytaneia/commit/2c267aabbd84ba039fc102a3836fa24ba76a1924) 继续。原始任务书、评测数据与引用保留各自时代的名称。使用历史环境的调用方仍须遵守以下约定。
 
 | 兼容面 | 当前约定与检查 |
 | --- | --- |
