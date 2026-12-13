@@ -72,7 +72,7 @@ A private workspace can hold 500 MiB per owner, counted by item length even when
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 4](#managed-documents-in-schema-4). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 5](#employee-handover-in-schema-5). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -88,7 +88,7 @@ WHERE v.kind='draft' AND substr(v.source,1,10)='workspace:' AND b.draft IS NULL
 
 Do not reconstruct authority by editing the database or renaming old files. Obtain a new authorized draft when the original cannot be substantiated. A source correction, cancellation, loss of rights or exhausted task invalidates an unpublished derived draft. The checks apply to draft bytes, history, diff, review and publication. A reviewer of material tied to an older exact version also needs history permission. An explicit, authorized publication creates a new formal document version. Later changes to the originating task do not undo that human decision. The same authorized publication nonce can recover its original result if the reply was lost.
 
-Schema changes and their version update share one transaction. Registration and existing blob references stay intact. A schema 2 program refuses schema 3. A schema 3 program refuses schema 4. Roll back only from a complete authorized recovery point after policy and receipt reconciliation. The pre-upgrade snapshot alone can lack objects, revocations or intervening decisions.
+Schema changes and their version update share one transaction. Registration and existing blob references stay intact. A schema 2 program refuses schema 3. A schema 3 program refuses schema 4. A schema 4 program refuses schema 5. Roll back only from a complete authorized recovery point after policy and receipt reconciliation. The pre-upgrade snapshot alone can lack objects, revocations or intervening decisions.
 
 ## Managed documents in schema 4
 
@@ -98,7 +98,7 @@ The upgrade adds project-to-entity mappings, release plans, input slots, immutab
 
 ### Install an input policy
 
-Use an existing synthetic ledger, a new empty target, and source documents with their participating teams. The local operator controls this file. Keep it outside the repository. Replace the example identifiers with actual values from the synthetic ledger. The top-level plan and its inputs accept exactly the fields shown, with `reusable` and each `connector` optional. Enabling reuse permits new cases only under the same rules. Omit it to keep a policy single-case.
+Use an existing synthetic ledger, a new empty target, and source documents with their participating teams. The local operator controls this file. Keep it outside the repository. Replace the example identifiers with actual values from the synthetic ledger. The top-level plan and its inputs accept exactly the fields shown, with `reusable` and each `connector` optional. Schema 5 adds an optional literal boolean `upstream` on an input, described below. Enabling reuse permits new cases only under the same rules. Omit it to keep a policy single-case.
 
 ```json
 {
@@ -132,3 +132,23 @@ Restart the single service as usual. The [process exercise](../../qa_coordinatio
 - The handover list is derived from current permissions. Refresh it after interruptions and before work. Do not expose it to a shared bot with a single administrator identity. Trustworthy wall-clock time is required for expiring grants. Changes to the permissions of the same document can conservatively invalidate an earlier decision.
 - Review and dispatch remain separate. Under the local effect fixture, a dispatch commit precedes the output and independent receipt. After an interruption inspect `handover` and use the original proposal ID with `reconcile`. Only a matching receipt settles. Keep absent or inconsistent outcomes unknown and retain the original evidence for manual resolution. Never recreate a missing receipt or force a retry.
 - The local listener queues up to 24 connections as requested from the host. There are still at most 24 concurrent request handlers. A gateway, enterprise identity source and external effect adapter are outside this verification.
+
+## Employee handover in schema 5
+
+A v4 ledger receives a database-only `ledger.pre-v5.sqlite` checkpoint before migration. A previously created snapshot is preserved on subsequent attempts. The single migration transaction adds optional second-stage release scope and a per-person shift mark. Old releases remain limited to their original destination. No existing consent expands. Existing evidence and command receipts retain their original encoding when no onward authorization was given.
+
+To test with an actual earlier writer, select the reviewed previous checkout below. No production or historical business data is needed. The test creates its own private ledger. It also forces a migration failure before commit, checks the rollback, upgrades, attempts an old-writer open and checks the new ledger again.
+
+```sh
+mkdir "$R/old"
+git archive 28fc8deaa43d069847e4c8f3b00a728681a968b5 | tar -xf - -C "$R/old"
+python3 -ISB qa_upgrade.py --previous "$R/old" --out "$R/upgrade.json"
+```
+
+A second-stage policy names a managed source with an explicit flag. The destination must be an unused empty document, just as for the first stage. Configure both policies before taking the first human decision.
+
+```json
+{"slot":"date","source":"production","topic":"dispatch","team":"plan","upstream":true}
+```
+
+Allow this only when a new, separately attested field of the intermediate document serves a specific downstream purpose. A third managed stage is refused. New targets, including instances of a reusable template, require their own explicit scope. Keep [handover](api.md#personal-shift-handover) under the actual employee session. Inactive employees can return to current results without an overnight service account. The process has no external notification or scheduled delivery job.

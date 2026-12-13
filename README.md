@@ -12,6 +12,8 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 同一份报价还可以依赖不同主体的质量、库存和采购确认。经办人按岗位查看待办，显式展开获准字段。复核、发布和本地模拟发件都检查同一组依据。旧报价曾经送达时，系统保留更正提示。[跨主体协作、分支与十人交接](docs/prytaneia/coordination.md)给出了可运行的合成案例。
 
+质检放行给生产后，可以另行指定一份报价，允许使用生产复核过的交期。任一来源失效，待发件会被拦下，已送达的旧件会留下更正提示。员工可在交班时标记自己的待办，返回时按现权取回变化。[交接与两级放行](docs/prytaneia/continuity.md)给出了操作流程和十人合成测试。ERP 目前只有[默认关闭的只读合成接口](docs/prytaneia/erp-contract.md)。
+
 ## 获取这个版本
 
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择本次后端开发分支。历史分支和早期原型的界面及命令可能不同。
@@ -33,6 +35,7 @@ export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
 python3 -SB qa_backend.py --out "$R/backend.json"
 cat "$R/backend.json"
 python3 -SB qa_coordination.py --out "$R/cases.json"
+python3 -SB qa_continuity.py --out "$R/shift.json"
 ```
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。

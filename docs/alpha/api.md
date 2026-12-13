@@ -141,7 +141,7 @@ A committed cursor does not prove that the client received a complete reply. Dis
 
 ## Managed release workflow
 
-[Coordination](../../office_coordination.py) adds five operations to the same authenticated API. A [local rule](operations.md#managed-documents-in-schema-4) binds an empty target to one purpose, its recipient and reviewer teams and 1–8 field dependencies. Each dependency has a short slot name, a source document, a topic, one releasing team and an optional fixture connector. Authorisation is checked independently at both ends. The target permission for receiving fields is membership in the recipient team, read and at least one of edit or publish. A reviewer also needs the named reviewer role and publish. A source steward must belong to the configured source team and hold read and publish on that source.
+[Coordination](../../office_coordination.py) uses the same authenticated API. A [local rule](operations.md#managed-documents-in-schema-4) binds an empty target to one purpose, its recipient and reviewer teams and 1–8 field dependencies. Each dependency has a short slot name, a source document, a topic, one releasing team and an optional fixture connector. Authorisation is checked independently at both ends. The target permission for receiving fields is membership in the recipient team, read and at least one of edit or publish. A reviewer also needs the named reviewer role and publish. A source steward must belong to the configured source team and hold read and publish on that source.
 
 | Operation | JSON request | Use |
 |---|---|---|
@@ -150,6 +150,7 @@ A committed cursor does not prove that the client received a complete reply. Dis
 | `basis.decide` | `{"doc":"d","slot":"scope","source":"s","version":"v","event":7,"expected":0,"active":true,"expires":2000000000,"nonce":"c2"}` | A steward selects the exact current confirmed field. Use the identifiers from that steward's current handover and verify with `field.get`. Returns `decision`, the new change number. The actual expiry is finite Unix time in seconds, after now and no later than current authority. |
 | `basis.get` | `{"doc":"d"}` | Returns the target head, purpose, entity, ordered inputs and a nullable `basis` digest. Each input contains slot, source entity and state. Only `released` entries contain value and expiry. With any input waiting, there is no usable digest. |
 | `release.branches` | `{"doc":"d","head":null}`, optionally `before` | Supply the observed formal head or null for a new case. A changed head returns 409. Returns up to 32 visible active draft IDs with `mine` and state, and a nullable `before` cursor. Only a reviewer with history and publish can list other authors' drafts. An invalid or invisible cursor is rejected. |
+| `basis.scope` | `{"doc":"production","slot":"qa","target":"quote","output":"date"}` | An authorized source steward checks a specific provisioned onward destination. The reply names the destination, slot, topic, entity, receiving team and purpose. It contains no source content. |
 
 ### Source and recipient actions
 
@@ -168,3 +169,30 @@ Recipients may see `await_inputs`, `prepare`, `await_draft`, `review`, `await_re
 5. `reconcile` only matches an unknown proposal to an independently read local receipt with exactly the expected packet digest. For a managed case, this lookup can outlive expiry or a head change. It requires its original actor, recipient membership, current read, download, edit and publish, plus history for an old version. It cannot send or restore access to a source. If the original receipt cannot be verified, the outcome stays unknown. No automatic retry is available.
 
 These operations share the single writer, session checks, nonce receipts and response guard. Rule creation is an offline privilege. Neither a model output nor arbitrary uploaded text grants permission. An approved field is a human assertion about a version. Inspections and review cannot establish that an arbitrary attachment accurately quotes that field.
+
+## Explicit onward use
+
+The optional `onward` in a positive `basis.decide` must equal the full six-field reply of `basis.scope` for the precise next document and slot. Omission limits the decision to its original use. A negative decision carries no onward scope. A cloned case is a new destination. New consent after a review changes the basis and requires a new reviewed version.
+
+For a managed input, the original source stewards must **all** have approved that same onward destination when the first document was reviewed. The intermediate steward must hold read and publish, belong to the input team and the intermediate reviewer and recipient teams, and have confirmed the intermediate field personally on that published version. Only the resulting field may be released. Its expiry cannot exceed the earliest original release or review deadline. A direct or indirect dependency that becomes stale makes the affected field unavailable on the next read. Every consequential step rechecks the chain, with a second time check at commit. Existing independent document rights still apply to archived versions.
+
+An issuer's `handover` can show `await_upstream` or `await_issuer`, and a `valid_until` limit for a derived input. A positive decision with onward scope is visible to its current source stewards on `include_released`. Use [the worked example](../prytaneia/continuity.md) and [the program](../../qa_continuity.py) for exact call order.
+
+## Personal shift handover
+
+| Operation | Request | Response and limits |
+|---|---|---|
+| `briefing` | `{}` | Returns the actor's current pointers, a private revision, the last mark time and their own currently visible work in the previous and current shifts. No field values or attachments. |
+| `briefing` | `{"since":"<revision>","wait_ms":2500}` | An open read returns on a changed view or on timeout. Compare revisions. Up to 3,000 ms, one waiting call per actor and ten per service. An excess wait returns 429. |
+| `briefing.mark` | `{"revision":"<revision>","nonce":"end-shift-1"}` | Records the exact view as seen. A stale or different person's revision returns 409. Retry the identical nonce and arguments to obtain the same receipt. This does not close work. |
+| `briefing` | `{"advice":{"revision":"<revision>","order":["<ref>", "<ref>"]}}` | Optional untrusted ordering for the current read. Include every reference once and preserve the priority bands. No long wait, persistence, tool commands or side effects. |
+
+Each item has a document, purpose, action, opaque reference, priority and change label. Source items also identify their slot. Use `handover` or other live, authorized endpoints for details. Change is one of `new`, `ongoing` and `changed` relative to this employee's last mark. Previously resolved or inaccessible items are omitted. Revisions and references are comparison values only. They confer no authority.
+
+Receipt verification comes first, followed by delivery corrections, review failures, actionable work and waits. [ranking_input](../../office_briefing.py) restricts an optional local adviser's input to references, action classes, priority, change and revision. The caller retains the plain briefing on rejection. No model is invoked.
+
+`previous` is null before the first mark. Thereafter it covers the interval between the two most recent marks, beginning at account history if there is only one mark. `current` covers personal document work since the most recent mark. Both show up to 64 recent document and operation counts, with `more` indicating truncation. Only documents still readable and discoverable are counted. Dispatch records an attempt, while the independent receipt determines delivery. A view above 256 open pointers refuses a partial mark. Use the existing paginated `handover` to inspect those cases. A shift mark does not acknowledge an inbox, settle a receipt, close a watch or accept an approval.
+
+## ERP read contract
+
+`erp.read` accepts only the `scope` key, for example `{"scope":"sample"}`. The ordinary service returns 503 because it has no provider. The [synthetic fixture contract](../prytaneia/erp-contract.md) covers strict projections, scoped access and revocation. There is no external transaction path on this endpoint.

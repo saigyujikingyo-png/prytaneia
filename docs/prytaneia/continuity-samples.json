@@ -1,0 +1,1744 @@
+{
+  "local_http": [
+    {
+      "artifact_sha256": "9fe76ccf1ad7d18c964bef3d1365828a1f99328619805f31c76e22e4d96aaba8",
+      "results": {
+        "affected": 90,
+        "batches": [
+          {
+            "records": [
+              {
+                "ns": 32409323,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 31907806,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 33222879,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 33116990,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 32109215,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 33484258,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 32231034,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 32612762,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 32771652,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1498507776,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 17583989
+          },
+          {
+            "records": [
+              {
+                "ns": 40714281,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 41132339,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 42421262,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 41726586,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 40998719,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 41870045,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 42283133,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 42098324,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 41485127,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1501515507,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 21442180
+          },
+          {
+            "records": [
+              {
+                "ns": 34616602,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 35760757,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 35625047,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 35149190,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 34964971,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 35402598,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 34763672,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 35886536,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 35273099,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1495645113,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 18841093
+          },
+          {
+            "records": [
+              {
+                "ns": 33910186,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 33319619,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 33107940,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 34176845,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 34535463,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 34728242,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 33521228,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 34355324,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 33732257,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1488987014,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 18252897
+          },
+          {
+            "records": [
+              {
+                "ns": 32587413,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 32882741,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 32780112,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 33822506,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 33711867,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 33111540,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 33365129,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 33191760,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 33580328,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1495775226,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 17850078
+          },
+          {
+            "records": [
+              {
+                "ns": 39818845,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 40013794,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 40896090,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 40632601,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 41502197,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 41337468,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 40467412,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 41146019,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 40246643,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1500030810,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 21673079
+          },
+          {
+            "records": [
+              {
+                "ns": 31402948,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 32629642,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 31610697,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 32161804,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 32329413,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 31922325,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 31743456,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 32055945,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 32492202,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1504056255,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 17349360
+          },
+          {
+            "records": [
+              {
+                "ns": 37852855,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 38691331,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 39494547,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 38996029,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 38551322,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 38489962,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 38106984,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 39113829,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 39266608,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1493671115,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 21260141
+          },
+          {
+            "records": [
+              {
+                "ns": 31541848,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 31395479,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 32188105,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 31928036,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 32097945,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 31781277,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 32474283,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 32363104,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 31704817,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1495619312,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 17270061
+          },
+          {
+            "records": [
+              {
+                "ns": 28431584,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 28960401,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 29486808,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 28575703,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 28679902,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 29672527,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 29391989,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 29245400,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 29104240,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1499034081,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 15477850
+          }
+        ],
+        "changed_per_round": 32,
+        "concurrent_waiters": 10,
+        "documents_per_round": 64,
+        "interval": "before field.set request to affected briefing parsed, same host",
+        "max_ms": 42.421262,
+        "median_ms": 33.550778,
+        "mode": "synthetic_http_model_off",
+        "p95_ms": 41.726586,
+        "rounds": 10,
+        "unchanged": 10
+      },
+      "revision": "73766e06b5fe6922ad4835e5d64257a611753606"
+    },
+    {
+      "artifact_sha256": "89cbd246f13865a59709b03fa6927de8a1f06d1b3319025d68cfdbd6fa7ade45",
+      "results": {
+        "affected": 90,
+        "batches": [
+          {
+            "records": [
+              {
+                "ns": 53626113,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 51599985,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 53745473,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 52410730,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 51331926,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 52735868,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 53290485,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 52992987,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 52052752,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1489973451,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 25552228
+          },
+          {
+            "records": [
+              {
+                "ns": 30822659,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 31038798,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 31361506,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 31232887,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 30720910,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 30542511,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 31484076,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 30199963,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 30391482,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1503878723,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 16948606
+          },
+          {
+            "records": [
+              {
+                "ns": 45229670,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 46319844,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 47131129,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 46852541,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 45162000,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 46647462,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 45613888,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 47755916,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 47576847,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1490922733,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 22677965
+          },
+          {
+            "records": [
+              {
+                "ns": 34723018,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 34006352,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 33562335,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 33872313,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 34169482,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 33755904,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 34553409,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 34921917,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 34370860,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1496036014,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 16380060
+          },
+          {
+            "records": [
+              {
+                "ns": 38976494,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 37594582,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 39172613,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 37962590,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 37736371,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 38836075,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 38210078,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 38446207,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 38651076,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1493788435,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 19934109
+          },
+          {
+            "records": [
+              {
+                "ns": 30942269,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 29926875,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 30825800,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 30072584,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 31067238,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 30225533,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 30365712,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 30477972,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 30691630,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1496144951,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 16769048
+          },
+          {
+            "records": [
+              {
+                "ns": 36499278,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 36402609,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 36159880,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 34935707,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 35859882,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 35724223,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 35463644,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 35571864,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 35137816,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1494266721,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 18816976
+          },
+          {
+            "records": [
+              {
+                "ns": 30904578,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 32220811,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 32047922,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 31054788,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 31231567,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 31638454,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 32008992,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 31503325,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 31405616,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1496646585,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 18289698
+          },
+          {
+            "records": [
+              {
+                "ns": 40911314,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 41220622,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 42628724,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 42495135,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 42098857,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 41521270,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 41884418,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 41676349,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 42272856,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1497633789,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 19008805
+          },
+          {
+            "records": [
+              {
+                "ns": 36236610,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 36412459,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 37578332,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 37430623,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 37151925,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 36659247,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 37027945,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 37271924,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 36841546,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1495609210,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 19867260
+          }
+        ],
+        "changed_per_round": 32,
+        "concurrent_waiters": 10,
+        "documents_per_round": 64,
+        "interval": "before field.set request to affected briefing parsed, same host",
+        "max_ms": 53.745473,
+        "median_ms": 36.407534,
+        "mode": "synthetic_http_model_off",
+        "p95_ms": 52.735868,
+        "rounds": 10,
+        "unchanged": 10
+      },
+      "revision": "176df3bb3e0b5f51aad70e79d91c1b5e4d36f4bf"
+    },
+    {
+      "artifact_sha256": "3dc744a3dbc973c0dde060caf3e4e1153738d0a0c9d9fdc1e747f9040bf88296",
+      "results": {
+        "affected": 90,
+        "batches": [
+          {
+            "records": [
+              {
+                "ns": 35760510,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 36031779,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 34353298,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 35222553,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 34805656,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 35429682,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 35628921,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 35016675,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 34590657,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1489577780,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 18821805
+          },
+          {
+            "records": [
+              {
+                "ns": 35434962,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 36529696,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 35634111,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 36266778,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 36677345,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 36101479,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 35993409,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 36370847,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 35797090,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1494487522,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 20553395
+          },
+          {
+            "records": [
+              {
+                "ns": 31640523,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 32669928,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 32405429,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 31806812,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 32823127,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 32492319,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 31955162,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 32104791,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 32214620,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1493874874,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 17833930
+          },
+          {
+            "records": [
+              {
+                "ns": 34784236,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 35146104,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 35655641,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 35974679,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 36110968,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 34968785,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 35314063,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 35545361,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 35864220,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1490679591,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 19150273
+          },
+          {
+            "records": [
+              {
+                "ns": 32390110,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 33371124,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 32782257,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 32283020,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 33216375,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 32888347,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 33067156,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 32619438,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 33545993,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1498173919,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 17666622
+          },
+          {
+            "records": [
+              {
+                "ns": 31474895,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 32532909,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 32113901,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 31970142,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 31849873,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 32266930,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 31656214,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 32692768,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 32439809,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1498617316,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 17410303
+          },
+          {
+            "records": [
+              {
+                "ns": 34733126,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 34911795,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 33722262,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 34012261,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 33855961,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 34312029,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 34200869,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 34655907,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 34480668,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1499082232,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 18343588
+          },
+          {
+            "records": [
+              {
+                "ns": 34956955,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 34072220,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 33891361,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 34654537,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 34386998,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 34811516,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 34293169,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 34508387,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 35152564,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1494625536,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 18506397
+          },
+          {
+            "records": [
+              {
+                "ns": 52214858,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 51923260,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 54261827,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 53289122,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 53890189,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 53556511,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 53003604,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 54034088,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 52729206,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1492704045,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 27592936
+          },
+          {
+            "records": [
+              {
+                "ns": 33776712,
+                "role": "desk-0",
+                "work": 4
+              },
+              {
+                "ns": 35022395,
+                "role": "desk-1",
+                "work": 4
+              },
+              {
+                "ns": 34547308,
+                "role": "desk-2",
+                "work": 4
+              },
+              {
+                "ns": 34411168,
+                "role": "desk-3",
+                "work": 4
+              },
+              {
+                "ns": 33967811,
+                "role": "desk-4",
+                "work": 4
+              },
+              {
+                "ns": 34317199,
+                "role": "desk-5",
+                "work": 4
+              },
+              {
+                "ns": 34879706,
+                "role": "desk-6",
+                "work": 4
+              },
+              {
+                "ns": 34747476,
+                "role": "desk-7",
+                "work": 4
+              },
+              {
+                "ns": 34132950,
+                "role": "quality",
+                "work": 32
+              },
+              {
+                "ns": 1500157484,
+                "role": "scheduler",
+                "work": 0
+              }
+            ],
+            "write_ns": 19983549
+          }
+        ],
+        "changed_per_round": 32,
+        "concurrent_waiters": 10,
+        "documents_per_round": 64,
+        "interval": "before field.set request to affected briefing parsed, same host",
+        "max_ms": 54.261827,
+        "median_ms": 34.5689825,
+        "mode": "synthetic_http_model_off",
+        "p95_ms": 53.289122,
+        "rounds": 10,
+        "unchanged": 10
+      },
+      "revision": "202c847952b585b29a05e7056b965253cfb9499c"
+    }
+  ],
+  "migration": {
+    "fixture_only": true,
+    "network": false,
+    "schema": [
+      4,
+      5
+    ],
+    "stages": [
+      "v4_reviewed",
+      "rolled_back",
+      "v5_preserved",
+      "old_writer_refused",
+      "v5_preserved"
+    ]
+  },
+  "offline_process": {
+    "accepted_fixture_packets": 1,
+    "external_transactions": 0,
+    "model": "off",
+    "observable_by_unrelated_user": false,
+    "response_count": 61,
+    "returned_actions": [
+      "recheck",
+      "correct_delivery"
+    ],
+    "scope": "synthetic loopback HTTP only",
+    "service_exits": [
+      0,
+      0,
+      0
+    ],
+    "stale_packets": 0
+  }
+}

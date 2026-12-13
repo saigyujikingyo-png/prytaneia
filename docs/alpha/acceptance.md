@@ -18,6 +18,18 @@ On a historical export of `c6e5f4a`, all **65 unit and integration tests passed*
 | A7. Qwen4 / selected enterprise board pair | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
 | Production release | NOT_RUN | No production traffic, external writes or company materials. Independent review, identity gateway, key storage, operational recovery and target capacity qualification are outstanding |
 
+## Two-stage work and personal handover
+
+The [workflow and raw timings](../prytaneia/continuity.md) apply only to the synthetic CPU path. An isolated source export of `202c847` passed 272 tests, including the [synthetic ERP contract](../prytaneia/erp-contract.md). None of these checks contacts an enterprise service or infers deployment readiness.
+
+| Check | Observed scope | Evidence or limit |
+| --- | --- | --- |
+| Permission to use a derived field | Separate source agreement, independent downstream confirmation, expiry, corrections, withdrawal and change of role | [Derivation tests](../../test_prytaneia_derivation.py). At most two managed stages. No automatic document forwarding |
+| Shift handover | Personal stale-view rejection, expiry without writes, role loss during response, optional ranking restricted to ties | [Handover tests](../../test_prytaneia_briefing.py) and [HTTP scenario](../../qa_continuity.py). Three server lifetimes and 61 requests |
+| Concurrent wake | Ten people, 64 documents, 32 affected per independent round | [Samples](../prytaneia/continuity-samples.json). 270 relevant responses, 30 unchanged views. Local HTTP only |
+| In-place upgrade | v4 writer, injected failure with rollback, v5 reader, old writer refusal and v5 reopen | [Reproduction](operations.md#employee-handover-in-schema-5). Complete synthetic backup and rollback rehearsal remains a separate operational requirement |
+| ERP reads | Four typed fixture views, refusal of an old response after revoke and regrant, missing or disputed inventory, no fallback or automatic resend | [Contract tests](../../test_prytaneia_erp.py). Real delegation, event feed, formal effects and production retirement are NOT_RUN |
+
 ## Backend verification
 
 With inference disabled, the [HTTP workflow tests](../../test_prytaneia_backend.py) check access approval without automatic discovery, private workspace isolation, explicit draft publication and closure of task-scoped tools. The delivery check uses only a temporary local fixture. After simulated acknowledgement loss it reconciles the existing receipt without sending another proposal. The [process check](../../qa_backend.py) uses a separate database and restarts the service before the subscriber's first read.
@@ -33,6 +45,9 @@ export TMPDIR="$R/tmp" TMP="$R/tmp" TEMP="$R/tmp" PYTHONDONTWRITEBYTECODE=1
 python3 -B -m unittest discover -v
 python3 -SB qa_backend.py --out "$R/backend.json"
 python3 -SB qa_coordination.py --out "$R/cases.json"
+python3 -SB qa_continuity.py --out "$R/shift.json"
+python3 -SB bench_briefing.py --out "$R/wake.json"
+python3 -SB qa_large_files.py --out "$R/large.json"
 python3 -SB bench_coordination.py --out "$R/handover.json"
 python3 -B bench_alpha.py --out "$R/cpu.json"
 python3 -B qa_recovery.py --out "$R/restore.json"
