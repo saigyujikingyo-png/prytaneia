@@ -72,7 +72,7 @@ A private workspace can hold 500 MiB per owner, counted by item length even when
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 6](#delegated-checks-in-schema-6). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 7](#office-git-records-in-schema-7). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -157,7 +157,7 @@ Allow this only when a new, separately attested field of the intermediate docume
 
 Use an isolated test copy and an offline operator. Schema 6 adds a nullable `erp` column to `release_slots`. No existing rule opts in. A v5 ledger gets a database-only `ledger.pre-v6.sqlite` checkpoint. A v4 ledger upgrades in one transaction with a `ledger.pre-v5.sqlite` recovery point containing v4 data. The name records the next migration. Keep a separate complete backup with the file store. Older programs must refuse the upgraded ledger. Never roll back by editing `user_version`.
 
-The previous v4 command above now verifies the direct v4 to v6 path. Test v5 separately with this checkout's development history or the packaged v5 writer. Both runs create new synthetic records under the private test directory.
+The v4 command above verifies the direct upgrade to the current schema. Test v5 separately with this checkout's development history or the packaged v5 writer. Both runs create new synthetic records under the private test directory.
 
 ```sh
 mkdir "$R/old5"
@@ -211,3 +211,43 @@ The outer revision is a positive integer shared by this view. After a numbered b
 Both integer revision and per-grant sequence must advance by exactly one for continuity. A previously suspended use stays subject to review. The typed projection, full set of dependency counters, current field event, use, live authority and deadline must agree. No onward grant is eligible. A new check cannot extend the old release. The operator can inspect `tool_audit` entries for `erp.revalidate`. Each entry links one existing human decision to the prior and current revision numbers, observation sequences and evidence digests. Entries cannot restore live access on restart. A failed audit leaves the change fenced. Issuing a fresh decision, reviewing, publishing and delivering still require their ordinary checks.
 
 See [the paired study](../../qa_revalidation.py) and [its failure cases](../../test_prytaneia_revalidation.py). These tests assume the source reports every relevant change. They do not establish a working ERP subscription, signed event delivery, an absence of lag, an external commit protocol or permission to read real company data.
+
+## Office Git records in schema 7
+
+Stop older writers and verify a full private backup before opening a test copy. A v6 ledger gets a database-only `ledger.pre-v7.sqlite` checkpoint. Migration adds a nullable `record` rule to `release_slots` and an initially empty `record_checks` table. Old decisions, ordinary files, subscriptions and templates retain their strict behavior. Do not edit the schema version or synthesize missing checks. Restore from a trusted complete backup and complete offline reconciliation if a migration fails. Exercise the v6 path in addition to the v4 and v5 commands above. The offline bundle includes the previous writers.
+
+```sh
+mkdir "$R/old6"
+git archive eb896c1ef87163cafde3ca828ebee6cc692f662b | tar -xf - -C "$R/old6"
+python3 -ISB qa_upgrade.py --from-version 6 --previous "$R/old6" --out "$R/upgrade6.json"
+```
+
+Use `configure-release` on an unused destination. Keep the normal review, recipient and entity configuration. For a single input that may follow a registered record, use a rule like this one.
+
+```json
+{
+  "slot": "dispatch",
+  "source": "source-document-id",
+  "topic": "date",
+  "team": "planning",
+  "record": {"id":"SO-7","watch":["date","port"],"ignore":["packing","note"]}
+}
+```
+
+The corresponding published source is an ordinary Office Git object with a closed, UTF-8 JSON payload.
+
+```json
+{
+  "format": "prytaneia.record.v1",
+  "id": "SO-7",
+  "fields": {"date":"2032-04-10","port":"Q1","packing":"cartons","note":"printed twice"}
+}
+```
+
+- Obtain the source owner's confirmation that the declared fields cover the business decision. Document units, qualifiers, exceptions and any other determinants. Include them in `watch` or keep the exact-version rule. A free-form note which can alter a promise is unsafe to ignore. Never infer independence from a filename or model output.
+- Both lists must be nonempty and disjoint. Their union must exactly match every key, up to 32 fields, and `watch` must include the released topic. Record IDs and keys are 1–80 character Office identifiers. Each value is a nonblank string up to 2,000 characters, with no null character. The record limit is 65,536 bytes. No nested objects, arrays, duplicate keys, additional attributes or inferred type conversions. Larger files retain their regular upload limits.
+- Use a separate rule per field the receiving team may read. Watching `port` for a date decision does not disclose `port`. The source must be independent. Do not combine this rule with a connector, ERP rule or upstream release. A reusable template copies eligibility only. An issuer [inspects the rule](api.md#inspecting-a-release) and opts in separately for each use.
+- The same publication transaction checks every live scoped use against its immediate parent and appends one outcome per checked decision. A failed transaction rolls back both the head and those checks. A later reversion cannot skip an intervening difference. Restores, missing links, withdrawal, role changes and explicit reconfirmation of watched fields all require fresh evidence. The recipient's delivery operations validate current bytes and authority again. A historical check alone has no authorization effect.
+- To stop automatic use, the issuing team withdraws the affected decisions by their existing numbers. New decisions can omit the optional record anchor. To change the field scope, configure a new destination. Preserve the existing historical decisions. Follow normal settlement on ambiguous deliveries.
+
+For local exercises use `qa_records.py`. The optional `qa_record_load.py` runs 101 paced publications and ten simultaneous reads per burst on loopback. It takes roughly two minutes. Run both with `--out` pointing to separate new private files. See the [operational examples and limits](../prytaneia/record-review.md).

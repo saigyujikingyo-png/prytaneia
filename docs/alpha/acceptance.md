@@ -42,7 +42,10 @@ These are protocol tests on synthetic inputs with the model disabled. The [paire
 | Approved copies versus live dependencies | 8 paired schedules, 12 attempts between a change and the human check. 12 obsolete packets delivered manually, zero with the guard. Both workflows replaced 24 versions. A new revision with the same date required three extra reviews in a separate control | [Schedule records](../prytaneia/commitments-samples.json). Local packet hashes and attachment bytes checked. A packet valid at submission may still need correction later |
 | Recheck only affected uses | PASS on 8 paired sets of changes. Prior approvals still required for all 24 materials per arm. On revision, strict handling required 24 rechecks, scoped handling required 16. Neither arm delivered an obsolete material | [Records](../prytaneia/revalidation-samples.json) and [failure cases](../../test_prytaneia_revalidation.py). Loopback only. The reported unit is one document under one change, irrespective of the number of people involved |
 | Settlement | PASS under local failure injection. Loss before sink reservation prevents submission. Receipt loss after invocation retains uncertainty | The delivery tests check the independent local receipt. An invoked operation is never silently retried |
-| Database upgrade | PASS from real schema 4 and 5 writers with synthetic records, failure before commit, successful upgrade, rejection of the previous writer, and v6 reopen | [Upgrade instructions](operations.md#delegated-checks-in-schema-6) |
+| Database upgrade | PASS from real schema 4, 5 and 6 writers with synthetic records, rollback before commit, successful upgrade, rejection of the previous writer, and v7 reopen | [Upgrade instructions](operations.md#office-git-records-in-schema-7) |
+| Office Git direct approvals | PASS on 32 isolated runs. Before dispatch, 16 of 24 materials need review and all 16 are held. After dispatch, all 16 affected materials require correction. Eight unaffected briefings stay identical at each boundary | [Stored cases](../prytaneia/records-samples.json) and [reproduction](../../qa_records.py) |
+| Successive revisions | Ten concurrent readers at five checkpoints. At 100 note-only revisions all eight desks and the reviewer keep their briefings. One packaging change then affects exactly four desks | [Timings and query plans](../prytaneia/record-load-samples.json) and [loopback exercise](../../qa_record_load.py). The 50 requests at revision 100 had a local p95 of 14.97 ms in the revised run. No LAN or production SLA measured |
+| Failure handling | PASS for raced publication, missing receipt, incompatible source, expired authority, changes before dispatch, ambiguous output, loss of reply, and fenced backup restoration | [Local tests](../../test_prytaneia_records.py). Explicit opt-in applies to one direct use. Unregistered documents, ordinary manual decisions and forwarding stay strict |
 | Deployment | NOT_RUN | Real employee login, ERP event delivery and revocation, formal external effects, live communication, adoption, labor savings, model execution and hardware are outside these results |
 
 ## Backend verification
@@ -64,6 +67,9 @@ python3 -SB qa_continuity.py --out "$R/shift.json"
 python3 -SB qa_delegation.py --out "$R/delegation.json"
 python3 -SB qa_commitments.py --out "$R/commitments.json"
 python3 -SB qa_revalidation.py --out "$R/revalidation.json"
+python3 -SB qa_records.py --out "$R/records.json"
+cmp "$R/records.json" docs/prytaneia/records-samples.json
+python3 -SB qa_record_load.py --out "$R/record-load.json"
 cmp "$R/delegation.json" docs/prytaneia/delegation-samples.json
 cmp "$R/commitments.json" docs/prytaneia/commitments-samples.json
 cmp "$R/revalidation.json" docs/prytaneia/revalidation-samples.json

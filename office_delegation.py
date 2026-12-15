@@ -816,6 +816,20 @@ class DelegatedERP:
             and (not decision["onward"] or decision["onward"] == g.onward)
         )
 
+    def retained_check(self, rule, decision, actor, login):
+        """After supports(), share only revision numbers with the bound issuer."""
+        w, _, fact, _ = self._bound(rule)
+        if w.principal != actor or w.login != login:
+            fail()
+        proof = fact.continuity
+        if proof and proof.decision == decision["id"]:
+            row = json.loads(proof.receipt)
+            return {
+                k: row[k]
+                for k in ("from_revision", "revision", "from_sequence", "sequence")
+            }
+        return None
+
     def signal(self, rule, actor=None):
         """Source sees its own result. Recipient sees only an authorized conflict."""
         try:

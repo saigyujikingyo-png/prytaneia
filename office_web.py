@@ -40,6 +40,7 @@ ROUTES = {
     "release.open": ("template title nonce", ""),
     "release.branches": ("doc head", "before"),
     "basis.get": ("doc", ""),
+    "basis.inspect": ("doc slot", ""),
     "basis.scope": ("doc slot target output", ""),
     "basis.decide": (
         "doc slot source version event expected active expires nonce",
@@ -91,6 +92,7 @@ READS = {
     "me",
     "field.get",
     "basis.get",
+    "basis.inspect",
     "basis.scope",
     "release.branches",
     "handover",
@@ -221,6 +223,8 @@ def dispatch(a, actor, op, p, sink, *, login=None):
                 else "ready"
             },
         }
+    if op == "basis.inspect":
+        return a.inspect_basis(actor, **p, login=login)
     if op == "basis.decide":
         return a.attest(actor, **p, login=login)
     if op == "erp.check":
@@ -326,6 +330,7 @@ def stamp(a, op=None):
             in {
                 "handover",
                 "basis.get",
+                "basis.inspect",
                 "preview",
                 "briefing",
                 "briefing.mark",

@@ -674,8 +674,10 @@ class Files:
                 return settled
             r = self.version(actor, doc, v)
         # Verify immutable bytes before entering the DB transaction.
+        verified = None
         if r["bytes"] <= MAX_INLINE:
-            if len(self.store.read(r["blob"])) != r["bytes"]:
+            verified = self.store.read(r["blob"])
+            if len(verified) != r["bytes"]:
                 fail(503, "Object size mismatch")
         else:
             with self.store.verified(r["blob"], r["bytes"]):
@@ -713,8 +715,9 @@ class Files:
                         self.now(),
                     ),
                 )
-                self.db.execute("UPDATE docs SET head=? WHERE id=?", (new, doc))
                 e = self.event("publish", doc, actor)
+                self._check_record_publication(doc, new, e, verified, restore)
+                self.db.execute("UPDATE docs SET head=? WHERE id=?", (new, doc))
                 self.reconcile(doc, e)
                 return {"version": new}
 

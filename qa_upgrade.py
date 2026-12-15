@@ -1,4 +1,4 @@
-"""Run a real v4 or v5 writer, interrupted v6 upgrade and old-writer refusal.
+"""Run a real v4, v5 or v6 writer, interrupted v7 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -28,15 +28,16 @@ def verify_snapshot(path, previous):
         count = db.execute(
             "SELECT count(*) FROM sqlite_master WHERE name IN ('shift_marks','actor_changes')"
         ).fetchone()[0]
-        check(count == (2 if previous == 5 else 0))
+        check(count == (2 if previous >= 5 else 0))
         for table, col, since in (
             ("release_slots", "upstream", 5),
             ("attestations", "onward", 5),
             ("release_slots", "erp", 6),
+            ("release_slots", "record", 7),
         ):
             names = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
             check((col in names) == (previous >= since))
-        if previous == 5:
+        if previous >= 5:
             check(db.execute("SELECT count(*) FROM shift_marks").fetchone()[0] == 1)
         check(db.execute("SELECT count(*) FROM review_evidence").fetchone()[0] == 1)
     finally:
@@ -48,7 +49,7 @@ def stage(mode, path, root, previous):
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 6))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 7))
     data = root / "data"
     backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
@@ -65,7 +66,7 @@ def stage(mode, path, root, previous):
         app.stop()
         raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.ERP_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.RECORD_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -133,7 +134,7 @@ def stage(mode, path, root, previous):
                 "proposal",
             )
             app.approve("owner", prop["proposal"], prop["digest"], "approve")
-            if previous == 5:
+            if previous >= 5:
                 app.mark_briefing("owner", app.briefing("owner")["revision"], "close")
             state.write_text(
                 json.dumps(
@@ -162,18 +163,23 @@ def stage(mode, path, root, previous):
         check(app.read("owner", target, v) == b"retained content")
         check(app.checkpoint() == revision)
         check(
-            tuple(app.one("SELECT upstream,onward,erp FROM release_slots,attestations"))
-            == (0, None, None)
+            tuple(
+                app.one(
+                    "SELECT upstream,onward,erp,record FROM release_slots,attestations"
+                )
+            )
+            == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 6)
+        check(app.one("PRAGMA user_version")[0] == 7)
+        check(not app.one("SELECT 1 FROM record_checks"))
         check(not app.one("PRAGMA foreign_key_check"))
         check(app.one("PRAGMA integrity_check")[0] == "ok")
-        check(app.briefing("owner")["marked_at"] == (1000.0 if previous == 5 else None))
+        check(app.briefing("owner")["marked_at"] == (1000.0 if previous >= 5 else None))
         points = list(data.glob(backup + "*"))
         check(len(points) == 2)
         for p in points:
             verify_snapshot(p, previous)
-        return "v6_preserved"
+        return "v7_preserved"
     finally:
         app.stop()
 
@@ -201,7 +207,7 @@ def run(previous, from_version=4):
             )
             results.append(proc.stdout.strip())
     return dict(
-        stages=results, schema=[from_version, 6], network=False, fixture_only=True
+        stages=results, schema=[from_version, 7], network=False, fixture_only=True
     )
 
 
@@ -219,7 +225,7 @@ if __name__ == "__main__":
     else:
         cli = argparse.ArgumentParser(description=__doc__)
         cli.add_argument("--previous", type=Path, required=True)
-        cli.add_argument("--from-version", type=int, choices=(4, 5), default=4)
+        cli.add_argument("--from-version", type=int, choices=(4, 5, 6), default=4)
         cli.add_argument("--out", type=Path, required=True)
         args = cli.parse_args()
         result = run(args.previous, args.from_version)

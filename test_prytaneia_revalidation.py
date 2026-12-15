@@ -41,6 +41,29 @@ class RevalidationTests(Orders):
     def basis(self):
         return self.app.basis("lead", self.dest)["basis"]
 
+    def test_only_current_bound_issuer_can_read_the_scoped_change_receipt(self):
+        self.release()
+        req = dict(doc=self.dest, slot="schedule")
+        self.assertEqual(self.call("basis.inspect", req, "qa")[1]["state"], "current")
+        self.change()
+        self.change(3, 3)
+        status, data = self.call("basis.inspect", req, "qa")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["state"], "retained")
+        self.assertEqual(
+            data["last_check"],
+            dict(from_revision=2, revision=3, from_sequence=2, sequence=3),
+        )
+        self.assertNotIn(self.scopes["schedule"], json.dumps(data))
+        self.assertRaises(
+            Rejected, self.app.inspect_basis, "qa", **req, login="invalid"
+        )
+        self.assertEqual(self.call("basis.inspect", req, "lead")[0], 404)
+        self.change(4, 4, dependencies={**PROOF, "destination": 4})
+        data = self.call("basis.inspect", req, "qa")[1]
+        self.assertEqual(data["state"], "waiting")
+        self.assertNotIn("last_check", data)
+
     def test_same_approval_new_check_and_no_notifications(self):
         i, d = self.signed_offer()
         before = self.basis()

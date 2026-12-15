@@ -1,0 +1,1986 @@
+{
+  "after": {
+    "briefings": [
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 10586657,
+          "desk1": 7317086,
+          "desk2": 10980414,
+          "desk3": 11383471,
+          "desk4": 10124209,
+          "desk5": 11497191,
+          "desk6": 4610902,
+          "desk7": 11233293,
+          "lead": 10430827,
+          "planner": 11254942
+        },
+        "repeat": 0,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 10510497,
+          "desk1": 9707342,
+          "desk2": 10649056,
+          "desk3": 10288888,
+          "desk4": 5601777,
+          "desk5": 10018430,
+          "desk6": 9769291,
+          "desk7": 10398807,
+          "lead": 10169309,
+          "planner": 9500303
+        },
+        "repeat": 1,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 8558129,
+          "desk1": 8197170,
+          "desk2": 3924187,
+          "desk3": 8481568,
+          "desk4": 8631768,
+          "desk5": 5584387,
+          "desk6": 8536589,
+          "desk7": 8664318,
+          "lead": 8858986,
+          "planner": 7743903
+        },
+        "repeat": 2,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 8018582,
+          "desk1": 3323720,
+          "desk2": 8219061,
+          "desk3": 8286600,
+          "desk4": 3816397,
+          "desk5": 8691828,
+          "desk6": 8765587,
+          "desk7": 8631528,
+          "lead": 8458019,
+          "planner": 8965437
+        },
+        "repeat": 3,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 8231881,
+          "desk1": 4046166,
+          "desk2": 8097831,
+          "desk3": 3910547,
+          "desk4": 8187561,
+          "desk5": 8588018,
+          "desk6": 8069172,
+          "desk7": 8376440,
+          "lead": 8448140,
+          "planner": 7338495
+        },
+        "repeat": 4,
+        "revision": 0
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 8308100,
+          "desk1": 7899412,
+          "desk2": 9899480,
+          "desk3": 7830703,
+          "desk4": 9913231,
+          "desk5": 10343088,
+          "desk6": 8091211,
+          "desk7": 9448913,
+          "lead": 8560749,
+          "planner": 9175855
+        },
+        "repeat": 0,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 8351440,
+          "desk1": 7251426,
+          "desk2": 7044728,
+          "desk3": 9375394,
+          "desk4": 6904739,
+          "desk5": 9014526,
+          "desk6": 6189653,
+          "desk7": 8291010,
+          "lead": 9009076,
+          "planner": 9372264
+        },
+        "repeat": 1,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 9229064,
+          "desk1": 8820487,
+          "desk2": 9103365,
+          "desk3": 6756170,
+          "desk4": 8786767,
+          "desk5": 9410863,
+          "desk6": 8475640,
+          "desk7": 5471987,
+          "lead": 8984866,
+          "planner": 9552113
+        },
+        "repeat": 2,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 6591141,
+          "desk1": 8504309,
+          "desk2": 9362824,
+          "desk3": 9245494,
+          "desk4": 8188471,
+          "desk5": 4522222,
+          "desk6": 9052926,
+          "desk7": 9214154,
+          "lead": 8900986,
+          "planner": 8704178
+        },
+        "repeat": 3,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 9406553,
+          "desk1": 9382954,
+          "desk2": 6478331,
+          "desk3": 9836511,
+          "desk4": 9149745,
+          "desk5": 6795669,
+          "desk6": 9109425,
+          "desk7": 5702405,
+          "lead": 8361400,
+          "planner": 9796741
+        },
+        "repeat": 4,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 6940058,
+          "desk1": 10670215,
+          "desk2": 7336466,
+          "desk3": 5841265,
+          "desk4": 10796945,
+          "desk5": 11312922,
+          "desk6": 11612450,
+          "desk7": 7133917,
+          "lead": 11404291,
+          "planner": 11074694
+        },
+        "repeat": 0,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 3057782,
+          "desk1": 11124344,
+          "desk2": 11514081,
+          "desk3": 11095413,
+          "desk4": 11301952,
+          "desk5": 10607616,
+          "desk6": 10795495,
+          "desk7": 3966447,
+          "lead": 11406701,
+          "planner": 11655500
+        },
+        "repeat": 1,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 11530821,
+          "desk1": 10592496,
+          "desk2": 11701910,
+          "desk3": 11260502,
+          "desk4": 11878669,
+          "desk5": 11626810,
+          "desk6": 10793206,
+          "desk7": 10918294,
+          "lead": 7812743,
+          "planner": 11210402
+        },
+        "repeat": 2,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 3148461,
+          "desk1": 10542696,
+          "desk2": 11215982,
+          "desk3": 10240108,
+          "desk4": 11218193,
+          "desk5": 11823078,
+          "desk6": 11702400,
+          "desk7": 11635379,
+          "lead": 10285628,
+          "planner": 11449821
+        },
+        "repeat": 3,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 10816475,
+          "desk1": 8622138,
+          "desk2": 11160313,
+          "desk3": 9860521,
+          "desk4": 11319082,
+          "desk5": 9293284,
+          "desk6": 10860405,
+          "desk7": 10919005,
+          "lead": 10617236,
+          "planner": 9741802
+        },
+        "repeat": 4,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 8257770,
+          "desk1": 12892152,
+          "desk2": 11630351,
+          "desk3": 13689668,
+          "desk4": 12321846,
+          "desk5": 13021172,
+          "desk6": 13258160,
+          "desk7": 13745607,
+          "lead": 13284600,
+          "planner": 13726717
+        },
+        "repeat": 0,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 4244865,
+          "desk1": 13157551,
+          "desk2": 14183995,
+          "desk3": 14172375,
+          "desk4": 14016906,
+          "desk5": 13613209,
+          "desk6": 13271500,
+          "desk7": 14487273,
+          "lead": 13858627,
+          "planner": 14483603
+        },
+        "repeat": 1,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 13898737,
+          "desk1": 14115895,
+          "desk2": 13294870,
+          "desk3": 14356154,
+          "desk4": 14084705,
+          "desk5": 14349453,
+          "desk6": 13272270,
+          "desk7": 12604274,
+          "lead": 12820302,
+          "planner": 14309724
+        },
+        "repeat": 2,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 8306950,
+          "desk1": 13045452,
+          "desk2": 12781793,
+          "desk3": 13741498,
+          "desk4": 13263950,
+          "desk5": 13866807,
+          "desk6": 12683763,
+          "desk7": 13153311,
+          "lead": 13632629,
+          "planner": 11694319
+        },
+        "repeat": 3,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 15025029,
+          "desk1": 14031885,
+          "desk2": 14060735,
+          "desk3": 14585452,
+          "desk4": 14811651,
+          "desk5": 14450033,
+          "desk6": 14965760,
+          "desk7": 15198059,
+          "lead": 12648914,
+          "planner": 11524751
+        },
+        "repeat": 4,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 13561099,
+          "desk1": 10231968,
+          "desk2": 12464375,
+          "desk3": 13557718,
+          "desk4": 13001702,
+          "desk5": 13685528,
+          "desk6": 13246520,
+          "desk7": 13518909,
+          "lead": 12591255,
+          "planner": 13020052
+        },
+        "repeat": 0,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 11383272,
+          "desk1": 10687036,
+          "desk2": 11259693,
+          "desk3": 11769109,
+          "desk4": 11798809,
+          "desk5": 12055087,
+          "desk6": 11348192,
+          "desk7": 9435874,
+          "lead": 11407241,
+          "planner": 5719226
+        },
+        "repeat": 1,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 11572871,
+          "desk1": 6954458,
+          "desk2": 11688989,
+          "desk3": 3899317,
+          "desk4": 11953828,
+          "desk5": 11460191,
+          "desk6": 11965748,
+          "desk7": 12197066,
+          "lead": 11364681,
+          "planner": 12362136
+        },
+        "repeat": 2,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 5512807,
+          "desk1": 11426182,
+          "desk2": 11242212,
+          "desk3": 11239593,
+          "desk4": 11448071,
+          "desk5": 10890335,
+          "desk6": 11085034,
+          "desk7": 11488341,
+          "lead": 5284999,
+          "planner": 11077473
+        },
+        "repeat": 3,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 11025974,
+          "desk1": 11742770,
+          "desk2": 11197653,
+          "desk3": 9989320,
+          "desk4": 11548270,
+          "desk5": 7484665,
+          "desk6": 10950214,
+          "desk7": 11460581,
+          "lead": 11222213,
+          "planner": 9092035
+        },
+        "repeat": 4,
+        "revision": 101
+      }
+    ],
+    "checks": {
+      "changed": 4,
+      "issued": 12,
+      "unchanged": 1208
+    },
+    "fixture_only": true,
+    "model": "off",
+    "p95_briefing_ns": {
+      "0": 11254942,
+      "10": 9899480,
+      "100": 14965760,
+      "101": 13557718,
+      "50": 11702400
+    },
+    "p95_note_publish_ns": 5092589,
+    "publish": [
+      {
+        "ns": 3047391,
+        "revision": 1
+      },
+      {
+        "ns": 3571748,
+        "revision": 2
+      },
+      {
+        "ns": 3136431,
+        "revision": 3
+      },
+      {
+        "ns": 3075472,
+        "revision": 4
+      },
+      {
+        "ns": 24132135,
+        "revision": 5
+      },
+      {
+        "ns": 2926543,
+        "revision": 6
+      },
+      {
+        "ns": 3257161,
+        "revision": 7
+      },
+      {
+        "ns": 3231121,
+        "revision": 8
+      },
+      {
+        "ns": 3006992,
+        "revision": 9
+      },
+      {
+        "ns": 3179271,
+        "revision": 10
+      },
+      {
+        "ns": 3334370,
+        "revision": 11
+      },
+      {
+        "ns": 3047061,
+        "revision": 12
+      },
+      {
+        "ns": 3172611,
+        "revision": 13
+      },
+      {
+        "ns": 3360790,
+        "revision": 14
+      },
+      {
+        "ns": 3285610,
+        "revision": 15
+      },
+      {
+        "ns": 3678468,
+        "revision": 16
+      },
+      {
+        "ns": 3229791,
+        "revision": 17
+      },
+      {
+        "ns": 3188621,
+        "revision": 18
+      },
+      {
+        "ns": 3722998,
+        "revision": 19
+      },
+      {
+        "ns": 3814687,
+        "revision": 20
+      },
+      {
+        "ns": 3524519,
+        "revision": 21
+      },
+      {
+        "ns": 3541418,
+        "revision": 22
+      },
+      {
+        "ns": 3215790,
+        "revision": 23
+      },
+      {
+        "ns": 3433479,
+        "revision": 24
+      },
+      {
+        "ns": 3779397,
+        "revision": 25
+      },
+      {
+        "ns": 3472950,
+        "revision": 26
+      },
+      {
+        "ns": 3567159,
+        "revision": 27
+      },
+      {
+        "ns": 3851867,
+        "revision": 28
+      },
+      {
+        "ns": 4293834,
+        "revision": 29
+      },
+      {
+        "ns": 4384243,
+        "revision": 30
+      },
+      {
+        "ns": 3718298,
+        "revision": 31
+      },
+      {
+        "ns": 4037286,
+        "revision": 32
+      },
+      {
+        "ns": 3418150,
+        "revision": 33
+      },
+      {
+        "ns": 3900777,
+        "revision": 34
+      },
+      {
+        "ns": 3855786,
+        "revision": 35
+      },
+      {
+        "ns": 5923474,
+        "revision": 36
+      },
+      {
+        "ns": 3801247,
+        "revision": 37
+      },
+      {
+        "ns": 3674058,
+        "revision": 38
+      },
+      {
+        "ns": 3768917,
+        "revision": 39
+      },
+      {
+        "ns": 3494589,
+        "revision": 40
+      },
+      {
+        "ns": 3799607,
+        "revision": 41
+      },
+      {
+        "ns": 4002116,
+        "revision": 42
+      },
+      {
+        "ns": 3881806,
+        "revision": 43
+      },
+      {
+        "ns": 3707628,
+        "revision": 44
+      },
+      {
+        "ns": 3988256,
+        "revision": 45
+      },
+      {
+        "ns": 4375953,
+        "revision": 46
+      },
+      {
+        "ns": 3839327,
+        "revision": 47
+      },
+      {
+        "ns": 3973456,
+        "revision": 48
+      },
+      {
+        "ns": 4219355,
+        "revision": 49
+      },
+      {
+        "ns": 3698988,
+        "revision": 50
+      },
+      {
+        "ns": 4190595,
+        "revision": 51
+      },
+      {
+        "ns": 4215344,
+        "revision": 52
+      },
+      {
+        "ns": 4097356,
+        "revision": 53
+      },
+      {
+        "ns": 3987356,
+        "revision": 54
+      },
+      {
+        "ns": 3773827,
+        "revision": 55
+      },
+      {
+        "ns": 4480543,
+        "revision": 56
+      },
+      {
+        "ns": 3892866,
+        "revision": 57
+      },
+      {
+        "ns": 4550962,
+        "revision": 58
+      },
+      {
+        "ns": 4609843,
+        "revision": 59
+      },
+      {
+        "ns": 4317554,
+        "revision": 60
+      },
+      {
+        "ns": 8221931,
+        "revision": 61
+      },
+      {
+        "ns": 4719512,
+        "revision": 62
+      },
+      {
+        "ns": 4349584,
+        "revision": 63
+      },
+      {
+        "ns": 3964656,
+        "revision": 64
+      },
+      {
+        "ns": 4257385,
+        "revision": 65
+      },
+      {
+        "ns": 4116335,
+        "revision": 66
+      },
+      {
+        "ns": 3944946,
+        "revision": 67
+      },
+      {
+        "ns": 4765031,
+        "revision": 68
+      },
+      {
+        "ns": 4115235,
+        "revision": 69
+      },
+      {
+        "ns": 4244135,
+        "revision": 70
+      },
+      {
+        "ns": 3993046,
+        "revision": 71
+      },
+      {
+        "ns": 4029175,
+        "revision": 72
+      },
+      {
+        "ns": 4335744,
+        "revision": 73
+      },
+      {
+        "ns": 4544632,
+        "revision": 74
+      },
+      {
+        "ns": 4086736,
+        "revision": 75
+      },
+      {
+        "ns": 4539992,
+        "revision": 76
+      },
+      {
+        "ns": 4441223,
+        "revision": 77
+      },
+      {
+        "ns": 4626443,
+        "revision": 78
+      },
+      {
+        "ns": 4506123,
+        "revision": 79
+      },
+      {
+        "ns": 4921790,
+        "revision": 80
+      },
+      {
+        "ns": 4466833,
+        "revision": 81
+      },
+      {
+        "ns": 4756172,
+        "revision": 82
+      },
+      {
+        "ns": 4447123,
+        "revision": 83
+      },
+      {
+        "ns": 4685402,
+        "revision": 84
+      },
+      {
+        "ns": 4510902,
+        "revision": 85
+      },
+      {
+        "ns": 4487233,
+        "revision": 86
+      },
+      {
+        "ns": 4779901,
+        "revision": 87
+      },
+      {
+        "ns": 4642903,
+        "revision": 88
+      },
+      {
+        "ns": 4781751,
+        "revision": 89
+      },
+      {
+        "ns": 4549782,
+        "revision": 90
+      },
+      {
+        "ns": 4488573,
+        "revision": 91
+      },
+      {
+        "ns": 5053970,
+        "revision": 92
+      },
+      {
+        "ns": 5092589,
+        "revision": 93
+      },
+      {
+        "ns": 4424883,
+        "revision": 94
+      },
+      {
+        "ns": 27714544,
+        "revision": 95
+      },
+      {
+        "ns": 4565483,
+        "revision": 96
+      },
+      {
+        "ns": 4430113,
+        "revision": 97
+      },
+      {
+        "ns": 4951441,
+        "revision": 98
+      },
+      {
+        "ns": 5232489,
+        "revision": 99
+      },
+      {
+        "ns": 4727512,
+        "revision": 100
+      },
+      {
+        "ns": 4847351,
+        "revision": 101
+      }
+    ],
+    "users": 10
+  },
+  "before": {
+    "briefings": [
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 6690820,
+          "desk1": 10174629,
+          "desk2": 10045029,
+          "desk3": 10057910,
+          "desk4": 10543456,
+          "desk5": 10664085,
+          "desk6": 9199884,
+          "desk7": 10277128,
+          "lead": 5176288,
+          "planner": 10698966
+        },
+        "repeat": 0,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 8237940,
+          "desk1": 8243261,
+          "desk2": 8569198,
+          "desk3": 8811978,
+          "desk4": 8524569,
+          "desk5": 9101565,
+          "desk6": 5201658,
+          "desk7": 8158831,
+          "lead": 8527309,
+          "planner": 5723766
+        },
+        "repeat": 1,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 6192773,
+          "desk1": 6843469,
+          "desk2": 6586061,
+          "desk3": 6088033,
+          "desk4": 8688418,
+          "desk5": 8734167,
+          "desk6": 6316332,
+          "desk7": 8586769,
+          "lead": 8953846,
+          "planner": 6049084
+        },
+        "repeat": 2,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 4769171,
+          "desk1": 8850716,
+          "desk2": 4942460,
+          "desk3": 8487208,
+          "desk4": 7266386,
+          "desk5": 8575859,
+          "desk6": 7384496,
+          "desk7": 8729818,
+          "lead": 8270770,
+          "planner": 8278460
+        },
+        "repeat": 3,
+        "revision": 0
+      },
+      {
+        "changed": [],
+        "ns": {
+          "desk0": 8341960,
+          "desk1": 6052864,
+          "desk2": 9344394,
+          "desk3": 7293066,
+          "desk4": 9637262,
+          "desk5": 8709977,
+          "desk6": 9734532,
+          "desk7": 8877766,
+          "lead": 7348716,
+          "planner": 9574183
+        },
+        "repeat": 4,
+        "revision": 0
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 10110959,
+          "desk1": 7968982,
+          "desk2": 11874759,
+          "desk3": 10209859,
+          "desk4": 10813415,
+          "desk5": 12436315,
+          "desk6": 11688470,
+          "desk7": 12470965,
+          "lead": 11379281,
+          "planner": 12154627
+        },
+        "repeat": 0,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 10399997,
+          "desk1": 10282778,
+          "desk2": 9463882,
+          "desk3": 11007093,
+          "desk4": 6430701,
+          "desk5": 11836608,
+          "desk6": 12202476,
+          "desk7": 10709995,
+          "lead": 11206993,
+          "planner": 10570976
+        },
+        "repeat": 1,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 8252211,
+          "desk1": 11154373,
+          "desk2": 9041845,
+          "desk3": 9050216,
+          "desk4": 7296996,
+          "desk5": 7980152,
+          "desk6": 10879054,
+          "desk7": 11284003,
+          "lead": 10648966,
+          "planner": 11488691
+        },
+        "repeat": 2,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 10626406,
+          "desk1": 8916547,
+          "desk2": 10764195,
+          "desk3": 10976904,
+          "desk4": 10543116,
+          "desk5": 10631676,
+          "desk6": 10895805,
+          "desk7": 9922360,
+          "lead": 10194519,
+          "planner": 8187250
+        },
+        "repeat": 3,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 10530467,
+          "desk1": 7625495,
+          "desk2": 10439757,
+          "desk3": 10626907,
+          "desk4": 10109159,
+          "desk5": 10942054,
+          "desk6": 4983510,
+          "desk7": 4302034,
+          "lead": 10664166,
+          "planner": 11130333
+        },
+        "repeat": 4,
+        "revision": 10
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 52260846,
+          "desk1": 52548884,
+          "desk2": 52480285,
+          "desk3": 52024537,
+          "desk4": 52509374,
+          "desk5": 51983888,
+          "desk6": 35873684,
+          "desk7": 52802343,
+          "lead": 48061032,
+          "planner": 40645076
+        },
+        "repeat": 0,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 50219898,
+          "desk1": 8091851,
+          "desk2": 50673276,
+          "desk3": 50294667,
+          "desk4": 51073273,
+          "desk5": 50839054,
+          "desk6": 50457367,
+          "desk7": 23876956,
+          "lead": 50663056,
+          "planner": 51339932
+        },
+        "repeat": 1,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 48384329,
+          "desk1": 48986575,
+          "desk2": 48781727,
+          "desk3": 47669413,
+          "desk4": 23436959,
+          "desk5": 48264940,
+          "desk6": 48627657,
+          "desk7": 44504882,
+          "lead": 48726477,
+          "planner": 23392690
+        },
+        "repeat": 2,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 51308852,
+          "desk1": 50992843,
+          "desk2": 51712649,
+          "desk3": 52159836,
+          "desk4": 52224846,
+          "desk5": 51102033,
+          "desk6": 52527864,
+          "desk7": 52184226,
+          "lead": 52219246,
+          "planner": 33419569
+        },
+        "repeat": 3,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 51465621,
+          "desk1": 51148063,
+          "desk2": 50916694,
+          "desk3": 51368311,
+          "desk4": 50807045,
+          "desk5": 50619655,
+          "desk6": 32518614,
+          "desk7": 51107632,
+          "lead": 50131369,
+          "planner": 51574229
+        },
+        "repeat": 4,
+        "revision": 50
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 163561867,
+          "desk1": 68199180,
+          "desk2": 163503097,
+          "desk3": 164091894,
+          "desk4": 164106553,
+          "desk5": 163120659,
+          "desk6": 163792595,
+          "desk7": 163392358,
+          "lead": 163338859,
+          "planner": 68682137
+        },
+        "repeat": 0,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 162690232,
+          "desk1": 161949657,
+          "desk2": 162409644,
+          "desk3": 163086120,
+          "desk4": 162385294,
+          "desk5": 152471274,
+          "desk6": 163317248,
+          "desk7": 161964536,
+          "lead": 163073160,
+          "planner": 95687545
+        },
+        "repeat": 1,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 163912524,
+          "desk1": 164585851,
+          "desk2": 143315608,
+          "desk3": 164899709,
+          "desk4": 86930507,
+          "desk5": 165020528,
+          "desk6": 164198433,
+          "desk7": 67363685,
+          "lead": 164295373,
+          "planner": 87232166
+        },
+        "repeat": 2,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 163905284,
+          "desk1": 164591610,
+          "desk2": 164279903,
+          "desk3": 159070934,
+          "desk4": 79521383,
+          "desk5": 164082304,
+          "desk6": 107086236,
+          "desk7": 163808185,
+          "lead": 107460554,
+          "planner": 164649431
+        },
+        "repeat": 3,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "planner"
+        ],
+        "ns": {
+          "desk0": 163221949,
+          "desk1": 163214718,
+          "desk2": 104582361,
+          "desk3": 163745436,
+          "desk4": 163543747,
+          "desk5": 163441238,
+          "desk6": 162265024,
+          "desk7": 162771162,
+          "lead": 163748635,
+          "planner": 86103572
+        },
+        "repeat": 4,
+        "revision": 100
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 115732144,
+          "desk1": 115659234,
+          "desk2": 116072492,
+          "desk3": 17828232,
+          "desk4": 115686395,
+          "desk5": 69186325,
+          "desk6": 109743051,
+          "desk7": 115866533,
+          "lead": 115118888,
+          "planner": 116373670
+        },
+        "repeat": 0,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 62371945,
+          "desk1": 77113816,
+          "desk2": 72048307,
+          "desk3": 120137207,
+          "desk4": 72152776,
+          "desk5": 71934338,
+          "desk6": 120125988,
+          "desk7": 119951779,
+          "lead": 120270917,
+          "planner": 43022601
+        },
+        "repeat": 1,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 104831240,
+          "desk1": 115688565,
+          "desk2": 105219867,
+          "desk3": 115061839,
+          "desk4": 105364737,
+          "desk5": 115666625,
+          "desk6": 104564981,
+          "desk7": 115123648,
+          "lead": 115027388,
+          "planner": 104291523
+        },
+        "repeat": 2,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 99953229,
+          "desk1": 99795610,
+          "desk2": 105405037,
+          "desk3": 105913573,
+          "desk4": 116065202,
+          "desk5": 116245892,
+          "desk6": 110907773,
+          "desk7": 116749208,
+          "lead": 105126268,
+          "planner": 116455470
+        },
+        "repeat": 3,
+        "revision": 101
+      },
+      {
+        "changed": [
+          "desk4",
+          "desk5",
+          "desk6",
+          "desk7",
+          "lead",
+          "planner"
+        ],
+        "ns": {
+          "desk0": 115217638,
+          "desk1": 57626244,
+          "desk2": 57412735,
+          "desk3": 114810680,
+          "desk4": 114695920,
+          "desk5": 115514216,
+          "desk6": 115668874,
+          "desk7": 115358366,
+          "lead": 114923119,
+          "planner": 52577634
+        },
+        "repeat": 4,
+        "revision": 101
+      }
+    ],
+    "checks": {
+      "changed": 4,
+      "issued": 12,
+      "unchanged": 1208
+    },
+    "fixture_only": true,
+    "model": "off",
+    "p95_briefing_ns": {
+      "0": 10543456,
+      "10": 12202476,
+      "100": 164649431,
+      "101": 120125988,
+      "50": 52527864
+    },
+    "p95_note_publish_ns": 48365590,
+    "publish": [
+      {
+        "ns": 3048532,
+        "revision": 1
+      },
+      {
+        "ns": 3527198,
+        "revision": 2
+      },
+      {
+        "ns": 3190851,
+        "revision": 3
+      },
+      {
+        "ns": 3171541,
+        "revision": 4
+      },
+      {
+        "ns": 3603969,
+        "revision": 5
+      },
+      {
+        "ns": 3270591,
+        "revision": 6
+      },
+      {
+        "ns": 3434799,
+        "revision": 7
+      },
+      {
+        "ns": 3735997,
+        "revision": 8
+      },
+      {
+        "ns": 3393230,
+        "revision": 9
+      },
+      {
+        "ns": 3755007,
+        "revision": 10
+      },
+      {
+        "ns": 4002596,
+        "revision": 11
+      },
+      {
+        "ns": 3869927,
+        "revision": 12
+      },
+      {
+        "ns": 4043566,
+        "revision": 13
+      },
+      {
+        "ns": 4588862,
+        "revision": 14
+      },
+      {
+        "ns": 4389964,
+        "revision": 15
+      },
+      {
+        "ns": 5060540,
+        "revision": 16
+      },
+      {
+        "ns": 5147210,
+        "revision": 17
+      },
+      {
+        "ns": 4860520,
+        "revision": 18
+      },
+      {
+        "ns": 6045954,
+        "revision": 19
+      },
+      {
+        "ns": 5570956,
+        "revision": 20
+      },
+      {
+        "ns": 5690525,
+        "revision": 21
+      },
+      {
+        "ns": 6266323,
+        "revision": 22
+      },
+      {
+        "ns": 5914105,
+        "revision": 23
+      },
+      {
+        "ns": 6551601,
+        "revision": 24
+      },
+      {
+        "ns": 6664540,
+        "revision": 25
+      },
+      {
+        "ns": 6651760,
+        "revision": 26
+      },
+      {
+        "ns": 6716339,
+        "revision": 27
+      },
+      {
+        "ns": 7179237,
+        "revision": 28
+      },
+      {
+        "ns": 7645724,
+        "revision": 29
+      },
+      {
+        "ns": 7747213,
+        "revision": 30
+      },
+      {
+        "ns": 8324840,
+        "revision": 31
+      },
+      {
+        "ns": 8761238,
+        "revision": 32
+      },
+      {
+        "ns": 8611348,
+        "revision": 33
+      },
+      {
+        "ns": 9411984,
+        "revision": 34
+      },
+      {
+        "ns": 9390064,
+        "revision": 35
+      },
+      {
+        "ns": 10269629,
+        "revision": 36
+      },
+      {
+        "ns": 10459567,
+        "revision": 37
+      },
+      {
+        "ns": 10835144,
+        "revision": 38
+      },
+      {
+        "ns": 11178813,
+        "revision": 39
+      },
+      {
+        "ns": 11726849,
+        "revision": 40
+      },
+      {
+        "ns": 11524590,
+        "revision": 41
+      },
+      {
+        "ns": 12446565,
+        "revision": 42
+      },
+      {
+        "ns": 12232526,
+        "revision": 43
+      },
+      {
+        "ns": 13240430,
+        "revision": 44
+      },
+      {
+        "ns": 13655647,
+        "revision": 45
+      },
+      {
+        "ns": 14330134,
+        "revision": 46
+      },
+      {
+        "ns": 29445653,
+        "revision": 47
+      },
+      {
+        "ns": 18204681,
+        "revision": 48
+      },
+      {
+        "ns": 15119699,
+        "revision": 49
+      },
+      {
+        "ns": 15929675,
+        "revision": 50
+      },
+      {
+        "ns": 16329212,
+        "revision": 51
+      },
+      {
+        "ns": 17407746,
+        "revision": 52
+      },
+      {
+        "ns": 17790543,
+        "revision": 53
+      },
+      {
+        "ns": 17753693,
+        "revision": 54
+      },
+      {
+        "ns": 18597558,
+        "revision": 55
+      },
+      {
+        "ns": 19117975,
+        "revision": 56
+      },
+      {
+        "ns": 19600012,
+        "revision": 57
+      },
+      {
+        "ns": 20549977,
+        "revision": 58
+      },
+      {
+        "ns": 21141412,
+        "revision": 59
+      },
+      {
+        "ns": 21157352,
+        "revision": 60
+      },
+      {
+        "ns": 22109037,
+        "revision": 61
+      },
+      {
+        "ns": 23066942,
+        "revision": 62
+      },
+      {
+        "ns": 23730797,
+        "revision": 63
+      },
+      {
+        "ns": 23884646,
+        "revision": 64
+      },
+      {
+        "ns": 25360687,
+        "revision": 65
+      },
+      {
+        "ns": 25834974,
+        "revision": 66
+      },
+      {
+        "ns": 25562256,
+        "revision": 67
+      },
+      {
+        "ns": 26441471,
+        "revision": 68
+      },
+      {
+        "ns": 27088867,
+        "revision": 69
+      },
+      {
+        "ns": 27719863,
+        "revision": 70
+      },
+      {
+        "ns": 28983776,
+        "revision": 71
+      },
+      {
+        "ns": 29375843,
+        "revision": 72
+      },
+      {
+        "ns": 42015588,
+        "revision": 73
+      },
+      {
+        "ns": 30831645,
+        "revision": 74
+      },
+      {
+        "ns": 30834574,
+        "revision": 75
+      },
+      {
+        "ns": 32822942,
+        "revision": 76
+      },
+      {
+        "ns": 33357870,
+        "revision": 77
+      },
+      {
+        "ns": 33437589,
+        "revision": 78
+      },
+      {
+        "ns": 34145134,
+        "revision": 79
+      },
+      {
+        "ns": 34969289,
+        "revision": 80
+      },
+      {
+        "ns": 35727995,
+        "revision": 81
+      },
+      {
+        "ns": 36530470,
+        "revision": 82
+      },
+      {
+        "ns": 37242286,
+        "revision": 83
+      },
+      {
+        "ns": 38163190,
+        "revision": 84
+      },
+      {
+        "ns": 40061639,
+        "revision": 85
+      },
+      {
+        "ns": 39847371,
+        "revision": 86
+      },
+      {
+        "ns": 40963424,
+        "revision": 87
+      },
+      {
+        "ns": 41508591,
+        "revision": 88
+      },
+      {
+        "ns": 41926928,
+        "revision": 89
+      },
+      {
+        "ns": 42808803,
+        "revision": 90
+      },
+      {
+        "ns": 44078775,
+        "revision": 91
+      },
+      {
+        "ns": 45109169,
+        "revision": 92
+      },
+      {
+        "ns": 46584440,
+        "revision": 93
+      },
+      {
+        "ns": 46613710,
+        "revision": 94
+      },
+      {
+        "ns": 48365590,
+        "revision": 95
+      },
+      {
+        "ns": 50111129,
+        "revision": 96
+      },
+      {
+        "ns": 49540182,
+        "revision": 97
+      },
+      {
+        "ns": 52588784,
+        "revision": 98
+      },
+      {
+        "ns": 52681183,
+        "revision": 99
+      },
+      {
+        "ns": 54491092,
+        "revision": 100
+      },
+      {
+        "ns": 54087024,
+        "revision": 101
+      }
+    ],
+    "users": 10
+  },
+  "before_records_sha256": "6f7255ed4adc17d674d8f012b1234894c3b95771b0083752b0a44268f13bdc49",
+  "fixture": "Ten local HTTP clients, one publisher and five bursts per checkpoint. All timings in ns.",
+  "python": "3.12.3",
+  "sources": {
+    "office_records.py": "9fd71a00e2c5c111a40edb3ca6ae6cbbbc1f634589986d60114617f83294aa5f",
+    "qa_record_load.py": "a0684108d093879c1eb990031b3087333cef35cf5dc64931e06e09af6545f3bd",
+    "qa_records.py": "8f7cf4a82e40dbaa73cb0b1eb09abecefef55a205c790a3679c44529c1eb9ac7"
+  },
+  "traces": [
+    {
+      "checks": [
+        {
+          "after": 156,
+          "available": true,
+          "before": 186,
+          "revisions": 0
+        },
+        {
+          "after": 166,
+          "available": true,
+          "before": 283,
+          "revisions": 1
+        },
+        {
+          "after": 706,
+          "available": true,
+          "before": 4288,
+          "revisions": 10
+        },
+        {
+          "after": 3106,
+          "available": true,
+          "before": 80888,
+          "revisions": 50
+        },
+        {
+          "after": 6106,
+          "available": true,
+          "before": 311638,
+          "revisions": 100
+        },
+        {
+          "after": 3055,
+          "available": false,
+          "before": 161651,
+          "revisions": 100
+        }
+      ],
+      "queries": {
+        "after": {
+          "plan": [
+            "CO-ROUTINE trace",
+            "SETUP",
+            "SCAN CONSTANT ROW",
+            "RECURSIVE STEP",
+            "SCAN t",
+            "SEARCH v USING INDEX sqlite_autoindex_versions_1 (id=?)",
+            "SEARCH c USING INDEX sqlite_autoindex_record_checks_1 (decision=? AND version=?)",
+            "SEARCH x USING INTEGER PRIMARY KEY (rowid=?)",
+            "SCAN trace"
+          ],
+          "sha256": "f7aaadeb25933848e324951803289f49e04dc240b46f7f0855fd8a8e452ced1f"
+        },
+        "before": {
+          "plan": [
+            "CO-ROUTINE trace",
+            "SETUP",
+            "SCAN CONSTANT ROW",
+            "RECURSIVE STEP",
+            "SEARCH c USING INDEX sqlite_autoindex_record_checks_2 (decision=?)",
+            "SEARCH v USING INDEX sqlite_autoindex_versions_1 (id=?)",
+            "SEARCH x USING INTEGER PRIMARY KEY (rowid=?)",
+            "SCAN t",
+            "SCAN trace"
+          ],
+          "sha256": "724d3257714c62f09fdadcba550362510d53bde15b9b89ec39736e53aa61a767"
+        }
+      },
+      "sqlite": "3.45.1"
+    },
+    {
+      "checks": [
+        {
+          "after": 156,
+          "available": true,
+          "before": 184,
+          "revisions": 0
+        },
+        {
+          "after": 166,
+          "available": true,
+          "before": 283,
+          "revisions": 1
+        },
+        {
+          "after": 706,
+          "available": true,
+          "before": 4276,
+          "revisions": 10
+        },
+        {
+          "after": 3106,
+          "available": true,
+          "before": 80888,
+          "revisions": 50
+        },
+        {
+          "after": 6106,
+          "available": true,
+          "before": 311638,
+          "revisions": 100
+        },
+        {
+          "after": 3055,
+          "available": false,
+          "before": 161651,
+          "revisions": 100
+        }
+      ],
+      "queries": {
+        "after": {
+          "plan": [
+            "CO-ROUTINE trace",
+            "SETUP",
+            "SCAN CONSTANT ROW",
+            "RECURSIVE STEP",
+            "SCAN t",
+            "SEARCH v USING INDEX sqlite_autoindex_versions_1 (id=?)",
+            "SEARCH c USING INDEX sqlite_autoindex_record_checks_1 (decision=? AND version=?)",
+            "SEARCH x USING INTEGER PRIMARY KEY (rowid=?)",
+            "SCAN trace"
+          ],
+          "sha256": "f7aaadeb25933848e324951803289f49e04dc240b46f7f0855fd8a8e452ced1f"
+        },
+        "before": {
+          "plan": [
+            "CO-ROUTINE trace",
+            "SETUP",
+            "SCAN CONSTANT ROW",
+            "RECURSIVE STEP",
+            "SEARCH c USING INDEX sqlite_autoindex_record_checks_2 (decision=?)",
+            "SEARCH v USING INDEX sqlite_autoindex_versions_1 (id=?)",
+            "SEARCH x USING INTEGER PRIMARY KEY (rowid=?)",
+            "SCAN t",
+            "SCAN trace"
+          ],
+          "sha256": "724d3257714c62f09fdadcba550362510d53bde15b9b89ec39736e53aa61a767"
+        }
+      },
+      "sqlite": "3.45.1"
+    }
+  ]
+}

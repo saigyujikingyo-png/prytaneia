@@ -16,6 +16,8 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 **个人交付更快时，团队还能及时核对吗？** [一张订单的对照实验](docs/prytaneia/coordination-window.md)让销售、仓库和货运各持有一份已批准的材料。变更交期后，合成流程在下次人工核对前拦下 12 次过期提交。若只变版本、交期未变，严格核验也多触发了 3 份复核。[按工作用途核对](docs/prytaneia/coordination-window.md#四什么时候可以不打扰员工)进一步区分变更的影响。只改内部备注，三份原决定都能保留。只改目的地，货运需要复核。这个能力限于明确配置了依据的本机合成流程。
 
+**改一行备注，三个人都要重新确认吗？** [Office Git 按用途核对](docs/prytaneia/record-review.md)让 Hestia 逐次核对已登记的字段。在销售、仓库、货运的合成对照中，每 24 份材料有 16 份受影响。交付前的复核和交付后的更正都由 24 份减至 16 份。其余 8 份对应岗位的简报保持不变。普通文件仍按整版处理。
+
 ## 获取这个版本
 
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
@@ -40,6 +42,9 @@ python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
 python3 -SB qa_delegation.py --out "$R/roles.json"
 python3 -SB qa_commitments.py --out "$R/commitments.json"
+python3 -SB qa_revalidation.py --out "$R/revalidation.json"
+python3 -SB qa_records.py --out "$R/records.json"
+cmp "$R/records.json" docs/prytaneia/records-samples.json
 ```
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。

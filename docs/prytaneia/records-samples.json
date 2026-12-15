@@ -1,0 +1,674 @@
+{
+  "fixture_only": true,
+  "model": "off",
+  "rows": [
+    {
+      "action": "recheck",
+      "affected": [],
+      "changed": [],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [],
+      "changed": [],
+      "consent": "fields",
+      "held": [],
+      "quiet": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "reapproved_fields": 0,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [],
+      "changed": [],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [],
+      "changed": [],
+      "consent": "fields",
+      "held": [],
+      "quiet": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "reapproved_fields": 0,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 3,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 3,
+      "verified_packets": 6
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "warehouse"
+      ],
+      "changed": [
+        "packing"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "warehouse"
+      ],
+      "changed": [
+        "packing"
+      ],
+      "consent": "fields",
+      "held": [
+        "warehouse"
+      ],
+      "quiet": [
+        "sales",
+        "freight"
+      ],
+      "reapproved_fields": 1,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "warehouse"
+      ],
+      "changed": [
+        "packing"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "warehouse"
+      ],
+      "changed": [
+        "packing"
+      ],
+      "consent": "fields",
+      "held": [
+        "warehouse"
+      ],
+      "quiet": [
+        "sales",
+        "freight"
+      ],
+      "reapproved_fields": 1,
+      "verified_packets": 4
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "freight"
+      ],
+      "changed": [
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "freight"
+      ],
+      "changed": [
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "freight"
+      ],
+      "quiet": [
+        "sales",
+        "warehouse"
+      ],
+      "reapproved_fields": 1,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "freight"
+      ],
+      "changed": [
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "freight"
+      ],
+      "changed": [
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "freight"
+      ],
+      "quiet": [
+        "sales",
+        "warehouse"
+      ],
+      "reapproved_fields": 1,
+      "verified_packets": 4
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 4,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 4,
+      "verified_packets": 6
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 4,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 4,
+      "verified_packets": 6
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "packing",
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "packing",
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [
+        "sales"
+      ],
+      "reapproved_fields": 2,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "packing",
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "packing",
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [
+        "sales"
+      ],
+      "reapproved_fields": 2,
+      "verified_packets": 5
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing",
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "recheck",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing",
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 3
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing",
+        "destination"
+      ],
+      "consent": "version",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    },
+    {
+      "action": "correct_delivery",
+      "affected": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "changed": [
+        "date",
+        "packing",
+        "destination"
+      ],
+      "consent": "fields",
+      "held": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "quiet": [],
+      "reapproved_fields": 5,
+      "verified_packets": 6
+    }
+  ],
+  "summaries": [
+    {
+      "action": "recheck",
+      "affected": 16,
+      "consent": "version",
+      "held": 24,
+      "materials": 24,
+      "missed": 0,
+      "reapproved_fields": 40,
+      "unchanged_briefings": 0,
+      "verified_packets": 24
+    },
+    {
+      "action": "recheck",
+      "affected": 16,
+      "consent": "fields",
+      "held": 16,
+      "materials": 24,
+      "missed": 0,
+      "reapproved_fields": 20,
+      "unchanged_briefings": 8,
+      "verified_packets": 24
+    },
+    {
+      "action": "correct_delivery",
+      "affected": 16,
+      "consent": "version",
+      "held": 24,
+      "materials": 24,
+      "missed": 0,
+      "reapproved_fields": 40,
+      "unchanged_briefings": 0,
+      "verified_packets": 48
+    },
+    {
+      "action": "correct_delivery",
+      "affected": 16,
+      "consent": "fields",
+      "held": 16,
+      "materials": 24,
+      "missed": 0,
+      "reapproved_fields": 20,
+      "unchanged_briefings": 8,
+      "verified_packets": 40
+    }
+  ]
+}

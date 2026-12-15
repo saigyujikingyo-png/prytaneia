@@ -8,6 +8,7 @@ import json
 import math
 import re
 from office_delegation import gate_spec
+from office_records import Records, record_spec
 
 from central import Rejected, encode, ident, integer
 from office_files import fail, finite, scalar, sha
@@ -17,7 +18,7 @@ def _digest(record):
     return sha(encode(record).encode())
 
 
-class Coordination:
+class Coordination(Records):
     def _in_team(self, person, team):
         return (
             self.one(
@@ -56,11 +57,13 @@ class Coordination:
         rules = []
         managed = set()
         gates = {}
+        records = {}
         for item in inputs:
             if not isinstance(item, dict) or set(item) - {
                 "connector",
                 "upstream",
                 "erp",
+                "record",
             } != {
                 "slot",
                 "source",
@@ -72,6 +75,12 @@ class Coordination:
                 fail(400, "Invalid upstream flag")
             if item.get("upstream"):
                 managed.add(ident(item["slot"]))
+            if "record" in item:
+                if item.get("upstream") or "connector" in item or "erp" in item:
+                    fail(400, "A local record needs a direct, independent source")
+                records[ident(item["slot"])] = record_spec(
+                    item["topic"], item["record"]
+                )
             if "erp" in item:
                 if item.get("upstream") or "connector" in item:
                     fail(400, "Use one primary source per input")
@@ -143,8 +152,11 @@ class Coordination:
                 (doc, reviewers, recipients, purpose, len(rules), int(reusable)),
             )
             self.db.executemany(
-                "INSERT INTO release_slots VALUES(?,?,?,?,?,?,?,?)",
-                [(doc, *r, int(r[0] in managed), gates.get(r[0])) for r in rules],
+                "INSERT INTO release_slots VALUES(?,?,?,?,?,?,?,?,?)",
+                [
+                    (doc, *r, int(r[0] in managed), gates.get(r[0]), records.get(r[0]))
+                    for r in rules
+                ],
             )
             self.event("release.configure", doc, operator)
             return {"doc": doc, "inputs": len(rules)}
@@ -164,7 +176,8 @@ class Coordination:
                     reusable,
                 ]
                 + ([sorted(managed)] if managed else [])
-                + ([gates] if gates else []),
+                + ([gates] if gates else [])
+                + ([records] if records else []),
                 register,
             )
 
@@ -195,7 +208,7 @@ class Coordination:
                 )
                 count = self.db.execute(
                     """INSERT INTO release_slots
-                       SELECT ?,slot,source,topic,team,connector,upstream,erp
+                       SELECT ?,slot,source,topic,team,connector,upstream,erp,record
                        FROM release_slots WHERE doc=?""",
                     (doc, template),
                 ).rowcount
@@ -349,11 +362,12 @@ class Coordination:
         ident(source)
         integer(expected)
         if anchor is not None:
-            if isinstance(anchor, dict) and set(anchor) == {"erp"}:
-                if not isinstance(anchor["erp"], str) or not re.fullmatch(
-                    "[a-f0-9]{64}", anchor["erp"]
+            if isinstance(anchor, dict) and set(anchor) in ({"erp"}, {"record"}):
+                token = next(iter(anchor.values()))
+                if not isinstance(token, str) or not re.fullmatch(
+                    "[a-f0-9]{64}", token
                 ):
-                    fail(400, "Invalid ERP observation")
+                    fail(400, "Invalid source observation")
             else:
                 if not isinstance(anchor, dict) or set(anchor) != {
                     "revision",
@@ -392,6 +406,7 @@ class Coordination:
                 previous = self._latest_decision(doc, slot)
                 if (previous["id"] if previous else 0) != expected:
                     fail(409, "Release decision changed")
+                projection = None
                 if active:
                     field = self._latest_field(rule["head"], rule["topic"])
                     if (
@@ -414,7 +429,15 @@ class Coordination:
                         fail()
                     if not self.now() < expires <= min(until, ceiling):
                         fail(409, "Release exceeds current authority")
-                    if rule["erp"] is not None:
+                    if anchor and "record" in anchor:
+                        if not rule["record"] or onward is not None:
+                            fail(
+                                409, "Only a registered direct use can follow a record"
+                            )
+                        proposed, projection = self._record_offer(rule, actor, field)
+                        if not proposed or proposed != anchor:
+                            fail(409, "Inspect the effective fields again")
+                    elif rule["erp"] is not None:
                         self.erp.issue_check(
                             rule, actor, login, expires, anchor, onward
                         )
@@ -444,6 +467,8 @@ class Coordination:
                         encode(onward) if onward else None,
                     ),
                 )
+                if projection is not None:
+                    self._record_receipt(n, version, n, projection, "issued")
                 return {"decision": n}
 
             return self.remember(
@@ -455,7 +480,7 @@ class Coordination:
                 decide,
             )
 
-    def _released(self, rule, decision, field):
+    def _released(self, rule, decision, field, *, verify=False):
         # Never fall back to an older usable decision. A regrant, even for
         # identical bytes, has a fresh identity and needs a fresh review.
         return bool(
@@ -464,11 +489,18 @@ class Coordination:
             and decision["expires"] > self.now()
             and rule["entity"]
             and decision["epoch"] == rule["epoch"]
-            and decision["version"] == rule["head"]
-            and field
-            and field["confirmed"]
-            and decision["field_event"] == field["id"]
             and self._steward(decision["issuer"], rule)
+            and (
+                self._record_live(rule, decision, verify=verify)
+                if rule["record"] and decision["anchor"]
+                else (
+                    (not decision["anchor"] or rule["connector"] or rule["erp"])
+                    and decision["version"] == rule["head"]
+                    and field
+                    and field["confirmed"]
+                    and decision["field_event"] == field["id"]
+                )
+            )
             and (not rule["upstream"] or field["author"] == decision["issuer"])
             and (rule["erp"] is None or self.erp.supports(rule, decision))
             and (
@@ -502,7 +534,7 @@ class Coordination:
             ceiling = self._upstream(rule, require=require, verify=verify or expose)
             if (
                 ceiling is not None
-                and self._released(rule, d, field)
+                and self._released(rule, d, field, verify=verify or require or expose)
                 and d["expires"] <= ceiling
             ):
                 if require:
@@ -512,12 +544,14 @@ class Coordination:
                 # inputs are available. Expansion is a separate operation.
                 if expose or require or verify:
                     value = self.one(
-                        "SELECT text FROM events WHERE id=?", (field["id"],)
+                        "SELECT text FROM events WHERE id=?", (d["field_event"],)
                     )[0]
                     if _digest(value) != d["value_digest"]:
                         fail(409, "Inconsistent confirmation")
                     if expose:
                         item.update(state="released", value=value, expires=d["expires"])
+                        if rule["record"] and d["anchor"]:
+                            item["scope"] = "registered_fields"
                         if rule["erp"] and rule["topic"] == "stock.required":
                             item["unit"] = json.loads(rule["erp"])["unit"]
                 pins.append(
@@ -525,9 +559,9 @@ class Coordination:
                         rule["slot"],
                         d["id"],
                         rule["source"],
-                        rule["head"],
+                        d["version"],
                         rule["topic"],
-                        field["id"],
+                        d["field_event"],
                         rule["entity"],
                         d["issuer"],
                         d["expires"],
@@ -752,6 +786,7 @@ class Coordination:
             action="released" if released else action,
             connector=rule["connector"],
             **({"check": "erp.check"} if rule["erp"] else {}),
+            **({"check": "basis.inspect"} if rule["record"] else {}),
             anchor=anchor,
             expires=previous["expires"] if released else None,
             doc=plan["doc"],
