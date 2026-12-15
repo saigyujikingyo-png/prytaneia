@@ -1,0 +1,183 @@
+{
+  "Qwen/Qwen3.5-27B": {
+    "geometry": {
+      "head_dim": 256,
+      "layers": {
+        "full_attention": 16,
+        "linear_attention": 48
+      },
+      "linear_conv_kernel_dim": 4,
+      "linear_key_head_dim": 128,
+      "linear_num_key_heads": 16,
+      "linear_num_value_heads": 48,
+      "linear_value_head_dim": 128,
+      "max_position_embeddings": 262144,
+      "model_type": "qwen3_5_text",
+      "num_key_value_heads": 4
+    },
+    "indexed_tensors": 1199,
+    "lfs_list_sha256": "9603ca693c0f38ca9e77273e8d321537eff9c938fe0b6ea9a1e4e19743222f77",
+    "listed_bytes": 55563022432,
+    "payload_bytes": 55562872800,
+    "precision": {
+      "parameters": {
+        "BF16": 27781419504,
+        "F32": 8448
+      }
+    },
+    "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+    "sha256": {
+      "chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+      "config.json": "f8d190c5b89c1521220f935d2567a587d6e291ed69066a45a106560b05a2174c",
+      "model.safetensors.index.json": "b3737e9d00bda0e37f0b873629d98bf9b407bef35735b9193c23d9844bcc96a6",
+      "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "tokenizer_config.json": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8"
+    },
+    "shards": 11
+  },
+  "Qwen/Qwen3.6-27B": {
+    "geometry": {
+      "head_dim": 256,
+      "layers": {
+        "full_attention": 16,
+        "linear_attention": 48
+      },
+      "linear_conv_kernel_dim": 4,
+      "linear_key_head_dim": 128,
+      "linear_num_key_heads": 16,
+      "linear_num_value_heads": 48,
+      "linear_value_head_dim": 128,
+      "max_position_embeddings": 262144,
+      "model_type": "qwen3_5_text",
+      "num_key_value_heads": 4
+    },
+    "indexed_tensors": 1199,
+    "lfs_list_sha256": "d9427898ef3b23fca77ed77b817a43a4620e2e677a6a83572de99b8c9cf383d5",
+    "listed_bytes": 55563006400,
+    "payload_bytes": 55562855904,
+    "precision": {
+      "parameters": {
+        "BF16": 27781427952
+      }
+    },
+    "revision": "1cda14dd71a3f47115850eb790f416f165da1cb5",
+    "sha256": {
+      "chat_template.jinja": "1b8361565cc35d47551d342214cff341c0f1a9685ce529c7ce31de0ed3616248",
+      "config.json": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+      "model.safetensors.index.json": "a8ad2c26fb707ff8c245806315b03e3b4b74595528492423af5dae0ce39b4d9b",
+      "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "tokenizer_config.json": "a39230de929388c748904265340616449f3bdeeb324d99385c6243d0577f98ed"
+    },
+    "shards": 15
+  },
+  "google/gemma-4-31B-it": {
+    "geometry": {
+      "attention_k_eq_v": true,
+      "global_head_dim": 512,
+      "head_dim": 256,
+      "layers": {
+        "full_attention": 10,
+        "sliding_attention": 50
+      },
+      "max_position_embeddings": 262144,
+      "model_type": "gemma4_text",
+      "num_global_key_value_heads": 4,
+      "num_key_value_heads": 16,
+      "sliding_window": 1024
+    },
+    "indexed_tensors": 1188,
+    "lfs_list_sha256": "05fd1cefa8de6b71fcb6254a53aefada6f645e50aec044fb31d9dc6e555836b3",
+    "listed_bytes": 62546338248,
+    "payload_bytes": 62546177752,
+    "precision": {
+      "parameters": {
+        "BF16": 31273088876
+      }
+    },
+    "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "sha256": {
+      "chat_template.jinja": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+      "config.json": "e967dd38bc5cfd38bd09a995a7bf4a754075df2b46aba68f7fbb5a791e6d8dd1",
+      "model.safetensors.index.json": "d4aff3b976d69c123a29d1c085d7ba4de1ac3f4ca1726a7f81e1b11462a64ea2",
+      "tokenizer.json": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+      "tokenizer_config.json": "9f4fec4b1dc6ecddf8f4a92e9caea5971c0e67d81309f3f9066a2bee8c362633"
+    },
+    "shards": 2
+  },
+  "nvidia/Gemma-4-31B-IT-NVFP4": {
+    "geometry": {
+      "attention_k_eq_v": true,
+      "global_head_dim": 512,
+      "head_dim": 256,
+      "layers": {
+        "full_attention": 10,
+        "sliding_attention": 50
+      },
+      "max_position_embeddings": 262144,
+      "model_type": "gemma4_text",
+      "num_global_key_value_heads": 4,
+      "num_key_value_heads": 16,
+      "sliding_window": 1024
+    },
+    "indexed_tensors": 1728,
+    "lfs_list_sha256": "7ed82b18cd9d0fcdf10ece1f467687ac12360e385ff2ba615484c83660cc3286",
+    "listed_bytes": 32633477808,
+    "payload_bytes": 32633255032,
+    "precision": {
+      "algorithm": "NVFP4",
+      "declared_kv": "FP8",
+      "excluded_patterns": 63,
+      "layer_entries": {}
+    },
+    "revision": "4135a98a9b728a548947683219633b25682223ac",
+    "sha256": {
+      "chat_template.jinja": "94899c0f917d93f6fe81c95744d1e8ddab2d21d39228d2e4aec1fb2a25bff413",
+      "config.json": "aa03a6a490fb743b8186f09c60ec39a30fdbaf7c3a18dfef8e52a62c2beb9ae4",
+      "hf_quant_config.json": "7295b239347a50abc3888c4a8208b8644eb0bd3d92810117bdea1768e5f21129",
+      "model.safetensors.index.json": "aff5569bed013db014afe23db3986434729bb33d9f817017cc0617cd479212b9",
+      "tokenizer.json": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+      "tokenizer_config.json": "e467669cfe172dfb0c4e7de7bfbe7553c42bfa5de95acd71f423f58a434d80de"
+    },
+    "shards": 4
+  },
+  "nvidia/Qwen3.6-27B-NVFP4": {
+    "geometry": {
+      "head_dim": 256,
+      "layers": {
+        "full_attention": 16,
+        "linear_attention": 48
+      },
+      "linear_conv_kernel_dim": 4,
+      "linear_key_head_dim": 128,
+      "linear_num_key_heads": 16,
+      "linear_num_value_heads": 48,
+      "linear_value_head_dim": 128,
+      "max_position_embeddings": 262144,
+      "model_type": "qwen3_5_text",
+      "num_key_value_heads": 4
+    },
+    "indexed_tensors": 2194,
+    "lfs_list_sha256": "a349f69612fea04f03f9e93a9fa12a2ccafcec4809771a90714e8964445c9a02",
+    "listed_bytes": 21921697184,
+    "payload_bytes": 21921428072,
+    "precision": {
+      "algorithm": "MIXED_PRECISION",
+      "declared_kv": "FP8",
+      "excluded_patterns": 2,
+      "layer_entries": {
+        "FP8": 208,
+        "W4A16_NVFP4": 193
+      }
+    },
+    "revision": "0893e1606ff3d5f97a441f405d5fc541a6bdf404",
+    "sha256": {
+      "chat_template.jinja": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259",
+      "config.json": "c04a19ba293737ad7be4f6e96d6666cb7e479cbe19ecc0c289fad267135b0338",
+      "hf_quant_config.json": "fd7200cd8bca2a8a5d777061521abf83e2deb97ab6bc2f04e7a0a3d3f8ecd5c1",
+      "model.safetensors.index.json": "7aa103a2582b7d26631988de33dea19e8a308ee9c239e8e14feb374af30905e2",
+      "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "tokenizer_config.json": "5186f0defcd7f232382c7f0aebcd2252d073bb921ab240e407b7ae8745d2b29b"
+    },
+    "shards": 3
+  }
+}

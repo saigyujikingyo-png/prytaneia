@@ -14,8 +14,11 @@ On a historical export of `c6e5f4a`, all **65 unit and integration tests passed*
 | A5. Tools and effects | PASS on local fixtures | `Tools.tool_batch/sync/propose/approve/deliver/reconcile_effect`. Inputs, scope, checks after source changes, decimal budget and object bounds. Destination receipt loss, duplicated send, changed payload, policy expiry and post-acceptance revocation are tested. A real external transaction is outside this authorization |
 | A6. Reference workload and recovery | PASS on the registered CPU envelope | [640 client-operation samples](../../benchmarks/alpha-v1/cpu.json), recovery and clean-checkout regression. Per-client delays are distinct from inference token timing. No measured whole-company saving |
 | Single-card Qwen3 regression | PASS on the pinned RTX PRO 4000 | [Actual GPU rows, arrays, traces and independent checker](../../benchmarks/alpha-v1/qwen3-gpu/README.md). Six physical pairs, four full-vocabulary comparisons, 15/15 private answers, six paired HTTP cases, 16 timing pairs and the historical prefix/kernel probes passed. The pressured revised request was faster in 8/8 pairs. Whole-scenario time did not improve consistently |
-| A7. Qwen4 on Spark | NOT_RUN for inference | One-GB10 smoke launcher, offline reviewed text path and pinned ARM image are supplied. No active Office allocation or model forward on GB10 was observed by the time of this report |
-| A7. Qwen4 / selected enterprise board pair | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
+| Candidate metadata | PASS on five public indexes and architecture configs. Static capacity and attention arithmetic only. | [Source pins](../../hardware/office-models.json) |
+| Candidate prompt transport | PASS on CPU for 192 synthetic requests per template, five configurations. A private loopback fixture verified a complete response followed by a truncated one without retry. | [Tokenizer results](../prytaneia/model-token-samples.json) and [protocol checks](../../test_prytaneia_candidates.py) |
+| Candidate inference | NOT_RUN | Gemma 4 31B and Qwen 27B. No live checkpoint, GPU request, model answer, concurrency result, private memory sharing or production decision. See [remaining tests](../prytaneia/model-selection.md). |
+| A7. Historical Qwen4 on Spark | NOT_RUN for inference | One-GB10 smoke launcher, offline reviewed text path and pinned ARM image are supplied. No active Office allocation or model forward on GB10 was observed by the time of this report |
+| A7. Historical Qwen4 dual-board plan | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
 | Production release | NOT_RUN | No production traffic, external writes or company materials. Independent review, identity gateway, key storage, operational recovery and target capacity qualification are outstanding |
 
 ## Two-stage work and personal handover
@@ -66,6 +69,8 @@ python3 -B -m unittest discover -v
 python3 -SB qa_backend.py --out "$R/backend.json"
 python3 -SB qa_order_signals.py --out "$R/signals.json"
 cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
+python3 -ISB qa_model_candidates.py --out "$R/static.json"
+python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
 python3 -SB qa_delegation.py --out "$R/delegation.json"

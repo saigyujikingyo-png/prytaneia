@@ -1,0 +1,121 @@
+{
+  "comparisons": [
+    {
+      "denominator": 192,
+      "first": "nvidia/Gemma-4-31B-IT-NVFP4",
+      "same_ids": 192,
+      "second": "google/gemma-4-31B-it"
+    },
+    {
+      "denominator": 192,
+      "first": "nvidia/Qwen3.6-27B-NVFP4",
+      "same_ids": 192,
+      "second": "Qwen/Qwen3.6-27B"
+    },
+    {
+      "denominator": 192,
+      "first": "Qwen/Qwen3.5-27B",
+      "same_ids": 192,
+      "second": "Qwen/Qwen3.6-27B"
+    }
+  ],
+  "format": "prytaneia.synthetic-token-audit.v1",
+  "packages": {
+    "Jinja2": "3.1.6",
+    "tokenizers": "0.22.1",
+    "transformers": "4.57.6"
+  },
+  "physical_cache_reuse": "NOT_RUN",
+  "policy": {
+    "add_generation_prompt": true,
+    "enable_thinking": false
+  },
+  "profiles": {
+    "Qwen/Qwen3.5-27B": {
+      "common_initial_tokens": {
+        "maximum": 207,
+        "median": 186.0,
+        "minimum": 152
+      },
+      "different_render_from_default": 192,
+      "input_tokens": {
+        "maximum": 494,
+        "median": 420.0,
+        "minimum": 346
+      },
+      "model": "NOT_RUN",
+      "paired_roles": 96,
+      "requests": 192,
+      "token_stream_sha256": "7426e6fd97283a6204c6e344ff5aa62dbe084f59b23cf9091080d92128781457"
+    },
+    "Qwen/Qwen3.6-27B": {
+      "common_initial_tokens": {
+        "maximum": 207,
+        "median": 186.0,
+        "minimum": 152
+      },
+      "different_render_from_default": 192,
+      "input_tokens": {
+        "maximum": 494,
+        "median": 420.0,
+        "minimum": 346
+      },
+      "model": "NOT_RUN",
+      "paired_roles": 96,
+      "requests": 192,
+      "token_stream_sha256": "7426e6fd97283a6204c6e344ff5aa62dbe084f59b23cf9091080d92128781457"
+    },
+    "google/gemma-4-31B-it": {
+      "common_initial_tokens": {
+        "maximum": 208,
+        "median": 186.0,
+        "minimum": 151
+      },
+      "different_render_from_default": 0,
+      "input_tokens": {
+        "maximum": 513,
+        "median": 431.5,
+        "minimum": 350
+      },
+      "model": "NOT_RUN",
+      "paired_roles": 96,
+      "requests": 192,
+      "token_stream_sha256": "c8c2718a1bffd9968f5502c68966725d788209ba7cde2598bb34e962b0d8d5d6"
+    },
+    "nvidia/Gemma-4-31B-IT-NVFP4": {
+      "common_initial_tokens": {
+        "maximum": 208,
+        "median": 186.0,
+        "minimum": 151
+      },
+      "different_render_from_default": 0,
+      "input_tokens": {
+        "maximum": 513,
+        "median": 431.5,
+        "minimum": 350
+      },
+      "model": "NOT_RUN",
+      "paired_roles": 96,
+      "requests": 192,
+      "token_stream_sha256": "c8c2718a1bffd9968f5502c68966725d788209ba7cde2598bb34e962b0d8d5d6"
+    },
+    "nvidia/Qwen3.6-27B-NVFP4": {
+      "common_initial_tokens": {
+        "maximum": 207,
+        "median": 186.0,
+        "minimum": 152
+      },
+      "different_render_from_default": 192,
+      "input_tokens": {
+        "maximum": 494,
+        "median": 420.0,
+        "minimum": 346
+      },
+      "model": "NOT_RUN",
+      "paired_roles": 96,
+      "requests": 192,
+      "token_stream_sha256": "7426e6fd97283a6204c6e344ff5aa62dbe084f59b23cf9091080d92128781457"
+    }
+  },
+  "request_sha256": "2e46b2ccd9583b8fa9aa586fc09342021c6a4bf26aa7689163ae5dc297ea29f3"
+}

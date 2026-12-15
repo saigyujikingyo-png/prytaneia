@@ -53,11 +53,13 @@ python3 -SB qa_intake.py --out "$R/intake.json"
 cmp "$R/intake.json" docs/prytaneia/intake-samples.json
 python3 -SB qa_order_signals.py --out "$R/signals.json"
 cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
+python3 -ISB qa_model_candidates.py --out "$R/static.json"
+python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 ```
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。
 
-[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。企业配置已选定双 RTX PRO 4000 Blackwell 与 Qwen4-35B-A3B NVFP4，硬件资格单列于[部署说明](docs/alpha/hardware.md)。下文保留历史单卡实验。
+[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。企业目标为两张 RTX PRO 4000 Blackwell，Hestia 的候选改为 **Gemma 4 31B 或 Qwen 27B**。具体版本、量化和部署方式待验证。参见[模型候选、192 份办公输入与容量核算](docs/prytaneia/model-selection.md)。下文保留历史单卡实验。
 
 ## 引擎里的办公分支
 

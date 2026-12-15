@@ -54,4 +54,4 @@ git ls-remote origin HEAD
 - [纯后端验收](../../qa_backend.py) 在推理关闭时启动本机服务，用三个合成身份通过 HTTP 验证授权、发布、跟进、重启后取件、更正与撤权。另见[启动与恢复](../alpha/operations.md)。
 - [API 与权限](../alpha/api.md) 说明事项键、版本和预期记录的比较、回执替代、任务衍生草稿、临时权限与交付边界。每次查询都重新核对当时的版本与权限。已合法送达并另行保存的副本无法远程收回。
 - [订阅成本实测](confirmed-field-trial.md) 用 128 个任务检验一次变更影响了哪些订阅。观察范围限于合成 CPU 环境。没有换算组织生产率。
-- 企业选定配置为双 RTX PRO 4000 Blackwell 与 Qwen4-35B-A3B NVFP4。保留[目标配置与验证缺口](../alpha/hardware.md)。本次没有访问设备或运行模型。CPU 合成验证无法替代双卡推理、生产合规、外部事务和独立审查。
+- 硬件目标为双 RTX PRO 4000 Blackwell。按 [Gemma 4 31B 和 Qwen 27B 的候选记录](model-selection.md)核对权重索引和实际文本模板。公开合成输入已在 CPU 上分词。双卡推理、真实业务和生产部署仍待独立验证。[历史硬件数据](../alpha/hardware.md)保留原口径。
