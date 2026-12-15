@@ -24,11 +24,14 @@ def normalize_checks(checks, rules):
         fail(400, "Expected 1 to 8 coordination checks")
     inputs = {slot: (source, topic) for slot, source, topic, *_ in rules}
     result, ids, pairs = [], set(), set()
+    shared_slots, pools = set(), set()
     for spec in checks:
         if not isinstance(spec, dict):
             fail(400, "Invalid coordination check")
         kind = ident(spec.get("kind"))
         fields = {"id", "kind", "need", "supply", "team"}
+        if "pool" in spec:
+            fields.add("pool")
         if kind == "stock":
             fields |= {"sku", "unit"}
         if kind not in TOPICS or set(spec) != fields:
@@ -37,6 +40,11 @@ def normalize_checks(checks, rules):
         pair = spec["need"], spec["supply"]
         if spec["id"] in ids or pair in pairs or not all(k in inputs for k in pair):
             fail(400, "Duplicate check or missing slot")
+        if "pool" in spec:
+            if spec["pool"] in pools or shared_slots.intersection(pair):
+                fail(400, "Only one shared comparison per pool and slot")
+            pools.add(spec["pool"])
+            shared_slots.update(pair)
         left, right = (inputs[k] for k in pair)
         if left[0] == right[0] or (left[1], right[1]) != TOPICS[kind]:
             fail(400, "Check needs two distinct sources with matching topics")

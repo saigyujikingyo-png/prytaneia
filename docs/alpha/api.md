@@ -217,6 +217,14 @@ The optional [comparison policy](operations.md#order-comparisons-in-schema-8) ap
 
 These operations share the single writer, session checks, nonce receipts and response guard. Rule creation is an offline privilege. Neither a model output nor arbitrary uploaded text grants permission. An approved field is a human assertion about a version. Inspections and review cannot establish that an arbitrary attachment accurately quotes that field.
 
+## Shared order checks
+
+A shared check is optional and requires [an installed pool](operations.md#shared-work-in-schema-9). Plain releases only serve the target. If an input participates, the current source steward sees `shared_offer` in `basis.inspect`. This object binds `doc`, `slot`, `side`, `kind`, `team`, `recipients`, `purpose`, `project`, `entity`, `pool` and the applicable `sku` and `unit`. Approve only by echoing the complete object as `shared` in the positive `basis.decide`. A current decision also exposes `shared_approved` to the steward. Reject malformed, mixed onward, stale or different scopes. Withdraw in the ordinary way, omitting both optional scopes. Each input of each order needs its own consent.
+
+A joint hint is available in `briefing.items` after considering all visible pages. The `coordinate` item carries `shared` (the check kind), `orders` (visible documents), an example `doc`, `purpose`, `priority`, `change` and the personal `ref`. POST `shared.get` with `{"ref":"<personal item ref>"}`. The current authorized result contains `scope="visible_releases"`, `purpose`, `kind`, `orders`, `distinct_demands` and `demands`. Each demand includes its own `orders` array of `doc` and `comparison` pairs. Stock returns `sku`, `unit`, `requested`, `available` and `shortfall` as strings, with `quantity` per demand. Date checks return `available_on`, with `needed_on` and `days_late` per affected demand.
+
+The actor needs the rights for each individual comparison and discover access on every included document. A missing, expired or foreign contribution cannot complete the join. A reference may fail with 404 after a shift mark, withdrawal, new evidence, membership change or loss of rights. Refresh the personal briefing. Do not treat absence as proof of stock or capacity. There is no reservation or automatic resolution.
+
 ## Explicit onward use
 
 The optional `onward` in a positive `basis.decide` must equal the full six-field reply of `basis.scope` for the precise next document and slot. Omission limits the decision to its original use. A negative decision carries no onward scope. A cloned case is a new destination. New consent after a review changes the basis and requires a new reviewed version.
@@ -224,6 +232,22 @@ The optional `onward` in a positive `basis.decide` must equal the full six-field
 For a managed input, the original source stewards must **all** have approved that same onward destination when the first document was reviewed. The intermediate steward must hold read and publish, belong to the input team and the intermediate reviewer and recipient teams, and have confirmed the intermediate field personally on that published version. Only the resulting field may be released. Its expiry cannot exceed the earliest original release or review deadline. A direct or indirect dependency that becomes stale makes the affected field unavailable on the next read. Every consequential step rechecks the chain, with a second time check at commit. Existing independent document rights still apply to archived versions.
 
 An issuer's `handover` can show `await_upstream` or `await_issuer`, and a `valid_until` limit for a derived input. A positive decision with onward scope is visible to its current source stewards on `include_released`. Use [the worked example](../prytaneia/continuity.md) and [the program](../../qa_continuity.py) for exact call order.
+
+## Named branch review
+
+Use a workspace draft already submitted to a managed document. Supply the current basis from `basis.get`. References never transfer document, history or workspace rights.
+
+| Operation | Body fields | Effect |
+|---|---|---|
+| `review.invite` | `doc, draft, reviewer, basis, expires, nonce` | Draft author requests a review. Returns `assignment`. One live request per draft. |
+| `space.reviews` | `{}` | Lists personal pointers for the two parties, up to 256. |
+| `space.reviews` | `assignment` | Returns current stage and revision, direction, counterpart, doc, head, draft, basis and expiry. |
+| `review.respond` | `assignment, revision, response, nonce` | Reviewer may `accept` or `decline`. The author may `withdraw`. Refresh the revision after every state change. |
+| `review` | `doc, draft, basis, assignment, nonce` | Completes an accepted request and records a real review in the same transaction. `publish` is separate. |
+
+Both people must be current recipients with discover and read. The author needs edit. The other person must be in the review team and hold publish and history rights. Both must be able to open the draft under its original task scope. Use a finite expiry in Unix seconds no later than the current grants, any task deadline or the released evidence. A change to the formal parent, authority or required evidence blocks stale requests.
+
+The reviewer sees `consider_review` then `review_assigned`. The author sees `await_response` then `await_reviewer`. A decline leaves a `choose_reviewer` pointer for the author only, while the request is still current and no successor exists. Changing assignees starts with a withdrawal or decline and a fresh invitation. A standard `review` without an assignment remains available to existing reviewers. A successful review closes pending requests. Reuse a command nonce only for the same operation and exact arguments. After a lost response, distinguish an original receipt from current status.
 
 ## Personal shift handover
 
@@ -239,6 +263,17 @@ Each item has a document, purpose, action, opaque reference, priority and change
 Receipt verification comes first, followed by delivery corrections, review failures, actionable work and waits. [ranking_input](../../office_briefing.py) restricts an optional local adviser's input to references, action classes, priority, change and revision. The caller retains the plain briefing on rejection. No model is invoked.
 
 `previous` is null before the first mark. Thereafter it covers the interval between the two most recent marks, beginning at account history if there is only one mark. `current` covers personal document work since the most recent mark. Both show up to 64 recent document and operation counts, with `more` indicating truncation. Only documents still readable and discoverable are counted. Dispatch records an attempt, while the independent receipt determines delivery. A view above 256 open pointers refuses a partial mark. Use the existing paginated `handover` to inspect those cases. A shift mark does not acknowledge an inbox, settle a receipt, close a watch or accept an approval.
+
+## Morning preparation
+
+`POST /api/workday.get` with `{}` returns the live personal plan. Supply an optional future Unix time in `return_at` for a read-only preview. For ongoing preparation, include `return_at` when sending `briefing.mark` with the exact viewed **briefing** revision and a new nonce. A later mark without it cancels preparation. A workday revision and a briefing revision serve different purposes.
+
+- `briefing` is the normal personal view, including `previous` and `current` activity. `reminders` adds the employee's current `review_release`, `check_expiry` and aggregated `check_intake` pointers when applicable. Use `basis.inspect` for the original steward, `basis.get` for recipients and `space.list` for private intake.
+- `agenda` is ordered by urgency. Each row contains `action`, `priority` and `refs`, with the primary pointer first. Resolve pointers against the returned briefing items and reminders. A shared late delivery may combine several comparisons. A branch request may combine only the ordinary review reminder for that same draft.
+- `before_return` lists the particular refs due by the specified time, including expiring review invitations. Affected rows carry `before_return=true` and are promoted at most to band 2. Receipt checks and corrections stay first. `first` is the leading actionable ref, or null when only waits remain.
+- `revision` covers the personal plan. `return_at` reports the explicit preview or the stored mark, possibly already past. The API always rechecks authorization. Discard truncated replies and refetch after conflicts. Preparation never acknowledges work, extends a release or sends a message.
+
+See [the ten-person example](../prytaneia/shared-work.md).
 
 ## ERP read contract
 

@@ -88,7 +88,7 @@ The override lives in the existing ledger settings and travels with backups. For
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 8](#order-comparisons-in-schema-8). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 9](#shared-work-in-schema-9). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -286,3 +286,22 @@ The [worked example](../prytaneia/order-signals.md) shows all three checks and t
 python3 -SB qa_order_signals.py --out "$R/signals.json"
 cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
 ```
+
+## Shared work in schema 9
+
+Use a complete verified offline backup and test the upgrade on a separate disposable copy. The previous v8 writer gets a database-only `ledger.pre-v9.sqlite` checkpoint. A direct upgrade from earlier versions keeps the snapshot naming described above. The new revision adds optional per-release scope, a membership-join reference, an optional return time on shift marks and review requests. It creates no sharing consent, invitations, shift schedules or new rights on existing documents. The service checks the active-review uniqueness constraint at open. A database with a partial restore must be recovered from a verified copy. Older writers must refuse the upgraded store. Never roll back by lowering the version number.
+
+```sh
+mkdir "$R/old8"
+git archive 62db7693c3b89c445bfe19137c0a391167fd6008 | tar -xf - -C "$R/old8"
+python3 -ISB qa_upgrade.py --from-version 8 --previous "$R/old8" --out "$R/upgrade8.json"
+python3 -SB qa_shared_work.py --out "$R/shared.json"
+cmp "$R/shared.json" docs/prytaneia/shared-work-samples.json
+python3 -SB bench_shared_work.py --out "$R/load.json"
+```
+
+To opt in, use `configure-release` on new targets. A check may include a `pool` identifier. Limit each input to one shared check and each pool to one check per target. Group only orders referring to the same confirmed supply event, target project and entity, recipient and routing teams, purpose, kind, pool and applicable SKU and unit. Use direct field sources. An explicitly scoped Office Git record can follow unchanged observed fields. Upstream releases, connectors, delegated ERP slots and onward consent are outside this join. A template can reuse the rule. Each concrete release still needs new consent.
+
+Keep outstanding stock demand separate from inventory already deducted from supply. Withdraw the use on settlement. Deduplication is by exact demand event within the group. It cannot detect two separately recorded events for the same real-world order. This service cannot reserve or allocate stock.
+
+The serving CLI starts a single preparation reader. Embedded owners opt in with `Office.enable_preparation()` and stop it with the same `Office.stop()`. It uses the existing lock and change signal and releases the lock between people. A fixed 200 ms window coalesces nearby changes. Expiry checks and on-demand reads use current time. Pending schedules survive restart, cached ranks do not. The bounded personal view fails closed above 256 briefing items or 256 expiring inputs. Review the paginated handover and resolve pending cases before marking the complete view. No business send, extra identity, scheduler service or model is required.

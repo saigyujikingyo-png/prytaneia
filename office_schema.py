@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 8
+VERSION = 9
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -131,17 +131,60 @@ RECORD_SCHEMA = (
 COMPARISON_SCHEMA = ("ALTER TABLE release_plans ADD COLUMN checks TEXT",)
 
 
+ACTIVE_REVIEW = """CREATE UNIQUE INDEX active_review_draft ON review_assignments(draft)
+       WHERE stage IN ('invited','accepted')"""
+
+
+# Permission for a joint check is a separate, optional part of a single
+# source release. No pre-existing document, shift mark or role opts in.
+SHARED_WORK_SCHEMA = (
+    # Only a rejoin of this person's own route invalidates that route token.
+    "ALTER TABLE team_members ADD COLUMN joined INTEGER REFERENCES changes(id)",
+    """ALTER TABLE attestations ADD COLUMN shared TEXT
+       CHECK(shared IS NULL OR (expires IS NOT NULL AND onward IS NULL))""",
+    "ALTER TABLE shift_marks ADD COLUMN return_at REAL",
+    """CREATE TABLE review_assignments(
+        id TEXT PRIMARY KEY,
+        doc TEXT NOT NULL REFERENCES release_plans,
+        draft TEXT NOT NULL REFERENCES versions,
+        sender TEXT NOT NULL REFERENCES persons,
+        reviewer TEXT NOT NULL REFERENCES persons,
+        basis TEXT NOT NULL,
+        epoch INTEGER NOT NULL,
+        expires REAL NOT NULL,
+        stage TEXT NOT NULL CHECK(stage IN
+            ('invited','accepted','declined','withdrawn','reviewed','superseded')),
+        revision INTEGER NOT NULL REFERENCES changes,
+        CHECK(sender<>reviewer)
+    )""",
+    ACTIVE_REVIEW,
+    "CREATE INDEX review_history ON review_assignments(draft,revision)",
+    "CREATE INDEX assigned_to ON review_assignments(reviewer,stage,expires)",
+    "CREATE INDEX requested_by ON review_assignments(sender,stage,expires)",
+)
+
+
 def _verify_release_schema(db):
+    # A partial restore may keep the rows but lose the one-live-claim invariant.
+    guard = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='review_assignments' AND name='active_review_draft'"
+    ).fetchone()
+    if not guard or guard[0].split() != ACTIVE_REVIEW.split():
+        raise ValueError("Missing or incorrect active review constraint")
+    db.execute("SELECT joined FROM team_members LIMIT 0")
     db.execute("""SELECT pe.entity,p.doc,p.checks,p.reviewers,p.recipients,p.purpose,p.arity,p.reusable,p.template,s.slot,s.source,s.topic,s.team,s.connector,
                   a.id,a.issuer,a.version,a.field_event,a.epoch,a.expires,a.anchor,a.value_digest,r.draft,r.evidence,r.epoch,r.expires
                   FROM project_entities pe, release_plans p, release_slots s, attestations a,
                   review_evidence r LIMIT 0""")
-    db.execute("""SELECT s.upstream,s.erp,s.record,a.onward,m.actor,m.revision,m.fingerprints
+    db.execute("""SELECT s.upstream,s.erp,s.record,a.onward,a.shared,m.actor,m.revision,m.fingerprints,m.return_at
                   FROM release_slots s,attestations a,shift_marks m LIMIT 0""")
 
     db.execute(
         "SELECT decision,version,change_id,projection,outcome FROM record_checks LIMIT 0"
     )
+
+    db.execute("""SELECT id,doc,draft,sender,reviewer,basis,epoch,expires,stage,revision
+                  FROM review_assignments INDEXED BY assigned_to LIMIT 0""")
 
 
 def _upgrade_promotions(db):
@@ -171,7 +214,7 @@ def migrate(db, path, existing):
         db.execute("SELECT draft,task,source_signature FROM draft_basis LIMIT 0")
         db.execute("SELECT item,blob,size FROM workspace_objects LIMIT 0")
         return
-    if version not in (0, 1, 2, 3, 4, 5, 6, 7):
+    if version not in range(VERSION):
         raise ValueError("Unsupported Office schema")
     with db:
         if version == 0:
@@ -200,7 +243,10 @@ def migrate(db, path, existing):
         if version < 7:
             for statement in RECORD_SCHEMA:
                 db.execute(statement)
-        for statement in COMPARISON_SCHEMA:
+        if version < 8:
+            for statement in COMPARISON_SCHEMA:
+                db.execute(statement)
+        for statement in SHARED_WORK_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

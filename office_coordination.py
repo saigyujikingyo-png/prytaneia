@@ -10,6 +10,7 @@ import re
 from office_delegation import gate_spec
 from office_records import Records, record_spec
 from office_comparisons import normalize_checks, compare
+from office_shared import offer_for
 
 from central import Rejected, encode, ident, integer
 from office_files import fail, finite, scalar, sha
@@ -27,6 +28,17 @@ class Coordination(Records):
             )
             is not None
         )
+
+    def _route_epoch(self, actor, team):
+        # A rejoin invalidates only that person's shared route, without
+        # announcing membership changes to unrelated readers.
+        row = self.one(
+            "SELECT coalesce(joined,0) FROM team_members WHERE person=? AND team=?",
+            (actor, team),
+        )
+        if not row:
+            fail()
+        return row[0]
 
     def configure_release(
         self,
@@ -98,6 +110,15 @@ class Coordination(Records):
         ):
             fail(400, "Duplicate or self-referencing input")
         checks = normalize_checks(checks, rules)
+        for spec in checks:
+            if "pool" in spec:
+                for slot in (spec["need"], spec["supply"]):
+                    if (
+                        slot in managed
+                        or slot in gates
+                        or any(r[0] == slot and r[4] is not None for r in rules)
+                    ):
+                        fail(400, "Shared checks need direct field releases")
         entities = {ident(k): ident(v) for k, v in entities.items()}
 
         def check_team(document, team):
@@ -369,6 +390,7 @@ class Coordination(Records):
         onward=None,
         *,
         login=None,
+        shared=None,
     ):
         """Check both the immutable destination and the currently confirmed source event."""
         ident(doc)
@@ -401,13 +423,23 @@ class Coordination(Records):
             }:
                 fail(400, "Expected an exact onward scope")
             onward = {k: ident(v) for k, v in onward.items()}
+        if shared is not None:
+            if (
+                not isinstance(shared, dict)
+                or not shared
+                or onward is not None
+                or not all(isinstance(v, str) for v in shared.values())
+            ):
+                fail(400, "Expected a single explicit shared scope")
         if type(active) is not bool:
             fail(400, "Expected a boolean decision")
         if active:
             ident(version)
             integer(event, 1)
             expires = float(finite(expires))
-        elif any(x is not None for x in (version, event, expires, anchor, onward)):
+        elif any(
+            x is not None for x in (version, event, expires, anchor, onward, shared)
+        ):
             fail(400, "Withdrawal needs only the previous decision")
 
         with self.tx():
@@ -415,6 +447,9 @@ class Coordination(Records):
             rule = next((r for r in self._slots(doc) if r["slot"] == slot), None)
             if not rule or rule["source"] != source or not self._steward(actor, rule):
                 fail()
+
+            if shared is not None and shared != offer_for(self._plan(doc), slot):
+                fail(409, "Inspect the registered shared scope")
 
             def decide():
                 previous = self._latest_decision(doc, slot)
@@ -466,7 +501,7 @@ class Coordination(Records):
                     "release.allow" if active else "release.withdraw", doc, actor
                 )
                 self.db.execute(
-                    "INSERT INTO attestations VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    "INSERT INTO attestations VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                     (
                         n,
                         doc,
@@ -479,6 +514,7 @@ class Coordination(Records):
                         encode(anchor) if anchor else None,
                         _digest(field["text"]) if active else None,
                         encode(onward) if onward else None,
+                        encode(shared) if shared else None,
                     ),
                 )
                 if projection is not None:
@@ -490,7 +526,8 @@ class Coordination(Records):
                 "basis.decide",
                 nonce,
                 [doc, slot, source, version, event, expected, active, expires, anchor]
-                + ([onward] if onward else []),
+                + ([onward] if onward else [])
+                + ([{"shared": shared}] if shared else []),
                 decide,
             )
 
@@ -534,7 +571,15 @@ class Coordination(Records):
         return row[0]
 
     def _evidence(
-        self, plan, *, require=False, expose=False, verify=False, leaf=False, checks=()
+        self,
+        plan,
+        *,
+        require=False,
+        expose=False,
+        verify=False,
+        leaf=False,
+        checks=(),
+        live=None,
     ):
         inputs, pins = [], []
         selected = {c[key] for c in checks for key in ("need", "supply")}
@@ -621,6 +666,8 @@ class Coordination(Records):
             for item in inputs:
                 if item["slot"] in matched:
                     _, d, _ = candidates[item["slot"]]
+                    if live is not None:
+                        live[item["slot"]] = d
                     item["value"] = self._confirmed_value(
                         d["field_event"], d["value_digest"]
                     )
@@ -858,7 +905,11 @@ class Coordination(Records):
             action="released" if released else action,
             connector=rule["connector"],
             **({"check": "erp.check"} if rule["erp"] else {}),
-            **({"check": "basis.inspect"} if rule["record"] else {}),
+            **(
+                {"check": "basis.inspect"}
+                if rule["record"] or offer_for(plan, rule["slot"])
+                else {}
+            ),
             anchor=anchor,
             expires=previous["expires"] if released else None,
             doc=plan["doc"],
@@ -879,27 +930,36 @@ class Coordination(Records):
             **({"valid_until": ceiling} if rule["upstream"] else {}),
         )
 
-    def _target_items(self, actor, plan, snapshot):
+    def _target_items(self, actor, plan, snapshot, shared=None):
         if not self._coordinator(actor, plan):
             return []
         checks = self._personal_checks(actor, plan)
-        inputs, record, decisions = self._evidence(plan, checks=checks)
+        live = {}
+        inputs, record, decisions = self._evidence(plan, checks=checks, live=live)
+        if (
+            shared is not None
+            and any("pool" in r for r in checks)
+            and self.allowed(actor, plan["doc"], "discover")
+        ):
+            shared.add(
+                plan, checks, live, inputs, lambda team: self._route_epoch(actor, team)
+            )
         primary = self._target_action(actor, plan, snapshot, inputs, record, decisions)
         items = [primary] if primary else []
         if checks:
             items.extend(
                 row
                 for row, _ in self._comparison_rows(
-                    plan, checks, inputs, decisions, snapshot
+                    actor, plan, checks, inputs, decisions, snapshot
                 )
             )
         return items
 
-    def _comparison_rows(self, plan, checks, inputs, decisions, snapshot):
+    def _comparison_rows(self, actor, plan, checks, inputs, decisions, snapshot):
         # Independent of approval status. Keep the original receipt, correction
         # or review task, including when an unrelated input is still missing.
         values = {i["slot"]: i.get("value") for i in inputs}
-        for result in compare(checks, values):
+        for spec, result in zip(checks, compare(checks, values), strict=True):
             if result["state"] not in ("conflict", "unverified"):
                 continue
             row = dict(
@@ -916,6 +976,9 @@ class Coordination(Records):
                     decisions[result["need"]],
                     decisions[result["supply"]],
                 ]
+                change = self._route_epoch(actor, spec["team"])
+                if change:
+                    row["_current"].append(change)
             yield row, result
 
     def _target_action(self, actor, plan, snapshot, inputs, record, decisions):
@@ -980,6 +1043,7 @@ class Coordination(Records):
         draft = next(self._active_branches(actor, plan), None)
         if snapshot and draft:
             info["_current"].append(draft[0])
+            info["_branch"] = draft[0]
         proof = draft and self._review_proof(draft[0])
         if proof:
             if self._review_live(plan, proof, record):
@@ -1006,7 +1070,15 @@ class Coordination(Records):
         missing = [item["slot"] for item in inputs if item["slot"] not in decisions]
         return dict(info, action="await_inputs", affected=missing)
 
-    def handover(self, actor, after=None, include_released=False, *, _snapshot=False):
+    def handover(
+        self,
+        actor,
+        after=None,
+        include_released=False,
+        *,
+        _snapshot=False,
+        _shared=None,
+    ):
         """Per-person work pointers, computed from the current ledger. No copies of field values."""
         if type(include_released) is not bool:
             fail(400, "Expected a boolean")
@@ -1037,7 +1109,11 @@ class Coordination(Records):
             cursor = None
             for doc, receiving, issuing in docs:
                 plan = self._plan(doc)
-                group = self._target_items(actor, plan, _snapshot) if receiving else []
+                group = (
+                    self._target_items(actor, plan, _snapshot, _shared)
+                    if receiving
+                    else []
+                )
                 if issuing:
                     group.extend(
                         self._source_action(actor, plan, r, include_released)

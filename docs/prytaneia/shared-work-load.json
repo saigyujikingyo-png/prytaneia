@@ -1,0 +1,1050 @@
+{
+  "arms": [
+    {
+      "burst": {
+        "checked_ns": 157855761,
+        "duration_ns": 187039151,
+        "p95_write_pair_ns": 5134519,
+        "visible_totals": {
+          "alternate": "40",
+          "lead": "40",
+          "warehouse": "40"
+        },
+        "write_pairs_ns": [
+          6659141,
+          2167307,
+          2175118,
+          2287836,
+          3109092,
+          2265076,
+          2894114,
+          2144417,
+          2380386,
+          2253147,
+          2651894,
+          2177257,
+          3709828,
+          3223911,
+          2235057,
+          4494184,
+          3981106,
+          2095278,
+          2506695,
+          3042502,
+          3131992,
+          2717604,
+          2785234,
+          2382166,
+          3747438,
+          2108057,
+          2720954,
+          3093832,
+          2887163,
+          2360526,
+          3535899,
+          2076008,
+          2608785,
+          2523275,
+          3240371,
+          2111318,
+          3140131,
+          3272411,
+          2546315,
+          2964232,
+          4714173,
+          5134519,
+          2601485,
+          2520865,
+          4583863,
+          2467836,
+          2398795,
+          2253528,
+          3890216,
+          2581485,
+          3895717,
+          2902153,
+          8937048,
+          4336034,
+          2221657,
+          2575095,
+          2176657,
+          4658183,
+          5515247,
+          2218218
+        ]
+      },
+      "initial_prepare_ns": null,
+      "p95_http_ns": 106193686,
+      "p95_round_ns": 134999886,
+      "p95_write_pair_ns": 8539660,
+      "preparation": false,
+      "samples": [
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 97520357,
+            "buyer": 90916595,
+            "export": 100240120,
+            "finance": 75016379,
+            "lead": 83912686,
+            "maker": 63517446,
+            "observer": 90057851,
+            "sales-a": 96796650,
+            "sales-b": 84059715,
+            "warehouse": 74375853
+          },
+          "round_ns": 110243222,
+          "step": 0,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 4568273
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 65516504,
+            "buyer": 76453671,
+            "export": 89187856,
+            "finance": 42244102,
+            "lead": 69983348,
+            "maker": 77928212,
+            "observer": 78926346,
+            "sales-a": 67112105,
+            "sales-b": 90579078,
+            "warehouse": 76096822
+          },
+          "round_ns": 113959640,
+          "step": 1,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 3069722
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 80593927,
+            "buyer": 30865348,
+            "export": 96009105,
+            "finance": 79276323,
+            "lead": 98074713,
+            "maker": 101489703,
+            "observer": 101570953,
+            "sales-a": 26378055,
+            "sales-b": 86431182,
+            "warehouse": 98611610
+          },
+          "round_ns": 120209433,
+          "step": 2,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 2365666
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 36153747,
+            "buyer": 72708913,
+            "export": 38924131,
+            "finance": 79957600,
+            "lead": 79414223,
+            "maker": 8263712,
+            "observer": 81817939,
+            "sales-a": 78616528,
+            "sales-b": 79007555,
+            "warehouse": 74124674
+          },
+          "round_ns": 92252008,
+          "step": 3,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 14473335
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 87602835,
+            "buyer": 92294297,
+            "export": 59405600,
+            "finance": 64081783,
+            "lead": 92892953,
+            "maker": 64699779,
+            "observer": 17383858,
+            "sales-a": 81354162,
+            "sales-b": 26232826,
+            "warehouse": 50029245
+          },
+          "round_ns": 109407437,
+          "step": 4,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 3307900
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 92914573,
+            "buyer": 63125408,
+            "export": 77530254,
+            "finance": 79242234,
+            "lead": 45063365,
+            "maker": 93195831,
+            "observer": 47916968,
+            "sales-a": 69352703,
+            "sales-b": 96888250,
+            "warehouse": 109537266
+          },
+          "round_ns": 119947655,
+          "step": 5,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 5374048
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 42538050,
+            "buyer": 75760984,
+            "export": 65751133,
+            "finance": 82971962,
+            "lead": 80266318,
+            "maker": 80962024,
+            "observer": 57639331,
+            "sales-a": 49381360,
+            "sales-b": 63312457,
+            "warehouse": 74214813
+          },
+          "round_ns": 91437213,
+          "step": 6,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 3080971
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 22208159,
+            "buyer": 61440639,
+            "export": 67995810,
+            "finance": 71662419,
+            "lead": 74170183,
+            "maker": 81854088,
+            "observer": 67074185,
+            "sales-a": 58144869,
+            "sales-b": 59187052,
+            "warehouse": 76485910
+          },
+          "round_ns": 95606438,
+          "step": 7,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 3618309
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 60608024,
+            "buyer": 96541902,
+            "export": 95754306,
+            "finance": 86749729,
+            "lead": 93466941,
+            "maker": 91716840,
+            "observer": 10515178,
+            "sales-a": 86714160,
+            "sales-b": 87851413,
+            "warehouse": 64937479
+          },
+          "round_ns": 112623367,
+          "step": 8,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 8539660
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 73825066,
+            "buyer": 83680978,
+            "export": 98909059,
+            "finance": 79466012,
+            "lead": 82684044,
+            "maker": 70911693,
+            "observer": 81492070,
+            "sales-a": 92106008,
+            "sales-b": 99839543,
+            "warehouse": 55596303
+          },
+          "round_ns": 117184311,
+          "step": 9,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 2384606
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 121246117,
+            "buyer": 75104948,
+            "export": 90370259,
+            "finance": 41450356,
+            "lead": 119407928,
+            "maker": 39349179,
+            "observer": 89312925,
+            "sales-a": 91722840,
+            "sales-b": 89271375,
+            "warehouse": 78213700
+          },
+          "round_ns": 136621867,
+          "step": 10,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 4401204
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 71916147,
+            "buyer": 49677988,
+            "export": 66558089,
+            "finance": 74901820,
+            "lead": 101073625,
+            "maker": 70924013,
+            "observer": 107941875,
+            "sales-a": 69538941,
+            "sales-b": 96547492,
+            "warehouse": 89807262
+          },
+          "round_ns": 126716995,
+          "step": 11,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 5090050
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 106193686,
+            "buyer": 96731072,
+            "export": 105927946,
+            "finance": 44490108,
+            "lead": 103274163,
+            "maker": 49013952,
+            "observer": 54758958,
+            "sales-a": 54299841,
+            "sales-b": 79908330,
+            "warehouse": 81459841
+          },
+          "round_ns": 124794116,
+          "step": 12,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 5281030
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 63212878,
+            "buyer": 79652191,
+            "export": 60285755,
+            "finance": 78357029,
+            "lead": 89139506,
+            "maker": 58806675,
+            "observer": 44385759,
+            "sales-a": 79716542,
+            "sales-b": 74520262,
+            "warehouse": 35376702
+          },
+          "round_ns": 106379705,
+          "step": 13,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 3546329
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 94636064,
+            "buyer": 57763211,
+            "export": 44685828,
+            "finance": 68711016,
+            "lead": 87745335,
+            "maker": 69242423,
+            "observer": 34059770,
+            "sales-a": 57708191,
+            "sales-b": 60864002,
+            "warehouse": 71267711
+          },
+          "round_ns": 115565260,
+          "step": 14,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 4417874
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 76538530,
+            "buyer": 78916916,
+            "export": 30614410,
+            "finance": 101264744,
+            "lead": 102782575,
+            "maker": 104922593,
+            "observer": 107782496,
+            "sales-a": 57562591,
+            "sales-b": 106626933,
+            "warehouse": 76959598
+          },
+          "round_ns": 119391508,
+          "step": 15,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 2713234
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 49501360,
+            "buyer": 60845223,
+            "export": 115009634,
+            "finance": 88781128,
+            "lead": 114137549,
+            "maker": 88488890,
+            "observer": 85094360,
+            "sales-a": 50186775,
+            "sales-b": 98937858,
+            "warehouse": 105742948
+          },
+          "round_ns": 128251406,
+          "step": 16,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 2396356
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 101817062,
+            "buyer": 64319961,
+            "export": 83468180,
+            "finance": 48809503,
+            "lead": 109166538,
+            "maker": 94024717,
+            "observer": 114126529,
+            "sales-a": 88266180,
+            "sales-b": 56185170,
+            "warehouse": 98745979
+          },
+          "round_ns": 134999886,
+          "step": 17,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 4569224
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 88166391,
+            "buyer": 92099609,
+            "export": 95797067,
+            "finance": 49452559,
+            "lead": 93102563,
+            "maker": 59924248,
+            "observer": 59483460,
+            "sales-a": 31058978,
+            "sales-b": 61031761,
+            "warehouse": 58573155
+          },
+          "round_ns": 107380929,
+          "step": 18,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 2710144
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 63304708,
+            "buyer": 62643071,
+            "export": 62984490,
+            "finance": 69038774,
+            "lead": 95543809,
+            "maker": 100611368,
+            "observer": 49759877,
+            "sales-a": 60872472,
+            "sales-b": 99168627,
+            "warehouse": 91005905
+          },
+          "round_ns": 114315117,
+          "step": 19,
+          "verified_after_reads_ns": null,
+          "write_pair_ns": 2685855
+        }
+      ]
+    },
+    {
+      "burst": {
+        "checked_ns": 156659339,
+        "duration_ns": 173680599,
+        "p95_write_pair_ns": 5232129,
+        "visible_totals": {
+          "alternate": "40",
+          "lead": "40",
+          "warehouse": "40"
+        },
+        "write_pairs_ns": [
+          5751326,
+          3485160,
+          2742194,
+          2634014,
+          3003343,
+          3072441,
+          2748305,
+          2335146,
+          2308076,
+          2948163,
+          4482933,
+          3702658,
+          6498852,
+          2411496,
+          2203117,
+          4374615,
+          2224316,
+          7047889,
+          2263937,
+          5232129,
+          2636564,
+          2147738,
+          2765403,
+          2695755,
+          2691544,
+          2330386,
+          2335316,
+          2496165,
+          2215288,
+          2217017,
+          3468709,
+          2301747,
+          2412015,
+          2421716,
+          2374706,
+          2235637,
+          2274447,
+          2380225,
+          2389797,
+          2322126,
+          5074560,
+          2422296,
+          2752803,
+          2387337,
+          2685304,
+          2515355,
+          2793714,
+          3126611,
+          2698364,
+          2340956,
+          2832914,
+          2363796,
+          2288207,
+          2562425,
+          2436066,
+          2310897,
+          2305156,
+          2250976,
+          2479626,
+          2395616
+        ]
+      },
+      "initial_prepare_ns": 86921128,
+      "p95_http_ns": 102354029,
+      "p95_round_ns": 121472006,
+      "p95_write_pair_ns": 5267329,
+      "preparation": true,
+      "samples": [
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 89279535,
+            "buyer": 88053622,
+            "export": 67580962,
+            "finance": 39166320,
+            "lead": 90944756,
+            "maker": 41580135,
+            "observer": 67993410,
+            "sales-a": 72787293,
+            "sales-b": 92162319,
+            "warehouse": 81351122
+          },
+          "round_ns": 107654167,
+          "step": 0,
+          "verified_after_reads_ns": 289415868,
+          "write_pair_ns": 5217200
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 91028565,
+            "buyer": 101083776,
+            "export": 66539639,
+            "finance": 82709973,
+            "lead": 94013767,
+            "maker": 95908396,
+            "observer": 105847498,
+            "sales-a": 105366861,
+            "sales-b": 93783758,
+            "warehouse": 64241762
+          },
+          "round_ns": 118984200,
+          "step": 1,
+          "verified_after_reads_ns": 288608223,
+          "write_pair_ns": 3705928
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 81771179,
+            "buyer": 82118877,
+            "export": 52675031,
+            "finance": 70524915,
+            "lead": 62645722,
+            "maker": 60170757,
+            "observer": 71435280,
+            "sales-a": 53832604,
+            "sales-b": 60049267,
+            "warehouse": 86041604
+          },
+          "round_ns": 98891958,
+          "step": 2,
+          "verified_after_reads_ns": 290964099,
+          "write_pair_ns": 4082146
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 84864541,
+            "buyer": 95321449,
+            "export": 65242067,
+            "finance": 89063816,
+            "lead": 87650254,
+            "maker": 98977808,
+            "observer": 99472285,
+            "sales-a": 54660329,
+            "sales-b": 65695553,
+            "warehouse": 88033552
+          },
+          "round_ns": 111836432,
+          "step": 3,
+          "verified_after_reads_ns": 252438746,
+          "write_pair_ns": 2707524
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 97680026,
+            "buyer": 90387348,
+            "export": 106192165,
+            "finance": 97698965,
+            "lead": 91022275,
+            "maker": 100577689,
+            "observer": 102535047,
+            "sales-a": 99097027,
+            "sales-b": 105652868,
+            "warehouse": 67787511
+          },
+          "round_ns": 118978510,
+          "step": 4,
+          "verified_after_reads_ns": 242620364,
+          "write_pair_ns": 3118531
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 97004340,
+            "buyer": 96002515,
+            "export": 95526148,
+            "finance": 90903745,
+            "lead": 97980644,
+            "maker": 88982898,
+            "observer": 105101232,
+            "sales-a": 106129396,
+            "sales-b": 49192301,
+            "warehouse": 86622231
+          },
+          "round_ns": 126924063,
+          "step": 5,
+          "verified_after_reads_ns": 240908403,
+          "write_pair_ns": 2673564
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 68437318,
+            "buyer": 88714009,
+            "export": 91000325,
+            "finance": 84115186,
+            "lead": 36650405,
+            "maker": 66018212,
+            "observer": 93360061,
+            "sales-a": 88971417,
+            "sales-b": 59709939,
+            "warehouse": 85752826
+          },
+          "round_ns": 102912344,
+          "step": 6,
+          "verified_after_reads_ns": 242496034,
+          "write_pair_ns": 3833908
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 95667088,
+            "buyer": 94732223,
+            "export": 83887537,
+            "finance": 58064338,
+            "lead": 87772704,
+            "maker": 93416511,
+            "observer": 93688079,
+            "sales-a": 91655921,
+            "sales-b": 88796248,
+            "warehouse": 83285470
+          },
+          "round_ns": 108336692,
+          "step": 7,
+          "verified_after_reads_ns": 241226361,
+          "write_pair_ns": 2599725
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 47180653,
+            "buyer": 64164983,
+            "export": 81439891,
+            "finance": 78151071,
+            "lead": 87991532,
+            "maker": 80299238,
+            "observer": 79675822,
+            "sales-a": 69667631,
+            "sales-b": 35027605,
+            "warehouse": 76024473
+          },
+          "round_ns": 99712314,
+          "step": 8,
+          "verified_after_reads_ns": 242071147,
+          "write_pair_ns": 2698364
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 93399370,
+            "buyer": 97552336,
+            "export": 61980106,
+            "finance": 54026533,
+            "lead": 103537712,
+            "maker": 61589078,
+            "observer": 102354029,
+            "sales-a": 45541632,
+            "sales-b": 45964360,
+            "warehouse": 86272733
+          },
+          "round_ns": 113661351,
+          "step": 9,
+          "verified_after_reads_ns": 240996633,
+          "write_pair_ns": 5267329
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 77723473,
+            "buyer": 86715170,
+            "export": 89836132,
+            "finance": 87969723,
+            "lead": 74957980,
+            "maker": 80803815,
+            "observer": 88291001,
+            "sales-a": 59285612,
+            "sales-b": 68853065,
+            "warehouse": 80704125
+          },
+          "round_ns": 106402335,
+          "step": 10,
+          "verified_after_reads_ns": 237886312,
+          "write_pair_ns": 5100189
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 79058545,
+            "buyer": 52868399,
+            "export": 50809841,
+            "finance": 70895323,
+            "lead": 33911621,
+            "maker": 64190892,
+            "observer": 68625137,
+            "sales-a": 69358462,
+            "sales-b": 24394116,
+            "warehouse": 64630470
+          },
+          "round_ns": 99846243,
+          "step": 11,
+          "verified_after_reads_ns": 243195020,
+          "write_pair_ns": 3047742
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 32019452,
+            "buyer": 84320744,
+            "export": 88451550,
+            "finance": 86322712,
+            "lead": 70967513,
+            "maker": 84057756,
+            "observer": 48796922,
+            "sales-a": 70298737,
+            "sales-b": 73345898,
+            "warehouse": 78224230
+          },
+          "round_ns": 103317852,
+          "step": 12,
+          "verified_after_reads_ns": 242306665,
+          "write_pair_ns": 4754012
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 98619141,
+            "buyer": 97695395,
+            "export": 102063540,
+            "finance": 49079822,
+            "lead": 94608703,
+            "maker": 47447021,
+            "observer": 102410828,
+            "sales-a": 43374314,
+            "sales-b": 36669964,
+            "warehouse": 89594314
+          },
+          "round_ns": 121472006,
+          "step": 13,
+          "verified_after_reads_ns": 241681239,
+          "write_pair_ns": 3873927
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 72559213,
+            "buyer": 72580493,
+            "export": 77206066,
+            "finance": 69958559,
+            "lead": 75725785,
+            "maker": 74237323,
+            "observer": 63843145,
+            "sales-a": 44598158,
+            "sales-b": 43976442,
+            "warehouse": 63924694
+          },
+          "round_ns": 97340547,
+          "step": 14,
+          "verified_after_reads_ns": 241874947,
+          "write_pair_ns": 2279367
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 82554814,
+            "buyer": 98370921,
+            "export": 97634376,
+            "finance": 94601843,
+            "lead": 75939563,
+            "maker": 97117339,
+            "observer": 103596141,
+            "sales-a": 102110009,
+            "sales-b": 96801671,
+            "warehouse": 82538205
+          },
+          "round_ns": 114796284,
+          "step": 15,
+          "verified_after_reads_ns": 241454110,
+          "write_pair_ns": 2679305
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 37819447,
+            "buyer": 57133604,
+            "export": 59923678,
+            "finance": 73088170,
+            "lead": 38346545,
+            "maker": 42031983,
+            "observer": 39337758,
+            "sales-a": 68023410,
+            "sales-b": 68490907,
+            "warehouse": 62989719
+          },
+          "round_ns": 82771044,
+          "step": 16,
+          "verified_after_reads_ns": 254012517,
+          "write_pair_ns": 6151923
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 47124503,
+            "buyer": 14738633,
+            "export": 62025716,
+            "finance": 69362702,
+            "lead": 65128017,
+            "maker": 69071233,
+            "observer": 9533844,
+            "sales-a": 69558801,
+            "sales-b": 67105206,
+            "warehouse": 70799054
+          },
+          "round_ns": 83317020,
+          "step": 17,
+          "verified_after_reads_ns": 241876528,
+          "write_pair_ns": 2772383
+        },
+        {
+          "observers": [
+            "alternate",
+            "lead",
+            "warehouse"
+          ],
+          "quantity": "2",
+          "reads_ns": {
+            "alternate": 77917881,
+            "buyer": 53290126,
+            "export": 79755341,
+            "finance": 45353004,
+            "lead": 36330256,
+            "maker": 71794138,
+            "observer": 13296092,
+            "sales-a": 73015791,
+            "sales-b": 41782284,
+            "warehouse": 77396575
+          },
+          "round_ns": 88111941,
+          "step": 18,
+          "verified_after_reads_ns": 246686819,
+          "write_pair_ns": 2628105
+        },
+        {
+          "observers": [],
+          "quantity": "1",
+          "reads_ns": {
+            "alternate": 83299420,
+            "buyer": 84059716,
+            "export": 67145555,
+            "finance": 56458097,
+            "lead": 55612433,
+            "maker": 66499339,
+            "observer": 30863868,
+            "sales-a": 66648878,
+            "sales-b": 66344380,
+            "warehouse": 69998428
+          },
+          "round_ns": 96169834,
+          "step": 19,
+          "verified_after_reads_ns": 243918465,
+          "write_pair_ns": 2637695
+        }
+      ]
+    }
+  ],
+  "model": "off",
+  "orders": 20,
+  "staff": 10,
+  "synthetic": true
+}
