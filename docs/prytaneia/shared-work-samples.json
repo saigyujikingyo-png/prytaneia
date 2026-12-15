@@ -1,0 +1,78 @@
+{
+  "after_restart": {
+    "accepted_restored": true,
+    "cli_wait": [
+      0
+    ],
+    "explicit_internal_publications": 1,
+    "explicit_reviews": 1
+  },
+  "external_effects": 0,
+  "late": {
+    "affected": 2,
+    "after": [],
+    "before": [
+      "alternate",
+      "lead",
+      "sales-a",
+      "warehouse"
+    ],
+    "consolidated_refs": 3,
+    "orders": 3
+  },
+  "live_reads": {
+    "pending": 10,
+    "shared": [
+      "alternate",
+      "lead",
+      "warehouse"
+    ],
+    "unchanged": [
+      "buyer",
+      "finance",
+      "maker",
+      "observer",
+      "sales-a"
+    ]
+  },
+  "model": "off",
+  "request": {
+    "accepted_without_approval": true,
+    "consolidated_refs": 2,
+    "private_workspace_denied": true,
+    "recipients_including_author": 2
+  },
+  "shift": {
+    "expired_sessions_rejected": 10,
+    "expiring_per_opted_in_user": 1,
+    "hours": 10,
+    "offline_actions": 0,
+    "planned": [
+      "lead",
+      "warehouse"
+    ]
+  },
+  "staff": 10,
+  "stock": {
+    "aligned_individually": 2,
+    "authorized_contributions": [
+      0,
+      3,
+      4
+    ],
+    "available": "10",
+    "observers": [
+      [],
+      [],
+      [
+        "alternate",
+        "lead",
+        "warehouse"
+      ]
+    ],
+    "requested": "12",
+    "shortfall": "2"
+  },
+  "synthetic": true,
+  "ten_person_http_rounds": 5
+}

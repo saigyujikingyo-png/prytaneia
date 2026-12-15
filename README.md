@@ -8,6 +8,8 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 销售和生产还可以各自订阅同一订单的发货日期冲突。承诺发货日早于最早可发货日时，双方会在各自的收件箱中看到日期、相差天数与两条确认依据。双方自行协调，系统保留正式订单原文。
 
+[两张订单合起来缺两件](docs/prytaneia/shared-work.md)演示 Hestia 怎样提前找出跨订单的库存和交期冲突。员工能从自己的工作区提交一个候选稿，邀请已有权限的同事接手复核。交班时还可以登记预计返岗时间，提前发现会过期的依据。十人合成案例覆盖在线等待、离线准备、重新登录和服务重启。
+
 [跨岗位提前预警](docs/prytaneia/order-signals.md)可以核对不同文档里的承诺发货日、生产可发日、来料日期和已复核库存。两份依据放行后，相关岗位无需等整单材料齐备。简报只显示问题类型，打开时按本人当前权限返回这一对字段。系统不代替员工改订单或向客户承诺。
 
 手动上传的草稿和个人工作区单文件上限为 **250 MiB（262,144,000 字节）**。大文件走二进制流，日常查询只需传小型 JSON。详见[文件传输与交期协调](docs/prytaneia/transfers-and-coordination.md)。
@@ -27,7 +29,7 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-early-coordination-20261215 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-shared-work-20261215 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 
@@ -53,6 +55,8 @@ python3 -SB qa_intake.py --out "$R/intake.json"
 cmp "$R/intake.json" docs/prytaneia/intake-samples.json
 python3 -SB qa_order_signals.py --out "$R/signals.json"
 cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
+python3 -SB qa_shared_work.py --out "$R/shared.json"
+cmp "$R/shared.json" docs/prytaneia/shared-work-samples.json
 python3 -ISB qa_model_candidates.py --out "$R/static.json"
 python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 ```
