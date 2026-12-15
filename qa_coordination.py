@@ -2,15 +2,18 @@
 
 import argparse
 import base64
+from contextlib import contextmanager
 import hashlib
 from http.client import HTTPConnection
 import json
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import time
 
 from office_authority import Office, Offline
+from office_web import Server
 from qa_backend import ENTRY, require, server
 
 # Target project, target entity, purpose, and the independent source records.
@@ -44,6 +47,20 @@ PROFILES = {
         ],
     ),
 }
+
+
+@contextmanager
+def loopback(app, client, sink):
+    with Server(0, app, sink) as server:
+        client.port = server.server_port
+        thread = threading.Thread(target=server.serve_forever, args=(0.01,))
+        thread.start()
+        try:
+            yield
+        finally:
+            server.shutdown()
+            thread.join(3)
+            require(not thread.is_alive(), "loopback shutdown")
 
 
 class Client:
@@ -155,7 +172,14 @@ class Client:
     def prepare(self, doc, purpose, head=None):
         view = self.call("editor", "basis.get", doc=doc)
         require(view["basis"] and view["purpose"] == purpose, "unapproved evidence")
-        selected = {item["slot"]: item["value"] for item in view["inputs"]}
+        selected = {
+            item["slot"]: (
+                dict(value=item["value"], unit=item["unit"])
+                if "unit" in item
+                else item["value"]
+            )
+            for item in view["inputs"]
+        }
         text = json.dumps(selected, sort_keys=True)
         basis = self.call("lead", "basis.get", doc=doc)["basis"]
         require(view["basis"] == basis, "approval mismatch")

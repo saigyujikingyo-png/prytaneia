@@ -7,6 +7,7 @@ import collections
 import io
 import json
 import os
+import signal
 import threading
 import time
 from http.server import ThreadingHTTPServer
@@ -14,8 +15,11 @@ from pathlib import Path
 
 from central import Rejected, encode
 from office_authority import Office, Offline
+import office_intake
+import office_drafts
 from office_erp import Observation, guard_observation, observe
-from office_files import fail
+from office_files import fail, sha
+from office_delegation import Checked
 from office_security import JsonHandler, local_origin
 from office_storage import (
     Attachment,
@@ -24,6 +28,7 @@ from office_storage import (
     backup,
     restore,
     release_restore,
+    regular,
 )
 from office_tools import LocalFixtureSink
 
@@ -39,6 +44,8 @@ ROUTES = {
     "release.open": ("template title nonce", ""),
     "release.branches": ("doc head", "before"),
     "basis.get": ("doc", ""),
+    "comparison.get": ("doc comparison ref", ""),
+    "basis.inspect": ("doc slot", ""),
     "basis.scope": ("doc slot target output", ""),
     "basis.decide": (
         "doc slot source version event expected active expires nonce",
@@ -69,15 +76,18 @@ ROUTES = {
     "field.follow": ("doc topic confirmer ttl budget nonce", ""),
     "shipment.follow": ("doc ttl budget nonce", ""),
     "space.put": ("title body ttl nonce", "task"),
-    "space.list": ("", ""),
+    "space.list": ("", "before"),
     "space.get": ("item", "binary"),
     "space.clear": ("item nonce", ""),
     "space.draft": ("item doc parent nonce", ""),
+    "space.drafts.plan": ("entries", ""),
+    "space.drafts.create": ("entries pin nonce", ""),
     "tools": ("doc", ""),
     "batch": ("task intent expires calls", ""),
     "sync": ("source cursor", ""),
     "sync.status": ("source", ""),
     "erp.read": ("scope", ""),
+    "erp.check": ("scope", ""),
     "propose": ("doc v dest purpose body expiry nonce", ""),
     "preview": ("i", ""),
     "approve": ("i digest nonce", ""),
@@ -89,6 +99,8 @@ READS = {
     "me",
     "field.get",
     "basis.get",
+    "comparison.get",
+    "basis.inspect",
     "basis.scope",
     "release.branches",
     "handover",
@@ -105,11 +117,13 @@ READS = {
     "inbox",
     "inbox.page",
     "space.list",
+    "space.drafts.plan",
     "space.get",
     "tools",
     "batch",
     "sync.status",
     "erp.read",
+    "erp.check",
     "preview",
     "health",
 }
@@ -189,7 +203,7 @@ def _metadata(headers):
     return data
 
 
-def dispatch(a, actor, op, p, sink):
+def dispatch(a, actor, op, p, sink, *, login=None):
     if op not in ROUTES or not isinstance(p, dict):
         fail(404, "Unknown command")
     req, opt = (set(x.split()) for x in ROUTES[op])
@@ -218,6 +232,12 @@ def dispatch(a, actor, op, p, sink):
                 else "ready"
             },
         }
+    if op == "basis.inspect":
+        return a.inspect_basis(actor, **p, login=login)
+    if op == "basis.decide":
+        return a.attest(actor, **p, login=login)
+    if op == "erp.check":
+        return a.erp.read(actor, p["scope"], login)
     if op == "erp.read":
         return observe(a, actor, **p)
     if op == "draft":
@@ -235,6 +255,10 @@ def dispatch(a, actor, op, p, sink):
         return a.workspace_put(actor, **dict(p, body=b64(p["body"])))
     if op == "space.draft":
         return a.workspace_draft(actor, **p)
+    if op == "space.drafts.plan":
+        return office_drafts.preview(a, actor, **p)
+    if op == "space.drafts.create":
+        return office_drafts.create(a, actor, **p)
     if op == "restore":
         return a.publish(actor, **p, restore=True)
     if op == "download":
@@ -274,8 +298,8 @@ def dispatch(a, actor, op, p, sink):
         "release.open": a.open_release,
         "release.branches": a.release_branches,
         "basis.get": a.basis,
+        "comparison.get": a.comparison,
         "basis.scope": a.basis_scope,
-        "basis.decide": a.attest,
         "handover": a.handover,
         "briefing": a.briefing,
         "briefing.mark": a.mark_briefing,
@@ -315,6 +339,20 @@ def stamp(a, op=None):
         now = a.now()
         return (
             a.checkpoint(),
+            a.erp.stamp(now)
+            if op
+            in {
+                "handover",
+                "basis.get",
+                "comparison.get",
+                "basis.inspect",
+                "preview",
+                "briefing",
+                "briefing.mark",
+                "basis.decide",
+                "release.branches",
+            }
+            else None,
             # Dispatch writes a change. Settlement only updates the existing
             # proposal, so an in-flight count also fences outstanding reads.
             # A new dispatch cannot hide a transition: it changes checkpoint.
@@ -354,7 +392,7 @@ class Server(ThreadingHTTPServer):
             return
         try:
             super().process_request(request, address)
-        except BaseException:
+        except Exception:
             self.net_slots.release()
             raise
 
@@ -506,9 +544,10 @@ class Handler(JsonHandler):
             session_check()
             if binary:
                 data["body"] = _Upload(self.rfile, n, session_check)
+            login = sha(token.encode()) if self.server.gateway is None else None
             binding = a._session_check.set(session_check)
             try:
-                result = dispatch(a, actor, op, data, self.server.sink)
+                result = dispatch(a, actor, op, data, self.server.sink, login=login)
             finally:
                 a._session_check.reset(binding)
 
@@ -518,6 +557,8 @@ class Handler(JsonHandler):
                 nonlocal unchanged, current
                 with a.cv:
                     session_check()
+                    if isinstance(result, Checked):
+                        a.erp.guard(actor, login, result)
                     if isinstance(result, Observation):
                         guard_observation(a, actor, result)
                     if isinstance(result, Attachment):
@@ -543,6 +584,13 @@ class Handler(JsonHandler):
                         # A long poll may have waited across many commits.
                         # Only release the exact view still visible to this
                         # session. A co-worker's unrelated commit is silent.
+                        if op in ("space.drafts.plan", "space.drafts.create"):
+                            current = stamp(a, op)
+                            office_drafts.recheck(
+                                a, actor, data["entries"], result["pin"]
+                            )
+                            if current == stamp(a, op):
+                                return
                         if op == "briefing":
                             current = stamp(a, op)
                             if a.briefing(actor)["revision"] == result[
@@ -556,7 +604,7 @@ class Handler(JsonHandler):
                     return self.send_parts(
                         200, chunks, result.size, "application/octet-stream", guard
                     )
-            if isinstance(result, Observation):
+            if isinstance(result, (Observation, Checked)):
                 return self.send_body(200, encode(result.body).encode(), guard=guard)
             if isinstance(result, bytes):
                 return self.send_body(200, result, "application/octet-stream", guard)
@@ -581,6 +629,40 @@ class Handler(JsonHandler):
     do_POST = serve
 
 
+def serve_api(server):
+    """CLI owner only. Finish accepted requests before closing the ledger."""
+    stopping = False
+
+    def request_stop(*_):
+        # Never throw from Thread.start(). A worker can already have returned
+        # its semaphore slot while the accepting thread is still inside start.
+        nonlocal stopping
+        stopping = True
+
+    previous = {}
+    try:
+        with server:
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                previous[sig] = signal.signal(sig, request_stop)
+            server.timeout = 0.1
+            print(
+                f"Prytaneia API http://127.0.0.1:{server.server_port}/api/", flush=True
+            )
+            while not stopping:
+                server.handle_request()
+    finally:
+        # The listener is closed. Account for every admitted handler before
+        # closing SQLite. ThreadingMixIn may otherwise join a thread whose
+        # start failed. Failed admissions return their slot synchronously.
+        try:
+            for _ in range(server.connection_limit):
+                server.net_slots.acquire()
+            server.net_slots.release(server.connection_limit)
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+
+
 def demo_seed(a):
     people = ["alice", "ben", "cara", "dan", "eli", "faye", "gia", "hui", "ian", "jo"]
     return a.seed(
@@ -590,9 +672,79 @@ def demo_seed(a):
     )
 
 
+def _operator_json(path, limit=128 << 10):
+    with regular(path) as f:
+        source = f.read(limit + 1)
+    if len(source) > limit:
+        fail(413, "Operator file too large")
+    return json.loads(source.decode("utf-8"), object_pairs_hook=_unique)
+
+
+def _intake_args(sub):
+    for name in ("capacity", "plan-import", "apply-import", "import-status"):
+        parser = sub.add_parser(name)
+        parser.add_argument("--data", required=True, type=Path)
+        if name == "capacity":
+            parser.add_argument("--expect-bytes", type=int)
+            parser.add_argument("--limit-bytes", type=int)
+            parser.add_argument("--nonce")
+            continue
+        parser.add_argument("--actor", required=True)
+        if name != "import-status":
+            parser.add_argument("--approved-root", required=True, type=Path)
+        if name == "plan-import":
+            parser.add_argument("--selection", required=True, type=Path)
+            parser.add_argument("--out", required=True, type=Path)
+        else:
+            parser.add_argument("--pin", required=True)
+            parser.add_argument("--nonce", required=True)
+            if name == "apply-import":
+                parser.add_argument("--plan", required=True, type=Path)
+
+
+def _intake(a, args):
+    if args.cmd == "capacity":
+        if all(x is None for x in (args.limit_bytes, args.expect_bytes, args.nonce)):
+            return office_intake.capacity(a)
+        return office_intake.set_capacity(
+            a, args.expect_bytes, args.limit_bytes, args.nonce
+        )
+    if args.cmd == "plan-import":
+        selection = _operator_json(args.selection)
+        if not isinstance(selection, dict) or set(selection) != {"files"}:
+            fail(400, "Expected an explicit file selection")
+        result = office_intake.preview(
+            a, args.actor, args.approved_root, selection["files"]
+        )
+        if args.out.resolve().is_relative_to(a.store.root.resolve()):
+            fail(400, "Save the plan outside the service")
+        # Never overwrite a plan, source or link. Save names only in the operator file.
+        with os.fdopen(
+            os.open(
+                args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600
+            ),
+            "wb",
+        ) as f:
+            f.write(encode(result.pop("plan")).encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
+        return result
+    if args.cmd == "apply-import":
+        return office_intake.apply_import(
+            a,
+            args.actor,
+            args.approved_root,
+            _operator_json(args.plan),
+            args.pin,
+            args.nonce,
+        )
+    return office_intake.import_status(a, args.actor, args.pin, args.nonce)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
+    _intake_args(sub)
     for name in ("init-demo", "serve", "backup", "gc", "inventory", "import", "rotate"):
         r = sub.add_parser(name)
         r.add_argument("--data", required=True, type=Path)
@@ -639,15 +791,16 @@ def main():
         r.add_argument("--data", required=True, type=Path)
         r.add_argument("--pin", required=True)
     args = p.parse_args()
+    intake = args.cmd in ("capacity", "plan-import", "apply-import", "import-status")
+    if intake and not (args.data / "ledger.sqlite").is_file():
+        p.error("An existing ledger is required")
     if args.cmd == "configure-release":
-        from office_storage import regular
-
         with regular(args.plan) as f:
             raw = f.read(65537)
         if len(raw) > 65536:
             p.error("Oversized release plan")
         plan = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
-        if not isinstance(plan, dict) or set(plan) - {"reusable"} != {
+        if not isinstance(plan, dict) or set(plan) - {"reusable", "checks"} != {
             "doc",
             "purpose",
             "inputs",
@@ -657,6 +810,8 @@ def main():
             "nonce",
         }:
             p.error("Invalid release plan fields")
+        if "checks" in plan and not isinstance(plan["checks"], list):
+            p.error("Omit checks or supply a list")
         if not (args.data / "ledger.sqlite").is_file():
             p.error("An existing ledger is required")
     if args.cmd == "restore":
@@ -690,7 +845,14 @@ def main():
         engine = LocalChat(args.base_url, args.served_model)
     a = Office(args.data, engine, workers=2 if args.cmd == "serve" else 0)
     try:
-        if args.cmd == "init-demo":
+        if intake:
+            try:
+                print(encode(_intake(a, args)))
+            except Rejected as exc:
+                p.error(str(exc))
+            except (OSError, ValueError, RecursionError):
+                p.error("Check the private paths, available space and operator files")
+        elif args.cmd == "init-demo":
             with os.fdopen(
                 os.open(
                     args.tokens,
@@ -722,7 +884,6 @@ def main():
             gateway = None
             if args.gateway_key:
                 from office_security import Gateway
-                from office_storage import regular
 
                 with regular(args.gateway_key) as f:
                     if os.fstat(f.fileno()).st_mode & 0o077:
@@ -731,33 +892,24 @@ def main():
                     if len(secret) > 128:
                         raise ValueError("Invalid gateway key")
                     gateway = Gateway(secret)
-            with Server(args.port, a, sink, gateway) as server:
-                print(
-                    f"Prytaneia API http://127.0.0.1:{server.server_port}/api/",
-                    flush=True,
-                )
-                try:
-                    server.serve_forever()
-                except KeyboardInterrupt:
-                    pass
+            serve_api(Server(args.port, a, sink, gateway))
         elif args.cmd == "backup":
             print(backup(a, args.out))
         elif args.cmd == "gc":
             print(
                 encode(
                     {
-                        "orphans": a.collect_orphans(),
                         "expired_workspace": a.clean_workspace(),
+                        "orphans": a.collect_orphans(),
                     }
                 )
             )
         elif args.cmd == "inventory":
             print(encode(a.inventory(args.approved_root, args.name)))
         elif args.cmd == "import":
-            from office_storage import regular
-
-            with regular(args.manifest) as f:
-                manifest = json.loads(f.read(8192))
+            manifest = _operator_json(args.manifest, 8192)
+            if not isinstance(manifest, dict):
+                p.error("A file inventory is required")
             print(
                 encode(
                     a.import_fixture(

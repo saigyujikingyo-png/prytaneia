@@ -7,11 +7,12 @@ from contextvars import ContextVar
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
 from office_briefing import Briefing
+from office_delegation import DelegatedERP
 from office_coordination import Coordination
 from office_fields import FIELD_ADAPTERS, Fields, shipment_alert, shipment_status
 from office_files import Files, fail, finite, scalar, sha
 from office_schema import VERSION, migrate, backup_legacy
-from office_storage import Objects, private_dir
+from office_storage import Objects, object_limit, private_dir
 from office_tools import Tools
 
 
@@ -46,6 +47,7 @@ class Office(Briefing, Coordination, Fields, Files, Tools, Central):
         # Request credentials remain local to the authenticated caller. Workers
         # and offline commands continue to use the durable authority directly.
         self._session_check = ContextVar("session_check", default=None)
+        self.erp = DelegatedERP(self)
         self._waiting = set()
         self._pending_revocations = None
         self._write_deadline = None
@@ -70,6 +72,7 @@ class Office(Briefing, Coordination, Fields, Files, Tools, Central):
 
     def _install_alpha(self, path, existing):
         migrate(self.db, path, existing)
+        self.store.limit = object_limit(self.db)
         # An ambiguous send is never reissued after owner restart.
         with self.db:
             self.db.execute(

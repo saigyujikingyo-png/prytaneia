@@ -71,7 +71,7 @@ class Access:
 @dataclass(frozen=True)
 class Sample:
     access: Access
-    revision: str | None
+    revision: str | int | None
     data: str
     status: str
 
@@ -127,7 +127,10 @@ def _check_reply(raw, query, sample):
             "data",
         }:
             raise ValueError
-        if reply["revision"] != sample.revision:
+        if (
+            type(reply["revision"]) is not type(sample.revision)
+            or reply["revision"] != sample.revision
+        ):
             return None, "stale"
         data = reply["data"]
         if not isinstance(data, dict) or set(data) != set(VIEWS[sample.access.view]):
@@ -146,6 +149,45 @@ class Observation:
     scope: str
     sample: Sample
     body: dict
+
+
+def fixture_reply(query, sample):
+    # Fixture only. No external request, write or LLM fallback.
+    result = dict(status=sample.status, request_sha256=sha(encode(query).encode()))
+    if sample.status == "ok":
+        result.update(revision=sample.revision, data=json.loads(sample.data))
+    return encode(result).encode()
+
+
+def read_body(raw, q, sample):
+    scope = q["scope"]
+    data, status = _check_reply(raw, q, sample)
+    if status in ("denied", "absent"):
+        fail()
+    if status == "stale":
+        fail(409, "Refresh the read authorization")
+    if status == "unavailable":
+        fail(503, "Read unavailable")
+    # Never infer a confirmed date or quantity from incomplete evidence.
+    # A known revision can still explicitly flag a disputed observation.
+    if status == "ok":
+        if data.get("review_required", False):
+            status, data = "review_required", None
+        else:
+            status = "observed"
+    elif status not in WITHHELD:
+        fail(502, "Unsupported synthetic ERP response")
+    body = dict(
+        scope=scope,
+        synthetic=True,
+        resource=q["resource"],
+        view=q["view"],
+        purpose=q["purpose"],
+        revision=sample.revision,
+        status=status,
+        data=data,
+    )
+    return body
 
 
 class SyntheticERP:
@@ -244,12 +286,7 @@ class SyntheticERP:
         if not row or tuple(row) != (grant.version, grant.epoch):
             fail(409, "Refresh the read authorization")
 
-    def _reply(self, query, sample):
-        # Fixture only. No external request, write or LLM fallback.
-        result = dict(status=sample.status, request_sha256=sha(encode(query).encode()))
-        if sample.status == "ok":
-            result.update(revision=sample.revision, data=json.loads(sample.data))
-        return encode(result).encode()
+    _reply = staticmethod(fixture_reply)
 
     def read(self, actor, scope):
         with self.app.cv:
@@ -263,32 +300,7 @@ class SyntheticERP:
             fail(503, "Read unavailable")
         with self.app.cv:
             self._check(actor, scope, sample)
-            data, status = _check_reply(raw, q, sample)
-            if status in ("denied", "absent"):
-                fail()
-            if status == "stale":
-                fail(409, "Refresh the read authorization")
-            if status == "unavailable":
-                fail(503, "Read unavailable")
-            # Never infer a confirmed date or quantity from incomplete evidence.
-            # A known revision can still explicitly flag a disputed observation.
-            if status == "ok":
-                if data.get("review_required", False):
-                    status, data = "review_required", None
-                else:
-                    status = "observed"
-            elif status not in WITHHELD:
-                fail(502, "Unsupported synthetic ERP response")
-            body = dict(
-                scope=scope,
-                synthetic=True,
-                resource=q["resource"],
-                view=q["view"],
-                purpose=q["purpose"],
-                revision=sample.revision,
-                status=status,
-                data=data,
-            )
+            body = read_body(raw, q, sample)
             return Observation(scope, sample, body)
 
 

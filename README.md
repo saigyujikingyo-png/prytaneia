@@ -2,24 +2,32 @@
 
 Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获授权的调用方提供文件版本、权限、审批、持续任务、确定性工具和收件回执。组织智能体 Hestia 按同一套规则服务员工和管理者。用户身份、私人工作区和可读范围分别核验。Galatea 的具身研究保持独立。
 
-[产品边界与历史地址](docs/prytaneia/README.md) · [设计来源](docs/alpha/overview-zh.md) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [验收矩阵](docs/alpha/acceptance.md)
+[产品边界与历史地址](docs/prytaneia/README.md) · [产品原则与设计来源](docs/alpha/overview-zh.md#产品原则) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [验收矩阵](docs/alpha/acceptance.md)
 
 例如，销售通过 API 登记「采购确认交期后通知我」，断开连接后任务仍然有效。采购按正式版本确认交期，销售凭自己的权限取回带来源的回执。改期后新回执引用旧回执。撤回或失权后，再次读取会隐去旧内容。这个流程可以关闭推理运行。
 
 销售和生产还可以各自订阅同一订单的发货日期冲突。承诺发货日早于最早可发货日时，双方会在各自的收件箱中看到日期、相差天数与两条确认依据。双方自行协调，系统保留正式订单原文。
 
+[跨岗位提前预警](docs/prytaneia/order-signals.md)可以核对不同文档里的承诺发货日、生产可发日、来料日期和已复核库存。两份依据放行后，相关岗位无需等整单材料齐备。简报只显示问题类型，打开时按本人当前权限返回这一对字段。系统不代替员工改订单或向客户承诺。
+
 手动上传的草稿和个人工作区单文件上限为 **250 MiB（262,144,000 字节）**。大文件走二进制流，日常查询只需传小型 JSON。详见[文件传输与交期协调](docs/prytaneia/transfers-and-coordination.md)。
+
+[资料交接与 Office Git 入库](docs/prytaneia/intake.md)从员工主动交付的文件清单开始。受信操作员预演后代收，收件人在自己的简报里看到件数和到期时间。员工指定目标文档并确认后，系统跳过与正式版完全相同的文件，为改动建立草稿。只有原来的复核和发布流程能更新正式版本。
 
 同一份报价还可以依赖不同主体的质量、库存和采购确认。经办人按岗位查看待办，显式展开获准字段。复核、发布和本地模拟发件都检查同一组依据。旧报价曾经送达时，系统保留更正提示。[跨主体协作、分支与十人交接](docs/prytaneia/coordination.md)给出了可运行的合成案例。
 
 质检放行给生产后，可以另行指定一份报价，允许使用生产复核过的交期。任一来源失效，待发件会被拦下，已送达的旧件会留下更正提示。员工可在交班时标记自己的待办，返回时按现权取回变化。[交接与两级放行](docs/prytaneia/continuity.md)给出了操作流程和十人合成测试。ERP 目前只有[默认关闭的只读合成接口](docs/prytaneia/erp-contract.md)。查询成功也可能需要人工复核或缺少依据。单据上的计划日期不能直接当作可发承诺。
 
+**个人交付更快时，团队还能及时核对吗？** [一张订单的对照实验](docs/prytaneia/coordination-window.md)让销售、仓库和货运各持有一份已批准的材料。变更交期后，合成流程在下次人工核对前拦下 12 次过期提交。若只变版本、交期未变，严格核验也多触发了 3 份复核。[按工作用途核对](docs/prytaneia/coordination-window.md#四什么时候可以不打扰员工)进一步区分变更的影响。只改内部备注，三份原决定都能保留。只改目的地，货运需要复核。这个能力限于明确配置了依据的本机合成流程。
+
+**改一行备注，三个人都要重新确认吗？** [Office Git 按用途核对](docs/prytaneia/record-review.md)让 Hestia 逐次核对已登记的字段。在销售、仓库、货运的合成对照中，每 24 份材料有 16 份受影响。交付前的复核和交付后的更正都由 24 份减至 16 份。其余 8 份对应岗位的简报保持不变。普通文件仍按整版处理。
+
 ## 获取这个版本
 
-项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择本次后端开发分支。历史分支和早期原型的界面及命令可能不同。
+项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-continuity-20261213 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-early-coordination-20261215 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 
@@ -36,11 +44,22 @@ python3 -SB qa_backend.py --out "$R/backend.json"
 cat "$R/backend.json"
 python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
+python3 -SB qa_delegation.py --out "$R/roles.json"
+python3 -SB qa_commitments.py --out "$R/commitments.json"
+python3 -SB qa_revalidation.py --out "$R/revalidation.json"
+python3 -SB qa_records.py --out "$R/records.json"
+cmp "$R/records.json" docs/prytaneia/records-samples.json
+python3 -SB qa_intake.py --out "$R/intake.json"
+cmp "$R/intake.json" docs/prytaneia/intake-samples.json
+python3 -SB qa_order_signals.py --out "$R/signals.json"
+cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
+python3 -ISB qa_model_candidates.py --out "$R/static.json"
+python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 ```
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。
 
-[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。企业配置已选定双 RTX PRO 4000 Blackwell 与 Qwen4-35B-A3B NVFP4，硬件资格单列于[部署说明](docs/alpha/hardware.md)。下文保留历史单卡实验。
+[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。企业目标为两张 RTX PRO 4000 Blackwell，Hestia 的候选改为 **Gemma 4 31B 或 Qwen 27B**。具体版本、量化和部署方式待验证。参见[模型候选、192 份办公输入与容量核算](docs/prytaneia/model-selection.md)。下文保留历史单卡实验。
 
 ## 引擎里的办公分支
 

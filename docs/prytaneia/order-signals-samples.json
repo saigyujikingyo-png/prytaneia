@@ -1,0 +1,1243 @@
+{
+  "employee_count": 10,
+  "model": "off",
+  "observed_episodes": {
+    "check_inputs": 3,
+    "coordinate": 4,
+    "early_conflicts": 3
+  },
+  "original": [
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "one_side"
+    },
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "sales_promised"
+    },
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "purchase_late"
+    },
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "stock_disputed"
+    },
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "stock_checked_zero"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "all_signed"
+    },
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "promise_withdrawn"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "dispatch_equal"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "parts_early"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "wrong_unit"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "equal_stock"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "bad_date"
+    },
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "new_not_released"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "fresh_late"
+    },
+    {
+      "all_released": false,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "expiry"
+    },
+    {
+      "all_released": true,
+      "expanded": [],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "settled"
+    }
+  ],
+  "person_check_snapshots": {
+    "check_inputs": 6,
+    "coordinate": 34,
+    "early_conflicts": 20
+  },
+  "requests": {
+    "original": {
+      "briefings": 160,
+      "single_pair_reads": 0
+    },
+    "routed": {
+      "briefings": 160,
+      "single_pair_reads": 40
+    }
+  },
+  "routed": [
+    {
+      "all_released": false,
+      "began": [],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "waiting",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "waiting",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "waiting",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "one_side"
+    },
+    {
+      "all_released": false,
+      "began": [
+        [
+          "shipment",
+          "coordinate"
+        ]
+      ],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "waiting",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "waiting",
+          "supply": "arrival"
+        },
+        {
+          "days_late": 2,
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "conflict",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "warehouse": []
+      },
+      "phase": "sales_promised"
+    },
+    {
+      "all_released": false,
+      "began": [
+        [
+          "parts",
+          "coordinate"
+        ]
+      ],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "waiting",
+          "supply": "available"
+        },
+        {
+          "days_late": 1,
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "conflict",
+          "supply": "arrival"
+        },
+        {
+          "days_late": 2,
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "conflict",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "parts",
+            "coordinate"
+          ],
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "warehouse": []
+      },
+      "phase": "purchase_late"
+    },
+    {
+      "all_released": false,
+      "began": [
+        [
+          "balance",
+          "check_inputs"
+        ]
+      ],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "reason": "review_required",
+          "state": "unverified",
+          "supply": "available"
+        },
+        {
+          "days_late": 1,
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "conflict",
+          "supply": "arrival"
+        },
+        {
+          "days_late": 2,
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "conflict",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "balance",
+            "check_inputs"
+          ],
+          [
+            "parts",
+            "coordinate"
+          ],
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "warehouse": [
+          [
+            "balance",
+            "check_inputs"
+          ]
+        ]
+      },
+      "phase": "stock_disputed"
+    },
+    {
+      "all_released": false,
+      "began": [
+        [
+          "balance",
+          "coordinate"
+        ]
+      ],
+      "ended": [
+        [
+          "balance",
+          "check_inputs"
+        ]
+      ],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "shortfall": "20",
+          "state": "conflict",
+          "supply": "available",
+          "unit": "pcs"
+        },
+        {
+          "days_late": 1,
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "conflict",
+          "supply": "arrival"
+        },
+        {
+          "days_late": 2,
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "conflict",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "balance",
+            "coordinate"
+          ],
+          [
+            "parts",
+            "coordinate"
+          ],
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "warehouse": [
+          [
+            "balance",
+            "coordinate"
+          ]
+        ]
+      },
+      "phase": "stock_checked_zero"
+    },
+    {
+      "all_released": true,
+      "began": [],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "shortfall": "20",
+          "state": "conflict",
+          "supply": "available",
+          "unit": "pcs"
+        },
+        {
+          "days_late": 1,
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "conflict",
+          "supply": "arrival"
+        },
+        {
+          "days_late": 2,
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "conflict",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "balance",
+            "coordinate"
+          ],
+          [
+            "parts",
+            "coordinate"
+          ],
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "warehouse": [
+          [
+            "balance",
+            "coordinate"
+          ]
+        ]
+      },
+      "phase": "all_signed"
+    },
+    {
+      "all_released": false,
+      "began": [],
+      "ended": [
+        [
+          "shipment",
+          "coordinate"
+        ]
+      ],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "shortfall": "20",
+          "state": "conflict",
+          "supply": "available",
+          "unit": "pcs"
+        },
+        {
+          "days_late": 1,
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "conflict",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "waiting",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "balance",
+            "coordinate"
+          ],
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [],
+        "warehouse": [
+          [
+            "balance",
+            "coordinate"
+          ]
+        ]
+      },
+      "phase": "promise_withdrawn"
+    },
+    {
+      "all_released": true,
+      "began": [],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "shortfall": "20",
+          "state": "conflict",
+          "supply": "available",
+          "unit": "pcs"
+        },
+        {
+          "days_late": 1,
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "conflict",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "aligned",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "balance",
+            "coordinate"
+          ],
+          [
+            "parts",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [],
+        "warehouse": [
+          [
+            "balance",
+            "coordinate"
+          ]
+        ]
+      },
+      "phase": "dispatch_equal"
+    },
+    {
+      "all_released": true,
+      "began": [],
+      "ended": [
+        [
+          "parts",
+          "coordinate"
+        ]
+      ],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "shortfall": "20",
+          "state": "conflict",
+          "supply": "available",
+          "unit": "pcs"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "aligned",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "balance",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [],
+        "warehouse": [
+          [
+            "balance",
+            "coordinate"
+          ]
+        ]
+      },
+      "phase": "parts_early"
+    },
+    {
+      "all_released": true,
+      "began": [
+        [
+          "balance",
+          "check_inputs"
+        ]
+      ],
+      "ended": [
+        [
+          "balance",
+          "coordinate"
+        ]
+      ],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "reason": "different_sku_or_unit",
+          "state": "unverified",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "aligned",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "balance",
+            "check_inputs"
+          ]
+        ],
+        "quality": [],
+        "sales": [],
+        "warehouse": [
+          [
+            "balance",
+            "check_inputs"
+          ]
+        ]
+      },
+      "phase": "wrong_unit"
+    },
+    {
+      "all_released": true,
+      "began": [],
+      "ended": [
+        [
+          "balance",
+          "check_inputs"
+        ]
+      ],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "aligned",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "aligned",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "equal_stock"
+    },
+    {
+      "all_released": true,
+      "began": [
+        [
+          "shipment",
+          "check_inputs"
+        ]
+      ],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "aligned",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "reason": "invalid_format",
+          "state": "unverified",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "shipment",
+            "check_inputs"
+          ]
+        ],
+        "quality": [],
+        "sales": [
+          [
+            "shipment",
+            "check_inputs"
+          ]
+        ],
+        "warehouse": []
+      },
+      "phase": "bad_date"
+    },
+    {
+      "all_released": false,
+      "began": [],
+      "ended": [
+        [
+          "shipment",
+          "check_inputs"
+        ]
+      ],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "aligned",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "waiting",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "new_not_released"
+    },
+    {
+      "all_released": true,
+      "began": [
+        [
+          "shipment",
+          "coordinate"
+        ]
+      ],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "aligned",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "days_late": 3,
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "conflict",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "quality": [],
+        "sales": [
+          [
+            "shipment",
+            "coordinate"
+          ]
+        ],
+        "warehouse": []
+      },
+      "phase": "fresh_late"
+    },
+    {
+      "all_released": false,
+      "began": [],
+      "ended": [
+        [
+          "shipment",
+          "coordinate"
+        ]
+      ],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "aligned",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "waiting",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "expiry"
+    },
+    {
+      "all_released": true,
+      "began": [],
+      "ended": [],
+      "expanded": [
+        {
+          "id": "balance",
+          "kind": "stock",
+          "need": "demand",
+          "state": "aligned",
+          "supply": "available"
+        },
+        {
+          "id": "parts",
+          "kind": "materials",
+          "need": "start",
+          "state": "aligned",
+          "supply": "arrival"
+        },
+        {
+          "id": "shipment",
+          "kind": "dispatch",
+          "need": "promise",
+          "state": "aligned",
+          "supply": "ready"
+        }
+      ],
+      "per_person": {
+        "admin": [],
+        "buyer": [],
+        "export": [],
+        "finance1": [],
+        "finance2": [],
+        "manager": [],
+        "production": [],
+        "quality": [],
+        "sales": [],
+        "warehouse": []
+      },
+      "phase": "settled"
+    }
+  ],
+  "synthetic": true
+}

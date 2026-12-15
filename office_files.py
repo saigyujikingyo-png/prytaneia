@@ -68,12 +68,15 @@ class Files:
                 check(False)
             self.db.execute("BEGIN IMMEDIATE")
             pending = self._pending_revocations = []
+            erp_revision = self.erp.serial
             self._write_deadline = math.inf
             try:
                 yield
                 self.fault("before_commit")
                 if check:
                     check(True)
+                if not settlement and self.erp.serial != erp_revision:
+                    fail(409, "Source changed during transaction")
                 if self.now() >= self._write_deadline:
                     fail(409, "Command authority or evidence expired")
                 self.db.commit()
@@ -468,7 +471,7 @@ class Files:
                             (staged.digest, staged.digest),
                         )
                     if not live:
-                        target.unlink()
+                        self.store.discard(target)
                         fsync_dir(self.store.objects)
 
     def draft(self, actor, doc, stream, parent, source, nonce, *, source_check=None):
@@ -505,39 +508,43 @@ class Files:
                 fail(409, "Workspace contents changed")
 
             def save():
-                if self.one("SELECT head FROM docs WHERE id=?", (doc,))[0] != parent:
-                    fail(409, "Formal head changed")
-                if (
-                    self.one("SELECT count(*) FROM versions WHERE doc=?", (doc,))[0]
-                    >= 4096
-                ):
-                    fail(429, "Version budget reached")
-                v = key()
-                self.db.execute(
-                    "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?)",
-                    (
-                        v,
-                        doc,
-                        parent,
-                        source,
-                        actor,
-                        "draft",
-                        digest,
-                        size,
-                        self.now(),
-                    ),
+                return self._insert_draft(
+                    actor, doc, parent, source, digest, size, origin
                 )
-                if origin is not None:
-                    self.db.execute(
-                        "INSERT INTO draft_basis VALUES(?,?,?)",
-                        (v, origin["task"], origin["source_signature"]),
-                    )
-                self.event("draft", doc, actor)
-                return {"draft": v}
 
             return self.remember(
                 actor, "draft", nonce, [doc, parent, source, digest, size], save
             )
+
+    def _insert_draft(self, actor, doc, parent, source, digest, size, origin):
+        """The caller has verified the live source, object and policy in this write."""
+        self.need(actor, doc, "edit")
+        if self.one("SELECT head FROM docs WHERE id=?", (doc,))[0] != parent:
+            fail(409, "Formal head changed")
+        if self.one("SELECT count(*) FROM versions WHERE doc=?", (doc,))[0] >= 4096:
+            fail(429, "Version budget reached")
+        v = key()
+        self.db.execute(
+            "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?)",
+            (
+                v,
+                doc,
+                parent,
+                source,
+                actor,
+                "draft",
+                digest,
+                size,
+                self.now(),
+            ),
+        )
+        if origin is not None:
+            self.db.execute(
+                "INSERT INTO draft_basis VALUES(?,?,?)",
+                (v, origin["task"], origin["source_signature"]),
+            )
+        self.event("draft", doc, actor)
+        return {"draft": v}
 
     def _current_draft(self, actor, row):
         if not row["source"].startswith("workspace:"):
@@ -671,8 +678,10 @@ class Files:
                 return settled
             r = self.version(actor, doc, v)
         # Verify immutable bytes before entering the DB transaction.
+        verified = None
         if r["bytes"] <= MAX_INLINE:
-            if len(self.store.read(r["blob"])) != r["bytes"]:
+            verified = self.store.read(r["blob"])
+            if len(verified) != r["bytes"]:
                 fail(503, "Object size mismatch")
         else:
             with self.store.verified(r["blob"], r["bytes"]):
@@ -710,8 +719,9 @@ class Files:
                         self.now(),
                     ),
                 )
-                self.db.execute("UPDATE docs SET head=? WHERE id=?", (new, doc))
                 e = self.event("publish", doc, actor)
+                self._check_record_publication(doc, new, e, verified, restore)
+                self.db.execute("UPDATE docs SET head=? WHERE id=?", (new, doc))
                 self.reconcile(doc, e)
                 return {"version": new}
 
@@ -766,6 +776,9 @@ class Files:
                         and path.name not in keep
                         and time.time() - path.lstat().st_mtime >= grace
                     ):
-                        path.unlink()
+                        if directory == self.store.objects:
+                            self.store.discard(path)
+                        else:
+                            path.unlink()
                         removed += 1
             return removed

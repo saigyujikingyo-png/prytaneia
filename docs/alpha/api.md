@@ -54,6 +54,30 @@ Request downloads using JSON. `download` accepts `{"doc":"d","v":"version-id"}` 
 
 The older JSON `body` field accepts standard base64 for files up to 2 MiB. The entire JSON request is limited to 3 MiB. Larger inline content, `read` or default `space.get` requests return 413. Large formal files remain discoverable by title under the usual privileges. Search skips their bodies and `diff` reports verified binary equality. The model evidence budget (24,000 bytes), deterministic tool result budget (32,768 encoded bytes) and simulated delivery attachment limit (2 MiB) remain independent of file storage.
 
+## Employee file handover
+
+`space.list` returns up to 100 visible, unexpired items, newest first. To continue, pass `{"before":"last-visible-item-id"}`. Start again if the cursor was removed, expired or lost its authorization. An operator intake has `origin` set to `local-operator`. Older items without attribution and ordinary user uploads omit this field. File paths, operator manifests and disk usage are confined to [offline operations](operations.md#explicit-import-and-external-actions).
+
+When at least one operator intake item is available, the owner's `briefing` also returns `intake`. The fields are `available`, `new` since the last mark and `first_expiry` in Unix seconds. The optional ranking input excludes this summary. The briefing mark only records the visible revision. It does not submit files or extend their lifetime.
+
+1. Select private items and existing documents. Obtain the formal parent for each, using JSON null only for an empty document. Send `POST /api/space.drafts.plan` with the following shape.
+
+```json
+{
+  "entries": [
+    {"item":"packing-private","doc":"packing","parent":null},
+    {"item":"terms-private","doc":"terms","parent":"terms-v1"}
+  ]
+}
+```
+
+2. Inspect the returned `entries`. Each includes the original IDs, private `file` title, `size`, destination `document` title and an action of `draft` or `skip_identical`. The latter requires equality of the byte count and SHA-256 and verification of stored bytes. Review the mapping even when both names match. A skipped comparison does not establish a new publication or approval. Use the original single `space.draft` when a new branch with the same bytes is intentional.
+3. Send `POST /api/space.drafts.create` with the original three-field rows in the same order, the returned `pin` and a new `nonce`. The reply contains the pin and one entry per submitted row, including the original parent and the draft ID or null for a confirmed match. Retain the input and receipt. Use `review` and `publish` separately for new drafts.
+
+A selection contains 1–100 distinct items and distinct target documents. The employee needs current access to each private item and discover, read and edit on each document. Comparing with an existing parent additionally requires download permission. The plan binds the employee, document policy epochs, exact item origins, versions and bytes. Task-bound content stays on its source document. Confirming rechecks the selection inside a single transaction after file verification. There is no automatic rebase. A stale or unauthorized selection cannot create a partial set of branches.
+
+On a lost response, retry the same request including the exact nonce. Access and the selection must still be valid to return the receipt. If this fails, reconcile existing drafts and intake evidence before deciding what to do. Do not infer failure from a short response. Unrelated writes can trigger another permission check without invalidating the selection. Clearing a private item cannot remove a committed draft.
+
 ## Task-scoped deterministic batches
 
 `POST /api/batch` takes the task number, `intent="read"`, an expiry within five minutes and 1–8 typed calls. The task owner's active authority and the selected formal version apply to the entire batch. A latest task follows the current head. An exact task keeps its registered version. When that version becomes historical, even a caller who can read today's file needs history access to keep using the pinned task. A pending fact may prevent generation while still allowing a deterministic document read.
@@ -147,10 +171,24 @@ A committed cursor does not prove that the client received a complete reply. Dis
 |---|---|---|
 | `release.open` | `{"template":"d","title":"Next case","nonce":"c1"}` | Creates a new empty document with the same rules in the same project. Requires the reusable flag, read, publish and grant on the template and both target roles. Returns `doc`. New documents start with normal creator permissions only. No inherited bytes, shares, approvals or releases. A derived document cannot itself be reused. |
 | `handover` | `{}`, optionally `after` and boolean `include_released` | Returns `items` and a nullable document cursor `after`. At most 32 items per call. A document's actions stay together. Refresh from the beginning for a new live view. Calling this never acknowledges or sends anything. |
+| `basis.inspect` | `{"doc":"d","slot":"date"}` | Source steward only. Returns the effective decision status, purpose and current authority to prepare an [optional field-scoped consent](#inspecting-a-release). |
 | `basis.decide` | `{"doc":"d","slot":"scope","source":"s","version":"v","event":7,"expected":0,"active":true,"expires":2000000000,"nonce":"c2"}` | A steward selects the exact current confirmed field. Use the identifiers from that steward's current handover and verify with `field.get`. Returns `decision`, the new change number. The actual expiry is finite Unix time in seconds, after now and no later than current authority. |
+| `comparison.get` | `{"doc":"d","comparison":"shipment","ref":"<personal item ref>"}` | Expands a single current alert. See [early coordination](#early-coordination). |
 | `basis.get` | `{"doc":"d"}` | Returns the target head, purpose, entity, ordered inputs and a nullable `basis` digest. Each input contains slot, source entity and state. Only `released` entries contain value and expiry. With any input waiting, there is no usable digest. |
 | `release.branches` | `{"doc":"d","head":null}`, optionally `before` | Supply the observed formal head or null for a new case. A changed head returns 409. Returns up to 32 visible active draft IDs with `mine` and state, and a nullable `before` cursor. Only a reviewer with history and publish can list other authors' drafts. An invalid or invisible cursor is rejected. |
 | `basis.scope` | `{"doc":"production","slot":"qa","target":"quote","output":"date"}` | An authorized source steward checks a specific provisioned onward destination. The reply names the destination, slot, topic, entity, receiving team and purpose. It contains no source content. |
+
+### Inspecting a release
+
+`POST /api/basis.inspect` is a read. The caller must currently belong to the registered source team and hold both read and publish on the source. For a local [registered record](operations.md#office-git-records-in-schema-7), start from `handover`, including `include_released=true` to look up a quiet decision. Confirm the precise source head and value with `field.get` before consenting.
+
+- The reply contains `doc`, `slot`, `purpose`, receiving `entity` and `recipients`, `source`, `topic`, current `version`, current confirmed `event` or null, latest decision number `expected` (initially zero), `state`, `reason` and `anchor`. The optional `policy` gives the registered identity and both field lists. The operator defines those lists. A client cannot supply them to the inspection or approval endpoint.
+- A non-null `anchor` here has exactly one key, `record`. When the issuer explicitly agrees to the displayed scope, copy the returned anchor and exact identifiers into `basis.decide` together with `active=true`, a finite expiry and a new nonce. The server recomputes the check. Never put `policy`, `state` or a caller's claim of equivalence in the command. Omitting the record anchor selects ordinary approval of just this version. Never silently downgrade a failed scoped request. An opted-in decision cannot authorize `onward`.
+- `current` covers the approved version. `retained` means an existing release is still usable on its original terms. The original expiry is returned for both. `waiting` means the release is unavailable. Reasons include `undecided`, `withdrawn`, `expired`, `authority_changed`, `new_version`, `changed`, `unverified`, `restored` and `evidence_unavailable`. A previous success does not override this state.
+- With source history permission, `last_check` for a local scoped decision can show `previous`, `version`, `at` and `outcome` for its latest automatic comparison. `fields_changed` is available only if both versions can still be checked. A missing list is unknown. This record can precede the latest head if continuity stopped. It cannot grant access. The endpoint never returns the underlying values.
+- The delegated ERP path still uses `erp.check` to prepare a decision. Only its bound issuer session can inspect a retained ERP check's old and new revision and sequence numbers here. No ERP grant can be issued by this endpoint.
+
+`basis.get` reports `scope="registered_fields"` for an available local scoped input. Its basis stays bound to the original release, version and field event. The consumer does not learn about unrelated edits, the other field names or the source history. An inherited decision creates no new confirmation. On the new head `field.get` can therefore be waiting and the issuer's `event` and next `anchor` can both be null while an earlier limited release remains effective. Withdrawal still works by decision number.
 
 ### Source and recipient actions
 
@@ -158,7 +196,16 @@ A source action identifies the target document, receiving entity and team, purpo
 
 A new decision always uses the previous `decision` as `expected` or zero before the first decision. To withdraw just this use, supply `active=false`, the latest `expected`, the same document, slot and source, null for version, event and expiry, and a new nonce. Omit the anchor or set it to null. A retry with the original nonce returns only the original receipt. It cannot reinstate a superseded permission. A source-wide correction via `field.set` affects every case using that field.
 
-Recipients may see `await_inputs`, `prepare`, `await_draft`, `review`, `await_review`, `publish`, `await_publication`, `recheck`, `correct_delivery` or `check_receipt`. The list shows one target priority per case. Uncertain delivery takes precedence over correction, which takes precedence over internal work. `affected` lists missing or changed slot names where available. When authority over a review changed, this list can be empty. The action is a prompt to inspect current records. A concurrent change can invalidate it.
+Recipients may see `coordinate`, `await_inputs`, `prepare`, `await_draft`, `review`, `await_review`, `publish`, `await_publication`, `recheck`, `correct_delivery` or `check_receipt`. The list includes at most one primary target action per case. Separately configured comparison items can coexist with that action. Uncertain delivery takes precedence over correction, which takes precedence over internal work. `affected` lists missing or changed slot names where available. When authority over a review changed, this list can be empty. The action is a prompt to inspect current records. A concurrent change can invalidate it.
+
+### Early coordination
+
+The optional [comparison policy](operations.md#order-comparisons-in-schema-8) applies only to existing recipients with read and either edit or publish on the target. Each check also requires membership in its routing team. Joining a routing team never grants access to a case, a file or a source. It does not hide fields already released through `basis.get`.
+
+- `handover` and `briefing` can include `comparison` with the registered identifier and `coordinate` or `check_inputs`. Both have priority 2, after receipt checks and corrections. The same case can still need unrelated inputs. The ordinary ERP conflict item has no `comparison`.
+- `basis.get` includes a `checks` array only when at least one check applies to this caller. Each entry has `id`, `kind`, `need`, `supply` and `state`. Missing or inaccessible inputs give `waiting`. Valid, sufficient data give `aligned`. A `conflict` carries `days_late` (integer) or `shortfall` (decimal string) and `unit`. An `unverified` pair has a `reason` of `invalid_format`, `different_sku_or_unit`, `nonpositive_request` or `review_required`.
+- Use `comparison.get` with the caller's own `briefing` entry. The server checks the actor, personal mark, routing, document epoch, current source decisions and all required permissions again. It returns one entry and, for a confirmed conflict only, `values` keyed by the two slot names. A changed or resolved pair invalidates an old reference. Wrong references return 409 on a visible rule. A denied or absent route returns 404. A malformed reference returns 400. Discard any partial body.
+- Alerts are computed on a read, including a waiting briefing. They do not trigger an external send, place a hold or grant review authority. No alert can also mean that evidence is missing. The original target workflow remains authoritative.
 
 ### Review, publication and settlement
 
@@ -196,3 +243,21 @@ Receipt verification comes first, followed by delivery corrections, review failu
 ## ERP read contract
 
 `erp.read` accepts only the `scope` key, for example `{"scope":"sample"}`. The ordinary service returns 503 because it has no provider. The [synthetic fixture contract](../prytaneia/erp-contract.md) covers strict projections, scoped access and revocation. Only an `observed` result carries a value. An authorized read with missing evidence can return HTTP 200 with `insufficient_evidence` or `review_required` and no value. Do not deduce shipment or stock from HTTP success. There is no external transaction path on this endpoint.
+
+## Personal ERP checks
+
+`POST /api/erp.check` is an authenticated read for the [scoped synthetic host](operations.md#delegated-checks-in-schema-6). The default service has no grants or provider. The only input is an opaque handle already assigned to the current local login.
+
+```json
+{"scope":"opaque-grant"}
+```
+
+The response has `synthetic`, `scope`, `resource`, `view`, `purpose`, `revision`, `data` and `status` as for `erp.read`, plus `valid_until` in Unix seconds. The observation is invalid at that instant. This limit can shorten when authority changes. The authorization restricts the purpose. The holder may inspect a current observation more than once.
+
+When a release rule is bound, the reply also includes `target`, `slot`, `event` (the latest confirmed field event or null), `comparison` and `anchor`. An observed value can still be incompatible with the proposed promise. For a positive `basis.decide`, check that the target, slot and field event match the current handover. Require `comparison=compatible` and pass the returned `anchor` object unchanged. Its sole key is `erp` with a lowercase 64-character hex digest. Respect `valid_until` and the current upstream and document limits. The other results, `conflict` and `unverified`, have a null anchor. Declining or withdrawing a release does not require another ERP fetch. A new grant always invalidates earlier approvals. By default a business revision does too, even if the affected value is identical.
+
+For an explicitly configured [per-use check](operations.md#per-use-revalidation), the steward sees the names of the `dependencies` on a successful observation. The source supplies their counters privately. A new business revision always requires a new `anchor` for a new decision. Only an existing, live, direct release may continue without another human action after a recorded check of all its dependencies. The API cannot request this exception, specify the dependency list, supply a counter or issue a release on behalf of an employee.
+
+A steward's `handover` points to `check=erp.check`. A `check_erp` action requests verification. A `coordinate` action requests human coordination. Recipients see only explicitly shared conflict labels within their existing target rights. A prior review or completed dispatch takes precedence. In that case `recheck` or `correct_delivery` can include `conflicts` alongside `affected`. Changed slots and confirmed conflicts are separate sets. An uncertain dispatch remains `check_receipt`. `basis.get` can include `unit` for a released stock requirement. No ERP sample or scope is transferred to the recipient.
+
+When the local delivery intent has committed, the service checks authority again under the writer lock before reserving the packet for the local sink. A rejection at this point records `not_submitted` without calling the sink. Once reserved, bytes may already be on their way. A lost receipt still requires reconciliation. No automatic resend, remote recall or atomic cross-system transaction is claimed.

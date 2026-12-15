@@ -1,0 +1,312 @@
+{
+  "accounts": 10,
+  "after_withdrawal": "correct_delivery",
+  "cases": [
+    {
+      "case": "clear",
+      "date_expected": "compatible",
+      "expected": [],
+      "seen": [],
+      "share_stock_conflict": true,
+      "stock_expected": "compatible"
+    },
+    {
+      "case": "short",
+      "date_expected": "compatible",
+      "expected": [
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "seen": [
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "share_stock_conflict": true,
+      "stock_expected": "conflict"
+    },
+    {
+      "case": "at_both_limits",
+      "date_expected": "compatible",
+      "expected": [],
+      "seen": [],
+      "share_stock_conflict": true,
+      "stock_expected": "compatible"
+    },
+    {
+      "case": "late",
+      "date_expected": "conflict",
+      "expected": [
+        [
+          "editor",
+          "date"
+        ],
+        [
+          "lead",
+          "date"
+        ],
+        [
+          "planner",
+          "date"
+        ]
+      ],
+      "seen": [
+        [
+          "editor",
+          "date"
+        ],
+        [
+          "lead",
+          "date"
+        ],
+        [
+          "planner",
+          "date"
+        ]
+      ],
+      "share_stock_conflict": true,
+      "stock_expected": "compatible"
+    },
+    {
+      "case": "two_constraints",
+      "date_expected": "conflict",
+      "expected": [
+        [
+          "editor",
+          "date"
+        ],
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "date"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "planner",
+          "date"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "seen": [
+        [
+          "editor",
+          "date"
+        ],
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "date"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "planner",
+          "date"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "share_stock_conflict": true,
+      "stock_expected": "conflict"
+    },
+    {
+      "case": "verified_zero",
+      "date_expected": "compatible",
+      "expected": [
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "seen": [
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "share_stock_conflict": true,
+      "stock_expected": "conflict"
+    },
+    {
+      "case": "disputed_zero",
+      "date_expected": "compatible",
+      "expected": [],
+      "seen": [],
+      "share_stock_conflict": true,
+      "stock_expected": "unverified"
+    },
+    {
+      "case": "units_do_not_match",
+      "date_expected": "compatible",
+      "expected": [],
+      "seen": [],
+      "share_stock_conflict": true,
+      "stock_expected": "unverified"
+    },
+    {
+      "case": "missing_both",
+      "date_expected": "unverified",
+      "expected": [],
+      "seen": [],
+      "share_stock_conflict": true,
+      "stock_expected": "unverified"
+    },
+    {
+      "case": "short_without_date",
+      "date_expected": "unverified",
+      "expected": [
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "seen": [
+        [
+          "editor",
+          "quantity"
+        ],
+        [
+          "lead",
+          "quantity"
+        ],
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "share_stock_conflict": true,
+      "stock_expected": "conflict"
+    },
+    {
+      "case": "late_without_stock",
+      "date_expected": "conflict",
+      "expected": [
+        [
+          "editor",
+          "date"
+        ],
+        [
+          "lead",
+          "date"
+        ],
+        [
+          "planner",
+          "date"
+        ]
+      ],
+      "seen": [
+        [
+          "editor",
+          "date"
+        ],
+        [
+          "lead",
+          "date"
+        ],
+        [
+          "planner",
+          "date"
+        ]
+      ],
+      "share_stock_conflict": true,
+      "stock_expected": "unverified"
+    },
+    {
+      "case": "local_only",
+      "date_expected": "compatible",
+      "expected": [
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "seen": [
+        [
+          "store",
+          "quantity"
+        ]
+      ],
+      "share_stock_conflict": false,
+      "stock_expected": "conflict"
+    }
+  ],
+  "expected": 22,
+  "external_deliveries": 0,
+  "http_statuses": {
+    "200": 208,
+    "404": 8,
+    "409": 5
+  },
+  "live_erp": false,
+  "local_packets": 1,
+  "missed": 0,
+  "model": false,
+  "network": "loopback",
+  "observed": 22,
+  "people_cases": 20,
+  "stale_submissions_refused": 2,
+  "synthetic": true,
+  "unexpected": 0,
+  "unit": "case, account, input slot",
+  "unrelated_views_unchanged": 72,
+  "waiting_readers_returned_on_conflict": 3
+}

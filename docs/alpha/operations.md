@@ -35,18 +35,20 @@ Rotation invalidates the old local token. The optional gateway accepts a bearer 
 
 ## Explicit import and external actions
 
-An operator may inventory one selected regular file in an approved private directory. The manifest binds its name, size and hash. A changed file requires a new inventory. The import creates a private workspace item only.
+An operator may inventory one selected regular file in an existing, separate, private directory. The manifest binds its name, size and hash. A changed file requires a new inventory. The import creates a private workspace item only.
 ```sh
 python3 -B office_web.py inventory --data "$R/office" --approved-root "$R/import" --name plan > "$R/inventory.json"
 python3 -B office_web.py import --data "$R/office" --approved-root "$R/import" --name plan --actor alice --nonce import-001 --manifest "$R/inventory.json"
 ```
+For up to 100 explicit names per owner use `plan-import`, `apply-import` and `import-status`. See the [worked transfer](../prytaneia/intake.md). The selection JSON has one `files` array. The reviewed plan binds the actual owner, ordered names, sizes, hashes, directory and ledger. Plans are confidential and created exclusively with mode 0600. Keep the approved digest separately. Duplicate indices are zero based. There is no capacity reservation. Inspect estimated workspace, object and filesystem blockers and allow for staging and journal growth. The private items last 24 hours and their receipts survive cleanup. Expiry or a retry does not authorize publication. Reconcile before disposing of any originals.
+
 These offline operations require exclusive database ownership. No recursive discovery or untrusted path is accepted. Manual upload and explicit publication remain available when the fake connector is offline. Text/structured extraction is bounded. Backend tools do not expose a shell, PDF processing, OCR, scripts, device mounts or network retrieval.
 
 External delivery is disabled by default. `--enable-local-effect-fixture` allows only a private, local synthetic sink. The approved digest covers actor, approved version and attachment, destination, purpose, exact body and expiry. Restricted destinations block. A receipt loss becomes UNKNOWN. The authorized reconciliation operation compares independently stored sink bytes. Missing or different bytes leave UNKNOWN in place and never authorize a resend. Restart converts leftover in-flight sends to UNKNOWN. Real ERP/mail/Drive access remains outside this release.
 
 ## Backup, crash and rollback
 
-Stop the serving process cleanly with Ctrl-C for the offline command interface. During application-driven backup the store lock coordinates copying and garbage collection.
+Stop the serving process cleanly with Ctrl-C or SIGTERM for the offline command interface. During CLI service, a stop request sets a flag. The listener leaves its accept loop and drains admitted handlers before SQLite closes. Allow for active uploads and long polls. Verify the real process exit before handing ownership to another process. A lost response remains uncertain even after a clean shutdown. During application-driven backup the store lock coordinates copying and garbage collection.
 ```sh
 python3 -B office_web.py backup --data "$R/office" --out "$R/backup-01"
 python3 -B office_web.py restore --snapshot "$R/backup-01" --data "$R/recovered" --pin "$TRUSTED_MANIFEST_SHA256"
@@ -62,7 +64,7 @@ The service continues to authorize and serve documents independently of compute.
 
 The authenticated native profile requires the locked Qwen3 full-attention checkpoint, a compatible vLLM environment and a matching single GPU. Run `office_web.py serve --data ... --model native --weights ...` inside that environment. Its separate engine process has bounded timeouts and private APC disabled. A failed request is never replayed during owner replacement. Future new requests may start a fresh owner at most twice in a 60-second window. The local HTTP adapter requires a loopback URL, an explicitly selected served model and `--http-synthetic-only`. It cannot attest a third-party server's cache isolation. Never use it with private materials.
 
-The selected enterprise profile and historical single-GPU rerun are documented in [hardware.md](hardware.md). API field definitions and example employee flows are in [api.md](api.md). Use [acceptance.md](acceptance.md) for test commands, evidence and outstanding gates.
+The [enterprise candidates](../prytaneia/model-selection.md) are under evaluation. [Historical GPU procedures](hardware.md) remain separate. Never load a new model under the old identity or reuse its private cache. API field definitions and example employee flows are in [api.md](api.md). Use [acceptance.md](acceptance.md) for test commands, evidence and outstanding gates.
 
 ## File size and staging
 
@@ -70,9 +72,23 @@ Private items and document drafts accept up to 250 MiB each (262,144,000 bytes).
 
 A private workspace can hold 500 MiB per owner, counted by item length even when payload bytes are shared. Expired items count until cleanup. The default object store holds up to 16,777,216,000 unique bytes (64 maximum-size files). Versions and large workspace items share this capacity. Small private items stay in the ledger. Reserve additional space for the database, its journals, backups and up to 24 simultaneous staged uploads (6,000 MiB in the worst case). The store ceiling is an Alpha safeguard. Set a separate retention plan. Clearing private items never deletes a promoted draft or a published version. Rejected writes discard newly installed unreferenced objects. Crashes can still leave orphans for the existing offline collector.
 
+## Object capacity
+
+With the service stopped, inspect the existing ledger and its local storage. Example for an explicit increase from the default to 32 GiB on a host with adequate space.
+
+```sh
+python3 -SB office_web.py capacity --data "$R/office"
+python3 -SB office_web.py capacity --data "$R/office" --expect-bytes 16777216000 --limit-bytes 34359738368 --nonce resize-001
+python3 -SB office_web.py capacity --data "$R/office"
+```
+
+The operator command compares the old setting, checks actual usage including unreferenced objects and records the change with its receipt. Values are integer bytes between the original ceiling and the signed 64-bit maximum. The storage limit is independent of the per-file and workspace limits. The allowance never allocates disk or proves there is space. Repeating a successful command returns its old receipt. Query current state separately. Use one owner for the object directory and the ledger. The writer counts resident bytes on the first new object, tracks its own changes, and recounts after restart or an explicit capacity inspection. Manual concurrent writes to that directory are unsupported.
+
+The override lives in the existing ledger settings and travels with backups. For backups above the old ceiling use this version to restore to a fresh, fenced directory with enough free space. An earlier writer cannot apply the new allowance. Backups contain referenced objects only. Stop the previous writer, keep a separate verified backup and test recovery before changing versions or deleting source copies.
+
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 5](#employee-handover-in-schema-5). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 8](#order-comparisons-in-schema-8). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -98,7 +114,7 @@ The upgrade adds project-to-entity mappings, release plans, input slots, immutab
 
 ### Install an input policy
 
-Use an existing synthetic ledger, a new empty target, and source documents with their participating teams. The local operator controls this file. Keep it outside the repository. Replace the example identifiers with actual values from the synthetic ledger. The top-level plan and its inputs accept exactly the fields shown, with `reusable` and each `connector` optional. Schema 5 adds an optional literal boolean `upstream` on an input, described below. Enabling reuse permits new cases only under the same rules. Omit it to keep a policy single-case.
+Use an existing synthetic ledger, a new empty target, and source documents with their participating teams. The local operator controls this file. Keep it outside the repository. Replace the example identifiers with actual values from the synthetic ledger. The example uses the base fields, with `reusable` and each `connector` optional. Later sections specify the closed additions including `checks`. Schema 5 adds an optional literal boolean `upstream` on an input, described below. Enabling reuse permits new cases only under the same rules. Omit it to keep a policy single-case.
 
 ```json
 {
@@ -152,3 +168,121 @@ A second-stage policy names a managed source with an explicit flag. The destinat
 ```
 
 Allow this only when a new, separately attested field of the intermediate document serves a specific downstream purpose. A third managed stage is refused. New targets, including instances of a reusable template, require their own explicit scope. Keep [handover](api.md#personal-shift-handover) under the actual employee session. Inactive employees can return to current results without an overnight service account. The process has no external notification or scheduled delivery job.
+
+## Delegated checks in schema 6
+
+Use an isolated test copy and an offline operator. Schema 6 adds a nullable `erp` column to `release_slots`. No existing rule opts in. A v5 ledger gets a database-only `ledger.pre-v6.sqlite` checkpoint. A v4 ledger upgrades in one transaction with a `ledger.pre-v5.sqlite` recovery point containing v4 data. The name records the next migration. Keep a separate complete backup with the file store. Older programs must refuse the upgraded ledger. Never roll back by editing `user_version`.
+
+The v4 command above verifies the direct upgrade to the current schema. Test v5 separately with this checkout's development history or the packaged v5 writer. Both runs create new synthetic records under the private test directory.
+
+```sh
+mkdir "$R/old5"
+git archive f9f5ec0eab81c89d481f5a43a2ca0b83bca28884 | tar -xf - -C "$R/old5"
+python3 -ISB qa_upgrade.py --from-version 5 --previous "$R/old5" --out "$R/upgrade5.json"
+```
+
+For a new managed target, use one of the following input shapes in `configure_release`. Substitute the actual synthetic source and team. An ERP rule cannot also specify a connector or a managed upstream input.
+
+```json
+[
+  {"slot":"quantity","source":"inventory","topic":"stock.required","team":"store","erp":{"resource":"item-42","view":"inventory.available","unit":"kg"}},
+  {"slot":"date","source":"supply","topic":"ship.promised","team":"plan","erp":{"resource":"order-8","view":"shipping.earliest"}}
+]
+```
+
+The [loopback exercise](../../qa_delegation.py) is the runnable host example. The local operator is trusted to install test grants and data. No HTTP command grants, refreshes or switches workspaces. The gateway cannot mint a local delegated login. Do not use an employee credential outside the synthetic host.
+
+1. Call `app.erp.workspace(token, company, policy_revision=..., catalog=...)` with the test login, policy version and a 64-character lowercase catalog digest. Opening a replacement requires a rotated local login. Use `close(workspace)` to close the entire context.
+2. Call `app.erp.delegate(workspace, document=..., purpose=..., view=..., resource=..., expires=...)` for one projection. Expiry is at most 300 seconds from now and cannot exceed existing authority. Specify `target` and `slot` to check a managed release. Sharing the fact of a conflict requires `share_conflict=True`. Passing a later derived confirmation requires an additional exact `onward` scope and a matching human release. A new grant for the same target slot replaces the previous one.
+3. Install a trusted observation with `app.erp.post(company, resource, view, sequence, scope=..., revision=..., data=..., valid_until=...)`. Each grant has its own sequence starting at one. A gap requires `snapshot=True` at or above the highest observed sequence. Never infer a positive observation from missing data. See the [ERP contract](../prytaneia/erp-contract.md) for typed observations and withheld results.
+4. For an authoritative resource change, the default is to call `notice = app.erp.invalidate(company, resource, view)`. This blocks old observations in all matching existing grants together. For each such grant, post a fresh snapshot with its own next sequence and `notice=notice`. Keep that notice on subsequent events for that grant until the next invalidation. Do not forward a private projection to another employee. A late snapshot carrying a previous notice cannot clear the block. Use `revoke(scope)` for individual withdrawal. The [three-document example](../../qa_commitments.py) verifies the period before all answers have arrived.
+5. Read [personal checks](api.md#personal-erp-checks) and require a fresh human decision on changed evidence. Reopen and reprovision the synthetic workspaces after restart. No ERP grants, raw projections or cursor state are restored from the ledger. Recovery preserves historical approvals, unknown dispatches and the need to correct old deliveries.
+
+### Per-use revalidation
+
+This exception applies only to the in-process synthetic source. During offline `configure_release` the operator may add `dependencies` to an ERP rule. Supply one to eight unique identifiers including the view. Use it only if the source can track **all** relevant facts for that use, including changes to interpretation, reservation and eligibility. A missed dependency can preserve an obsolete approval. Keep strict revision checks for unfamiliar files, free text and unverified sources.
+
+```json
+{"view":"shipping.earliest","resource":"order-8","dependencies":["shipping.earliest","destination"]}
+```
+
+For that grant, include `dependencies={"shipping.earliest":7,"destination":3}` in the first `post` and every positive observation. The source owns these nonnegative integer counters. Advance a counter whenever the corresponding condition changes, including changes later reversed. Do not accept them from a user, document or model.
+
+Only when an authoritative change arrives **with** current per-grant projections may the host use this call instead of sending a separate invalidation. This example assumes a prior observation at sequence 1 and revision 1 and the same absolute freshness deadline.
+
+```python
+result = app.erp.apply_change(
+    "plant", "order-8", "shipping.earliest", 2,
+    snapshots={
+        freight_scope: dict(
+            sequence=2, valid_until=deadline, data={"date": "2032-04-10"},
+            dependencies={"shipping.earliest": 7, "destination": 3},
+        )
+    },
+)
+```
+
+The outer revision is a positive integer shared by this view. After a numbered batch, its revision is a lower bound for all matching grants, including any whose snapshot is missing or unavailable. A later message cannot substitute an earlier revision or a string for that number. Each observation belongs to one current grant. In a single writer turn the service fences the old observations, checks each new one and records any preserved releases. Omitted or invalid private observations stay unavailable. The trusted caller receives their scope IDs under `unavailable` and the current `notice` for subsequent posts. To apply a delayed snapshot follow the ordinary refresh protocol. Send withdrawals through `revoke` or a negative `post` immediately. Do not delay invalidation while assembling a batch.
+
+Both integer revision and per-grant sequence must advance by exactly one for continuity. A previously suspended use stays subject to review. The typed projection, full set of dependency counters, current field event, use, live authority and deadline must agree. No onward grant is eligible. A new check cannot extend the old release. The operator can inspect `tool_audit` entries for `erp.revalidate`. Each entry links one existing human decision to the prior and current revision numbers, observation sequences and evidence digests. Entries cannot restore live access on restart. A failed audit leaves the change fenced. Issuing a fresh decision, reviewing, publishing and delivering still require their ordinary checks.
+
+See [the paired study](../../qa_revalidation.py) and [its failure cases](../../test_prytaneia_revalidation.py). These tests assume the source reports every relevant change. They do not establish a working ERP subscription, signed event delivery, an absence of lag, an external commit protocol or permission to read real company data.
+
+## Office Git records in schema 7
+
+Stop older writers and verify a full private backup before opening a test copy. A v6 ledger gets a database-only `ledger.pre-v7.sqlite` checkpoint. Migration adds a nullable `record` rule to `release_slots` and an initially empty `record_checks` table. Old decisions, ordinary files, subscriptions and templates retain their strict behavior. Do not edit the schema version or synthesize missing checks. Restore from a trusted complete backup and complete offline reconciliation if a migration fails. Exercise the v6 path in addition to the v4 and v5 commands above. Use the previous writers from the product branch history or the matching offline bundle.
+
+```sh
+mkdir "$R/old6"
+git archive 49257446e396cccf147dfbbdd3a1816f101a9406 | tar -xf - -C "$R/old6"
+python3 -ISB qa_upgrade.py --from-version 6 --previous "$R/old6" --out "$R/upgrade6.json"
+```
+
+Use `configure-release` on an unused destination. Keep the normal review, recipient and entity configuration. For a single input that may follow a registered record, use a rule like this one.
+
+```json
+{
+  "slot": "dispatch",
+  "source": "source-document-id",
+  "topic": "date",
+  "team": "planning",
+  "record": {"id":"SO-7","watch":["date","port"],"ignore":["packing","note"]}
+}
+```
+
+The corresponding published source is an ordinary Office Git object with a closed, UTF-8 JSON payload.
+
+```json
+{
+  "format": "prytaneia.record.v1",
+  "id": "SO-7",
+  "fields": {"date":"2032-04-10","port":"Q1","packing":"cartons","note":"printed twice"}
+}
+```
+
+- Obtain the source owner's confirmation that the declared fields cover the business decision. Document units, qualifiers, exceptions and any other determinants. Include them in `watch` or keep the exact-version rule. A free-form note which can alter a promise is unsafe to ignore. Never infer independence from a filename or model output.
+- Both lists must be nonempty and disjoint. Their union must exactly match every key, up to 32 fields, and `watch` must include the released topic. Record IDs and keys are 1–80 character Office identifiers. Each value is a nonblank string up to 2,000 characters, with no null character. The record limit is 65,536 bytes. No nested objects, arrays, duplicate keys, additional attributes or inferred type conversions. Larger files retain their regular upload limits.
+- Use a separate rule per field the receiving team may read. Watching `port` for a date decision does not disclose `port`. The source must be independent. Do not combine this rule with a connector, ERP rule or upstream release. A reusable template copies eligibility only. An issuer [inspects the rule](api.md#inspecting-a-release) and opts in separately for each use.
+- The same publication transaction checks every live scoped use against its immediate parent and appends one outcome per checked decision. A failed transaction rolls back both the head and those checks. A later reversion cannot skip an intervening difference. Restores, missing links, withdrawal, role changes and explicit reconfirmation of watched fields all require fresh evidence. The recipient's delivery operations validate current bytes and authority again. A historical check alone has no authorization effect.
+- To stop automatic use, the issuing team withdraws the affected decisions by their existing numbers. New decisions can omit the optional record anchor. To change the field scope, configure a new destination. Preserve the existing historical decisions. Follow normal settlement on ambiguous deliveries.
+
+For local exercises use `qa_records.py`. The optional `qa_record_load.py` runs 101 paced publications and ten simultaneous reads per burst on loopback. It takes roughly two minutes. Run both with `--out` pointing to separate new private files. See the [operational examples and limits](../prytaneia/record-review.md).
+
+## Order comparisons in schema 8
+
+Stop older writers, keep a verified full backup and start with a disposable copy. Schema 8 adds a nullable `release_plans.checks` column in the migration transaction. The database-only recovery point from v7 is `ledger.pre-v8.sqlite`. A previous plan stays unchanged with no checks enabled. Legacy approval receipts and their replay identifiers remain valid. Test with the prior writer from the review branch history.
+
+```sh
+mkdir "$R/old7"
+git archive 5db60dc41730eaa03acbe99f85359cde0fef2a3d | tar -xf - -C "$R/old7"
+python3 -ISB qa_upgrade.py --from-version 7 --previous "$R/old7" --out "$R/upgrade7.json"
+```
+
+When running `configure-release` on a new empty document, omit `checks` or provide an array of 1–8 checks. Each entry has a unique `id`, a `kind`, a target-project `team` and two distinct input slots `need` and `supply` from different source documents. A pair can be registered only once. `stock` also requires `sku` and `unit`. Identifiers are validated exactly like the existing slot names. The comparison types and topic pairs are fixed in [the implementation](../../office_comparisons.py). No expressions, scripts or model decisions are accepted.
+
+The [worked example](../prytaneia/order-signals.md) shows all three checks and their field formats. Confirm that both parties have the correct target rights. A team here determines routing and cannot expand or reduce the separate field grants. Provision separate targets when recipients require different field visibility. A reusable template transfers the policy but no grants, decisions or data. Never edit an installed plan in SQLite.
+
+```sh
+python3 -SB qa_order_signals.py --out "$R/signals.json"
+cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
+```

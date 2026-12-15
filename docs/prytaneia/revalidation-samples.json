@@ -1,0 +1,429 @@
+{
+  "external_delivery": false,
+  "model": false,
+  "per_use": {
+    "current_outputs": 24,
+    "obsolete_delivered": 0,
+    "rechecks": 16,
+    "retained": 8,
+    "unnecessary_rechecks": 0
+  },
+  "rows": [
+    {
+      "changed": [
+        "note"
+      ],
+      "per_use": {
+        "auto_verified": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "changed_briefings": [],
+        "current_deliveries": 3,
+        "material_changed": [],
+        "original_delivered": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "recheck": [],
+        "replacement_versions": 0
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    },
+    {
+      "changed": [
+        "note",
+        "shipping.earliest"
+      ],
+      "per_use": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    },
+    {
+      "changed": [
+        "note",
+        "packaging"
+      ],
+      "per_use": {
+        "auto_verified": [
+          "sales",
+          "freight"
+        ],
+        "changed_briefings": [
+          "warehouse",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "warehouse"
+        ],
+        "original_delivered": [
+          "sales",
+          "freight"
+        ],
+        "recheck": [
+          "warehouse"
+        ],
+        "replacement_versions": 1
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "warehouse"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    },
+    {
+      "changed": [
+        "note",
+        "destination"
+      ],
+      "per_use": {
+        "auto_verified": [
+          "sales",
+          "warehouse"
+        ],
+        "changed_briefings": [
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "freight"
+        ],
+        "original_delivered": [
+          "sales",
+          "warehouse"
+        ],
+        "recheck": [
+          "freight"
+        ],
+        "replacement_versions": 1
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    },
+    {
+      "changed": [
+        "note",
+        "shipping.earliest",
+        "packaging"
+      ],
+      "per_use": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    },
+    {
+      "changed": [
+        "note",
+        "shipping.earliest",
+        "destination"
+      ],
+      "per_use": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    },
+    {
+      "changed": [
+        "note",
+        "packaging",
+        "destination"
+      ],
+      "per_use": {
+        "auto_verified": [
+          "sales"
+        ],
+        "changed_briefings": [
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [
+          "sales"
+        ],
+        "recheck": [
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 2
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    },
+    {
+      "changed": [
+        "note",
+        "shipping.earliest",
+        "packaging",
+        "destination"
+      ],
+      "per_use": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      },
+      "strict": {
+        "auto_verified": [],
+        "changed_briefings": [
+          "sales",
+          "warehouse",
+          "freight",
+          "planner",
+          "lead"
+        ],
+        "current_deliveries": 3,
+        "material_changed": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "original_delivered": [],
+        "recheck": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3
+      }
+    }
+  ],
+  "strict": {
+    "current_outputs": 24,
+    "obsolete_delivered": 0,
+    "rechecks": 24,
+    "retained": 0,
+    "unnecessary_rechecks": 8
+  },
+  "subsets": 8,
+  "synthetic": true,
+  "worlds": 16
+}

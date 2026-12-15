@@ -1,4 +1,4 @@
-"""Run a real v4 writer, interrupted v5 migration, upgrade and old-writer refusal.
+"""Run a real v4, v5, v6 or v7 writer, interrupted v8 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -19,31 +19,40 @@ def check(ok):
         raise AssertionError("Upgrade expectation failed")
 
 
-def verify_snapshot(path):
+def verify_snapshot(path, previous):
     db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
     try:
-        check(db.execute("PRAGMA user_version").fetchone()[0] == 4)
+        check(db.execute("PRAGMA user_version").fetchone()[0] == previous)
         check(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok")
         check(not db.execute("PRAGMA foreign_key_check").fetchall())
-        check(
-            not db.execute(
-                "SELECT 1 FROM sqlite_master WHERE name IN ('shift_marks','actor_changes')"
-            ).fetchone()
-        )
-        for table, col in (("release_slots", "upstream"), ("attestations", "onward")):
-            check(col not in {r[1] for r in db.execute(f"PRAGMA table_info({table})")})
+        count = db.execute(
+            "SELECT count(*) FROM sqlite_master WHERE name IN ('shift_marks','actor_changes')"
+        ).fetchone()[0]
+        check(count == (2 if previous >= 5 else 0))
+        for table, col, since in (
+            ("release_slots", "upstream", 5),
+            ("attestations", "onward", 5),
+            ("release_slots", "erp", 6),
+            ("release_slots", "record", 7),
+            ("release_plans", "checks", 8),
+        ):
+            names = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+            check((col in names) == (previous >= since))
+        if previous >= 5:
+            check(db.execute("SELECT count(*) FROM shift_marks").fetchone()[0] == 1)
         check(db.execute("SELECT count(*) FROM review_evidence").fetchone()[0] == 1)
     finally:
         db.close()
 
 
-def stage(mode, path, root):
+def stage(mode, path, root, previous):
     sys.path.insert(0, str(path.resolve(strict=True)))
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (4 if mode in ("seed", "old") else 5))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 8))
     data = root / "data"
+    backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
 
     def open_app():
@@ -56,9 +65,9 @@ def stage(mode, path, root):
             check("Unsupported database version" in str(exc))
             return "old_writer_refused"
         app.stop()
-        raise AssertionError("v4 reopened an upgraded ledger")
+        raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.CONTINUITY_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.COMPARISON_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -66,8 +75,8 @@ def stage(mode, path, root):
         else:
             app.stop()
             raise AssertionError("Fault not reached")
-        verify_snapshot(data / "ledger.sqlite")
-        verify_snapshot(data / "ledger.pre-v5.sqlite")
+        verify_snapshot(data / "ledger.sqlite", previous)
+        verify_snapshot(data / backup, previous)
         return "rolled_back"
     app = open_app()
     try:
@@ -126,6 +135,8 @@ def stage(mode, path, root):
                 "proposal",
             )
             app.approve("owner", prop["proposal"], prop["digest"], "approve")
+            if previous >= 5:
+                app.mark_briefing("owner", app.briefing("owner")["revision"], "close")
             state.write_text(
                 json.dumps(
                     [
@@ -140,7 +151,7 @@ def stage(mode, path, root):
                     ]
                 )
             )
-            return "v4_reviewed"
+            return f"v{previous}_reviewed"
         plan, req, result, view, v, old, prop, revision = json.loads(state.read_text())
         target = plan["doc"]
         check(
@@ -153,54 +164,73 @@ def stage(mode, path, root):
         check(app.read("owner", target, v) == b"retained content")
         check(app.checkpoint() == revision)
         check(
-            tuple(app.one("SELECT upstream,onward FROM release_slots,attestations"))
-            == (0, None)
+            tuple(
+                app.one(
+                    "SELECT upstream,onward,erp,record FROM release_slots,attestations"
+                )
+            )
+            == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 5)
+        check(app.one("PRAGMA user_version")[0] == 8)
+        check(not app.one("SELECT 1 FROM release_plans WHERE checks IS NOT NULL"))
+        check(not app.one("SELECT 1 FROM record_checks"))
         check(not app.one("PRAGMA foreign_key_check"))
         check(app.one("PRAGMA integrity_check")[0] == "ok")
-        check(app.briefing("owner")["marked_at"] is None)
-        points = list(data.glob("ledger.pre-v5.sqlite*"))
+        check(app.briefing("owner")["marked_at"] == (1000.0 if previous >= 5 else None))
+        points = list(data.glob(backup + "*"))
         check(len(points) == 2)
         for p in points:
-            verify_snapshot(p)
-        return "v5_preserved"
+            verify_snapshot(p, previous)
+        return "v8_preserved"
     finally:
         app.stop()
 
 
-def run(previous):
+def run(previous, from_version=4):
     here = Path(__file__).resolve()
     results = []
     with tempfile.TemporaryDirectory() as tmp:
         for action in ("seed", "failure", "upgrade", "old", "verify"):
             source = previous if action in ("seed", "old") else here.parent
             proc = subprocess.run(
-                [sys.executable, "-ISB", str(here), action, str(source), tmp],
+                [
+                    sys.executable,
+                    "-ISB",
+                    str(here),
+                    action,
+                    str(source),
+                    tmp,
+                    str(from_version),
+                ],
                 text=True,
                 stdout=subprocess.PIPE,
                 check=True,
                 timeout=15,
             )
             results.append(proc.stdout.strip())
-    return dict(stages=results, schema=[4, 5], network=False, fixture_only=True)
+    return dict(
+        stages=results, schema=[from_version, 8], network=False, fixture_only=True
+    )
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] in (
+    if len(sys.argv) == 5 and sys.argv[1] in (
         "seed",
         "failure",
         "upgrade",
         "old",
         "verify",
     ):
-        print(stage(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])))
+        print(
+            stage(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]))
+        )
     else:
         cli = argparse.ArgumentParser(description=__doc__)
         cli.add_argument("--previous", type=Path, required=True)
+        cli.add_argument("--from-version", type=int, choices=(4, 5, 6, 7), default=4)
         cli.add_argument("--out", type=Path, required=True)
         args = cli.parse_args()
-        result = run(args.previous)
+        result = run(args.previous, args.from_version)
         with args.out.open("x") as stream:
             json.dump(result, stream, indent=2)
             stream.write("\n")

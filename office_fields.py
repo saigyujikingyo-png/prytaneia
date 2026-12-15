@@ -113,6 +113,16 @@ class Fields:
             )
 
     def set_field(self, actor, doc, topic, version, value, expected, nonce):
+        # Keep waiting readers outside the commit-to-projection boundary.
+        # A failed write cannot install a comparison for a rolled-back event ID.
+        with self.cv:
+            receipt = self._commit_field(
+                actor, doc, topic, version, value, expected, nonce
+            )
+            self.erp.field_changed(doc, topic)
+            return receipt
+
+    def _commit_field(self, actor, doc, topic, version, value, expected, nonce):
         ident(topic)
         ident(version)
         integer(expected)

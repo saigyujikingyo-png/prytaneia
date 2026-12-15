@@ -14,8 +14,11 @@ On a historical export of `c6e5f4a`, all **65 unit and integration tests passed*
 | A5. Tools and effects | PASS on local fixtures | `Tools.tool_batch/sync/propose/approve/deliver/reconcile_effect`. Inputs, scope, checks after source changes, decimal budget and object bounds. Destination receipt loss, duplicated send, changed payload, policy expiry and post-acceptance revocation are tested. A real external transaction is outside this authorization |
 | A6. Reference workload and recovery | PASS on the registered CPU envelope | [640 client-operation samples](../../benchmarks/alpha-v1/cpu.json), recovery and clean-checkout regression. Per-client delays are distinct from inference token timing. No measured whole-company saving |
 | Single-card Qwen3 regression | PASS on the pinned RTX PRO 4000 | [Actual GPU rows, arrays, traces and independent checker](../../benchmarks/alpha-v1/qwen3-gpu/README.md). Six physical pairs, four full-vocabulary comparisons, 15/15 private answers, six paired HTTP cases, 16 timing pairs and the historical prefix/kernel probes passed. The pressured revised request was faster in 8/8 pairs. Whole-scenario time did not improve consistently |
-| A7. Qwen4 on Spark | NOT_RUN for inference | One-GB10 smoke launcher, offline reviewed text path and pinned ARM image are supplied. No active Office allocation or model forward on GB10 was observed by the time of this report |
-| A7. Qwen4 / selected enterprise board pair | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
+| Candidate metadata | PASS on five public indexes and architecture configs. Static capacity and attention arithmetic only. | [Source pins](../../hardware/office-models.json) |
+| Candidate prompt transport | PASS on CPU for 192 synthetic requests per template, five configurations. A private loopback fixture verified a complete response followed by a truncated one without retry. | [Tokenizer results](../prytaneia/model-token-samples.json) and [protocol checks](../../test_prytaneia_candidates.py) |
+| Candidate inference | NOT_RUN | Gemma 4 31B and Qwen 27B. No live checkpoint, GPU request, model answer, concurrency result, private memory sharing or production decision. See [remaining tests](../prytaneia/model-selection.md). |
+| A7. Historical Qwen4 on Spark | NOT_RUN for inference | One-GB10 smoke launcher, offline reviewed text path and pinned ARM image are supplied. No active Office allocation or model forward on GB10 was observed by the time of this report |
+| A7. Historical Qwen4 dual-board plan | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
 | Production release | NOT_RUN | No production traffic, external writes or company materials. Independent review, identity gateway, key storage, operational recovery and target capacity qualification are outstanding |
 
 ## Two-stage work and personal handover
@@ -29,6 +32,26 @@ The [workflow and raw timings](../prytaneia/continuity.md) apply only to the syn
 | Concurrent wake | Ten people, 64 documents, 32 affected per independent round | [Samples](../prytaneia/continuity-samples.json). 270 relevant responses, 30 unchanged views. Local HTTP only |
 | In-place upgrade | v4 writer, injected failure with rollback, v5 reader, old writer refusal and v5 reopen | [Reproduction](operations.md#employee-handover-in-schema-5). Complete synthetic backup and rollback rehearsal remains a separate operational requirement |
 | ERP reads | Four typed fixture views, refusal of an old response after revoke and regrant, missing or disputed inventory, no fallback or automatic resend | [Contract tests](../../test_prytaneia_erp.py). Real delegation, event feed, formal effects and production retirement are NOT_RUN |
+
+## Delegated evidence and coordination
+
+These are protocol tests on synthetic inputs with the model disabled. The [paired workflow](../prytaneia/coordination-window.md) counts affected commitments. It does not measure general productivity or the prevalence of poor management.
+
+| Check | Outcome | How to reproduce |
+| --- | --- | --- |
+| One employee, company, purpose, local login and short delegation | PASS on loopback. Old grants, responses and approvals cannot supply a new scope | [Tests](../../test_prytaneia_delegation.py) cover expiry, changed source, duplicate events, missed events, removal, regrant and restart |
+| Shared change with isolated refresh | PASS on loopback. With only the first fresh projection present, three affected approvals are unavailable and the other two projections cannot be read | [Local operator procedure](operations.md#delegated-checks-in-schema-6) and [three-document exercise](../../qa_commitments.py) |
+| Directed coordination | PASS on 12 explicit cases. 22 expected conflict labels by case, person and slot, no missing or extra labels. 72 unrelated views unchanged | [Observed and expected labels](../prytaneia/delegation-samples.json). Waiting clients use HTTP long polling. No messages leave the service |
+| Approved copies versus live dependencies | 8 paired schedules, 12 attempts between a change and the human check. 12 obsolete packets delivered manually, zero with the guard. Both workflows replaced 24 versions. A new revision with the same date required three extra reviews in a separate control | [Schedule records](../prytaneia/commitments-samples.json). Local packet hashes and attachment bytes checked. A packet valid at submission may still need correction later |
+| Recheck only affected uses | PASS on 8 paired sets of changes. Prior approvals still required for all 24 materials per arm. On revision, strict handling required 24 rechecks, scoped handling required 16. Neither arm delivered an obsolete material | [Records](../prytaneia/revalidation-samples.json) and [failure cases](../../test_prytaneia_revalidation.py). Loopback only. The reported unit is one document under one change, irrespective of the number of people involved |
+| Settlement | PASS under local failure injection. Loss before sink reservation prevents submission. Receipt loss after invocation retains uncertainty | The delivery tests check the independent local receipt. An invoked operation is never silently retried |
+| Database upgrade | PASS from real schema 4, 5, 6 and 7 writers with synthetic records, rollback before commit, successful upgrade, rejection of the previous writer, and v8 reopen | [Upgrade instructions](operations.md#order-comparisons-in-schema-8) |
+| Cross-role checks | PASS on two synthetic orders. 320 individual briefing reads, 40 scoped expansions and four distinct conflict episodes. Three begin while unrelated inputs are pending. | [Scope and raw observations](../prytaneia/order-signals.md) |
+| CLI stop | PASS for SIGINT and SIGTERM during request startup and after handler completion, failed worker startup, and repeated process exits. | [Subprocess tests](../../test_prytaneia_shutdown.py) |
+| Office Git direct approvals | PASS on 32 isolated runs. Before dispatch, 16 of 24 materials need review and all 16 are held. After dispatch, all 16 affected materials require correction. Eight unaffected briefings stay identical at each boundary | [Stored cases](../prytaneia/records-samples.json) and [reproduction](../../qa_records.py) |
+| Successive revisions | Ten concurrent readers at five checkpoints. At 100 note-only revisions all eight desks and the reviewer keep their briefings. One packaging change then affects exactly four desks | [Timings and query plans](../prytaneia/record-load-samples.json) and [loopback exercise](../../qa_record_load.py). The 50 requests at revision 100 had a local p95 of 14.97 ms in the revised run. No LAN or production SLA measured |
+| Failure handling | PASS for raced publication, missing receipt, incompatible source, expired authority, changes before dispatch, ambiguous output, loss of reply, and fenced backup restoration | [Local tests](../../test_prytaneia_records.py). Explicit opt-in applies to one direct use. Unregistered documents, ordinary manual decisions and forwarding stay strict |
+| Deployment | NOT_RUN | Real employee login, ERP event delivery and revocation, formal external effects, live communication, adoption, labor savings, model execution and hardware are outside these results |
 
 ## Backend verification
 
@@ -44,8 +67,21 @@ mkdir -m 700 "$R/tmp"
 export TMPDIR="$R/tmp" TMP="$R/tmp" TEMP="$R/tmp" PYTHONDONTWRITEBYTECODE=1
 python3 -B -m unittest discover -v
 python3 -SB qa_backend.py --out "$R/backend.json"
+python3 -SB qa_order_signals.py --out "$R/signals.json"
+cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
+python3 -ISB qa_model_candidates.py --out "$R/static.json"
+python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
+python3 -SB qa_delegation.py --out "$R/delegation.json"
+python3 -SB qa_commitments.py --out "$R/commitments.json"
+python3 -SB qa_revalidation.py --out "$R/revalidation.json"
+python3 -SB qa_records.py --out "$R/records.json"
+cmp "$R/records.json" docs/prytaneia/records-samples.json
+python3 -SB qa_record_load.py --out "$R/record-load.json"
+cmp "$R/delegation.json" docs/prytaneia/delegation-samples.json
+cmp "$R/commitments.json" docs/prytaneia/commitments-samples.json
+cmp "$R/revalidation.json" docs/prytaneia/revalidation-samples.json
 python3 -SB bench_briefing.py --out "$R/wake.json"
 python3 -SB qa_large_files.py --out "$R/large.json"
 python3 -SB bench_coordination.py --out "$R/handover.json"
@@ -82,6 +118,17 @@ These checks extend the backend on an isolated development branch. They preserve
 | Crash and recovery | [Tools](../../office_tools.py), [recovery](../../qa_recovery.py) | Real process exits before and after local fixture output. Missing receipts stayed unknown. A matched receipt settled exactly once. An earlier backup could not restore a withdrawn permission. |
 | Targeted impact under contention | [Ten-person run](../../bench_coordination.py) | Each batch identified exactly the affected 32 of 64 synthetic cases. No inference was needed. The published measurements are loopback client times only. |
 | Production connectors, private files, LAN, hardware or model intervention | None in this exercise | NOT_RUN. No external transactions, customer messages, monitoring, hardware allocation or model training. |
+
+## Operator intake and employee confirmation
+
+| Scope | Reproduction | Observed on synthetic Linux data |
+| --- | --- | --- |
+| Offline intake | [Intake tests](../../test_prytaneia_intake.py) | Names and pinned source checks, changed files, private visibility, capacity changes, duplicate identities, restart and real subprocess exits before and after commit |
+| Employee confirmation | [Draft HTTP tests](../../test_prytaneia_drafts.py) | Session-bound mapping, current grants, exact content check, task scope, conflicting formal heads, rollback, concurrent replay and response interruption |
+| Ten desks | [Exercise](../../qa_intake.py) and [results](../prytaneia/intake-samples.json) | 40 arrivals seen in the correct personal briefings. 20 reviewed publications, 10 confirmed exact matches and 10 private notes. One intervening change forced fresh review. All 40 outcomes reconciled after expiry and recovery |
+| Capacity boundary | [Large duplicate exercise](../../qa_intake_limits.py) | Two 250 MiB items consumed 500 MiB of workspace and 250 MiB of object storage. One publication, one private copy. Full recovered bytes verified. Both one-byte-over cases rejected |
+
+The tests use explicitly generated files, simulated employee identities and local loopback. Real employee work, physical LAN throughput, enterprise connectors, interactive document editing and authorized disposal of source records remain untested.
 
 ## Limits and review checklist
 

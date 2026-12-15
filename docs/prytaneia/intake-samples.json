@@ -1,0 +1,414 @@
+{
+  "desks": 10,
+  "large_added_bytes": 2097153,
+  "large_logical_bytes": 20971530,
+  "model": "off",
+  "noticed": 40,
+  "refreshed_after_conflict": 1,
+  "restored_checks": 40,
+  "rows": [
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "finance1",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "finance2",
+      "sha256": "846fcf9c4a6e7e969557a56ca3f3662d600837c3a5a2811c2e206b5ab84a3919",
+      "size": 21
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "finance1",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "finance2",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "finance1",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "finance1",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "c9ba548a1a34bd4dbd746bacbe651ab7f07fa63c44d44f79544f1b6390b9caa7",
+      "size": 16
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "finance2",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "export",
+      "sha256": "7b4f0b29c6687814b87e0f4ca53fb9b4b29acaccdc0ab8ada518952adb2cce0c",
+      "size": 21
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "finance2",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "export",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "finance2",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "finance2",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "052445a6eda06bd7f3d7806caf707eb8dd5c2a7c3252647d5f79e1d73c8a2890",
+      "size": 16
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "export",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "owner",
+      "sha256": "830f37dbc11e2253dce2f864bb0225a753f647d87ca8e67a1c59432432b7cbbd",
+      "size": 19
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "export",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "owner",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "export",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "export",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "9c75f1f8d47c03662fa074523914d30481c32d593e706a957448024a538f6287",
+      "size": 14
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "owner",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "admin",
+      "sha256": "50bba9befcacfe25a13874a2aaf6f87c2f6d08e9527d77c3865a9d20df58f4ef",
+      "size": 18
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "owner",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "admin",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "owner",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "owner",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "b4d582582151ad72ae1412f84bf6b3d856881487445c9fb3d5d89a979f46d856",
+      "size": 13
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "admin",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "warehouse",
+      "sha256": "36eae683fb45ccf9202c3d250fc11b90d9b8e9f7f93b5715c80accd3919215f0",
+      "size": 18
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "admin",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "warehouse",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "admin",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "admin",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "49a86ff2027caf28a6f2d1dae8ff76b2cc7a3b42248f5a5f13d80bd4cf66e6f8",
+      "size": 13
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "warehouse",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "buyer",
+      "sha256": "6ee4f5275d7946e502995ff6cef740d6863472a48cf721f780f35c943ac2a529",
+      "size": 22
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "warehouse",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "buyer",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "warehouse",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "warehouse",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "2ffd3c240636dfc9f4935247d4a85a22785af22e19b1a338f1d1798dd45f3098",
+      "size": 17
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "buyer",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "production",
+      "sha256": "ec04e1532662f76f9f9f68cb421947ab6a2eba264b04227d0a5102bcf416e273",
+      "size": 18
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "buyer",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "production",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "buyer",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "buyer",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "ae3b23020a0b53668ec8be844883f451f7e3d9df02db89f82847b4d2e8f25d30",
+      "size": 13
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "production",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "sales",
+      "sha256": "597adfca6f179513443093216efe7589bbeb79b9adec1df3d037c1981ac01cca",
+      "size": 23
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "production",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "sales",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "production",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "production",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "48ad6aa69cfe22874503d410a1c0cf2b53f61216d2942855289777c936d6f555",
+      "size": 18
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "sales",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "quality",
+      "sha256": "5bb68a1069320261419d62c12b21638fda72794b914f0f98ce2470a033494f18",
+      "size": 18
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "sales",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "quality",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "sales",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "sales",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "e60d1c68298a2b7e9bfbf09cb722007db8bd7755cd67d4fd72f3704147f888f9",
+      "size": 13
+    },
+    {
+      "file": "经办 清单.txt",
+      "matched": 0,
+      "owner": "quality",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "finance1",
+      "sha256": "b46c12265010a939b86c63cdec988f989edbba9efebb168fb00d61ea35d055c5",
+      "size": 20
+    },
+    {
+      "file": "装箱单（附件）.bin",
+      "matched": 0,
+      "owner": "quality",
+      "published": 1,
+      "result": "reviewed",
+      "reviewer": "finance1",
+      "sha256": "e2a7a69c552ce86b1796086618314b23b3146915f078087ce8b29271589a3f1e",
+      "size": 2097153
+    },
+    {
+      "file": "共用规范.txt",
+      "matched": 1,
+      "owner": "quality",
+      "published": 0,
+      "result": "unchanged",
+      "reviewer": null,
+      "sha256": "3eff6993adebfb451c17be697aee427204446285f4bf562ee7be1d8ae0aa2aff",
+      "size": 23
+    },
+    {
+      "file": "个人备忘.txt",
+      "matched": 0,
+      "owner": "quality",
+      "published": 0,
+      "result": "private",
+      "reviewer": null,
+      "sha256": "4a76b0c0b4100d9843c7ea010bcd3d0d9016dd78feccdce853de350c255215bb",
+      "size": 15
+    }
+  ],
+  "selected": 40,
+  "submitted": 20,
+  "synthetic": true
+}

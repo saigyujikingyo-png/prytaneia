@@ -47,6 +47,20 @@ def referenced_blobs(db):
     return {row[0] for row in db.execute(sql)}
 
 
+def object_limit(db):
+    # Existing ledgers have no override. Older writers can only impose a
+    # stricter ceiling, never grant more space than the operator chose.
+    row = db.execute(
+        "SELECT value FROM settings WHERE name='object_limit_bytes'"
+    ).fetchone()
+    if row is None:
+        return MAX_STORE
+    limit = int(row[0])
+    if str(limit) != row[0] or not MAX_STORE <= limit <= 2**63 - 1:
+        raise ValueError("Invalid object capacity")
+    return limit
+
+
 def fsync_dir(path):
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
@@ -91,6 +105,25 @@ class Objects:
         self.lock = threading.RLock()
         self.active_staging = set()
         self.fault = fault
+        self.limit = MAX_STORE
+        self._used = None
+
+    def used(self, *, refresh=False):
+        # One writer owns this directory. Rebuild from *all* entries after
+        # restart (including crash orphans), then count renames and removals.
+        with self.lock:
+            if refresh or self._used is None:
+                self._used = sum(p.lstat().st_size for p in self.objects.iterdir())
+            return self._used
+
+    def discard(self, path):
+        with self.lock:
+            if path.parent != self.objects:
+                raise ValueError("Not an object")
+            size = path.lstat().st_size
+            path.unlink()
+            if self._used is not None:
+                self._used = self._used - size if size <= self._used else None
 
     def path(self, digest):
         if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
@@ -142,12 +175,11 @@ class Objects:
                 if filehash(target) != key:
                     raise Rejected(503, "Object integrity unavailable")
             else:
-                if (
-                    size + sum(p.lstat().st_size for p in self.objects.iterdir())
-                    > MAX_STORE
-                ):
+                used = self.used()
+                if size + used > self.limit:
                     raise Rejected(507, "Service capacity reached")
                 os.replace(name, target)
+                self._used = used + size
                 fsync_dir(self.objects)
             self.fault("install")
             return key, size
@@ -276,14 +308,6 @@ def restore(source, dest, expected_manifest):
         f.flush()
         os.fsync(f.fileno())
     fsync_dir(root)
-    store = Objects(root)
-    for key in manifest["objects"]:
-        store.path(key)  # Validate the digest before constructing a source path.
-        if filehash(source / "objects" / key) != key:
-            raise ValueError("Invalid backup object")
-        with regular(source / "objects" / key) as f:
-            if store.install(f)[0] != key:
-                raise ValueError("Object changed during restore")
     with (
         regular(source / "ledger.sqlite") as f,
         open(root / "ledger.sqlite", "xb") as out,
@@ -303,8 +327,18 @@ def restore(source, dest, expected_manifest):
             or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
         ):
             raise ValueError("Snapshot and manifest disagree")
+        limit = object_limit(db)
     finally:
         db.close()
+    store = Objects(root)
+    store.limit = limit
+    for key in manifest["objects"]:
+        store.path(key)  # Validate the digest before constructing a source path.
+        if filehash(source / "objects" / key) != key:
+            raise ValueError("Invalid backup object")
+        with regular(source / "objects" / key) as f:
+            if store.install(f)[0] != key:
+                raise ValueError("Object changed during restore")
     fsync_dir(root)
     return manifest["checkpoint"]
 
