@@ -12,7 +12,7 @@ from office_coordination import Coordination
 from office_fields import FIELD_ADAPTERS, Fields, shipment_alert, shipment_status
 from office_files import Files, fail, finite, scalar, sha
 from office_schema import VERSION, migrate, backup_legacy
-from office_storage import Objects, private_dir
+from office_storage import Objects, object_limit, private_dir
 from office_tools import Tools
 
 
@@ -72,6 +72,7 @@ class Office(Briefing, Coordination, Fields, Files, Tools, Central):
 
     def _install_alpha(self, path, existing):
         migrate(self.db, path, existing)
+        self.store.limit = object_limit(self.db)
         # An ambiguous send is never reissued after owner restart.
         with self.db:
             self.db.execute(

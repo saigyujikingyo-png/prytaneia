@@ -54,6 +54,30 @@ Request downloads using JSON. `download` accepts `{"doc":"d","v":"version-id"}` 
 
 The older JSON `body` field accepts standard base64 for files up to 2 MiB. The entire JSON request is limited to 3 MiB. Larger inline content, `read` or default `space.get` requests return 413. Large formal files remain discoverable by title under the usual privileges. Search skips their bodies and `diff` reports verified binary equality. The model evidence budget (24,000 bytes), deterministic tool result budget (32,768 encoded bytes) and simulated delivery attachment limit (2 MiB) remain independent of file storage.
 
+## Employee file handover
+
+`space.list` returns up to 100 visible, unexpired items, newest first. To continue, pass `{"before":"last-visible-item-id"}`. Start again if the cursor was removed, expired or lost its authorization. An operator intake has `origin` set to `local-operator`. Older items without attribution and ordinary user uploads omit this field. File paths, operator manifests and disk usage are confined to [offline operations](operations.md#explicit-import-and-external-actions).
+
+When at least one operator intake item is available, the owner's `briefing` also returns `intake`. The fields are `available`, `new` since the last mark and `first_expiry` in Unix seconds. The optional ranking input excludes this summary. The briefing mark only records the visible revision. It does not submit files or extend their lifetime.
+
+1. Select private items and existing documents. Obtain the formal parent for each, using JSON null only for an empty document. Send `POST /api/space.drafts.plan` with the following shape.
+
+```json
+{
+  "entries": [
+    {"item":"packing-private","doc":"packing","parent":null},
+    {"item":"terms-private","doc":"terms","parent":"terms-v1"}
+  ]
+}
+```
+
+2. Inspect the returned `entries`. Each includes the original IDs, private `file` title, `size`, destination `document` title and an action of `draft` or `skip_identical`. The latter requires equality of the byte count and SHA-256 and verification of stored bytes. Review the mapping even when both names match. A skipped comparison does not establish a new publication or approval. Use the original single `space.draft` when a new branch with the same bytes is intentional.
+3. Send `POST /api/space.drafts.create` with the original three-field rows in the same order, the returned `pin` and a new `nonce`. The reply contains the pin and one entry per submitted row, including the original parent and the draft ID or null for a confirmed match. Retain the input and receipt. Use `review` and `publish` separately for new drafts.
+
+A selection contains 1–100 distinct items and distinct target documents. The employee needs current access to each private item and discover, read and edit on each document. Comparing with an existing parent additionally requires download permission. The plan binds the employee, document policy epochs, exact item origins, versions and bytes. Task-bound content stays on its source document. Confirming rechecks the selection inside a single transaction after file verification. There is no automatic rebase. A stale or unauthorized selection cannot create a partial set of branches.
+
+On a lost response, retry the same request including the exact nonce. Access and the selection must still be valid to return the receipt. If this fails, reconcile existing drafts and intake evidence before deciding what to do. Do not infer failure from a short response. Unrelated writes can trigger another permission check without invalidating the selection. Clearing a private item cannot remove a committed draft.
+
 ## Task-scoped deterministic batches
 
 `POST /api/batch` takes the task number, `intent="read"`, an expiry within five minutes and 1–8 typed calls. The task owner's active authority and the selected formal version apply to the entire batch. A latest task follows the current head. An exact task keeps its registered version. When that version becomes historical, even a caller who can read today's file needs history access to keep using the pinned task. A pending fact may prevent generation while still allowing a deterministic document read.

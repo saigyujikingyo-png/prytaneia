@@ -110,6 +110,17 @@ These checks extend the backend on an isolated development branch. They preserve
 | Targeted impact under contention | [Ten-person run](../../bench_coordination.py) | Each batch identified exactly the affected 32 of 64 synthetic cases. No inference was needed. The published measurements are loopback client times only. |
 | Production connectors, private files, LAN, hardware or model intervention | None in this exercise | NOT_RUN. No external transactions, customer messages, monitoring, hardware allocation or model training. |
 
+## Operator intake and employee confirmation
+
+| Scope | Reproduction | Observed on synthetic Linux data |
+| --- | --- | --- |
+| Offline intake | [Intake tests](../../test_prytaneia_intake.py) | Names and pinned source checks, changed files, private visibility, capacity changes, duplicate identities, restart and real subprocess exits before and after commit |
+| Employee confirmation | [Draft HTTP tests](../../test_prytaneia_drafts.py) | Session-bound mapping, current grants, exact content check, task scope, conflicting formal heads, rollback, concurrent replay and response interruption |
+| Ten desks | [Exercise](../../qa_intake.py) and [results](../prytaneia/intake-samples.json) | 40 arrivals seen in the correct personal briefings. 20 reviewed publications, 10 confirmed exact matches and 10 private notes. One intervening change forced fresh review. All 40 outcomes reconciled after expiry and recovery |
+| Capacity boundary | [Large duplicate exercise](../../qa_intake_limits.py) | Two 250 MiB items consumed 500 MiB of workspace and 250 MiB of object storage. One publication, one private copy. Full recovered bytes verified. Both one-byte-over cases rejected |
+
+The tests use explicitly generated files, simulated employee identities and local loopback. Real employee work, physical LAN throughput, enterprise connectors, interactive document editing and authorized disposal of source records remain untested.
+
 ## Limits and review checklist
 
 * One host owns the SQLite ledger and the local object store. External administration, backups, TLS and restore approval are trusted boundaries.

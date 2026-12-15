@@ -2,13 +2,14 @@
 
 import base64
 import decimal
-import hashlib
 import io
 import os
+from contextlib import ExitStack
 
 from central import Rejected, encode, ident, integer
 from office_files import fail, finite, key, scalar, sha
-from office_storage import Attachment, BLOCK, MAX_FILE, MAX_INLINE, private_dir, regular
+from office_storage import Attachment, MAX_FILE, MAX_INLINE, private_dir, regular
+from office_intake import approved_folder, fingerprint, selected_file
 
 TOOL_FIELDS = {
     "head": {"doc"},
@@ -100,36 +101,76 @@ class Tools:
                 self._workspace_signature(actor, task) if task is not None else None
             )
         with self.store.stage(body) as staged:
-            if manifest is not None and manifest != {
+            return self._save_staged_item(
+                actor, title, ttl, nonce, task, manifest, initial, staged
+            )
+
+    def _save_staged_item(
+        self,
+        actor,
+        title,
+        ttl,
+        nonce,
+        task,
+        manifest,
+        initial,
+        staged,
+        *,
+        imported=False,
+    ):
+        if manifest is not None and encode(manifest) != encode(
+            {
                 "format": 1,
                 "file": title,
                 "size": staged.size,
                 "sha256": staged.digest,
-            }:
-                fail(409, "Content changed since inventory")
-            if staged.size <= MAX_INLINE:
-                with regular(staged.path) as f:
-                    data = f.read(staged.size + 1)
-                if len(data) != staged.size or sha(data) != staged.digest:
-                    fail(503, "Workspace staging changed")
-                return self._save_item(
-                    actor,
-                    title,
-                    ttl,
-                    nonce,
-                    task,
-                    data,
-                    staged.digest,
-                    staged.size,
-                    expected=initial,
-                )
-            with self._link_staged(staged) as (digest, size):
-                return self._save_item(
-                    actor, title, ttl, nonce, task, None, digest, size, expected=initial
-                )
+            }
+        ):
+            fail(409, "Content changed since inventory")
+        if staged.size <= MAX_INLINE:
+            with regular(staged.path) as f:
+                data = f.read(staged.size + 1)
+            if len(data) != staged.size or sha(data) != staged.digest:
+                fail(503, "Workspace staging changed")
+            return self._save_item(
+                actor,
+                title,
+                ttl,
+                nonce,
+                task,
+                data,
+                staged.digest,
+                staged.size,
+                expected=initial,
+                imported=imported,
+            )
+        with self._link_staged(staged) as (digest, size):
+            return self._save_item(
+                actor,
+                title,
+                ttl,
+                nonce,
+                task,
+                None,
+                digest,
+                size,
+                expected=initial,
+                imported=imported,
+            )
 
     def _save_item(
-        self, actor, title, ttl, nonce, task, data, digest, size, *, expected=None
+        self,
+        actor,
+        title,
+        ttl,
+        nonce,
+        task,
+        data,
+        digest,
+        size,
+        *,
+        expected=None,
+        imported=False,
     ):
         scalar(title)
         if not 1 <= finite(ttl) <= 86400:
@@ -140,43 +181,97 @@ class Tools:
                 fail(409, "Workspace source changed during upload")
 
             def save():
-                used = self.one(
-                    "SELECT coalesce(sum(coalesce(o.size,length(w.bytes))),0) "
-                    + WORKSPACE_FROM
-                    + " WHERE w.owner=?",
-                    (actor,),
-                )[0]
-                if used + size > MAX_WORKSPACE:
-                    fail(429, "Workspace quota reached")
-                i = key()
-                self.db.execute(
-                    "INSERT INTO workspaces VALUES(?,?,?,?,?,?,?)",
-                    (i, actor, task, title, data or b"", self.now() + ttl, sig),
+                self._check_workspace(actor, size)
+                item = self._insert_workspace(
+                    actor,
+                    title,
+                    data,
+                    digest,
+                    size,
+                    self.now() + ttl,
+                    task,
+                    sig,
+                    imported=imported,
                 )
-                if data is None:
-                    self.db.execute(
-                        "INSERT INTO workspace_objects VALUES(?,?,?)", (i, digest, size)
-                    )
-                self.event("workspace-put", i, actor)
-                return {"item": i}
+                return {"item": item}
 
             return self.remember(
                 actor, "workspace.put", nonce, [title, digest, ttl, task], save
             )
 
-    def workspace(self, actor):
+    def _workspace_available(self, actor):
+        used = self.one(
+            "SELECT coalesce(sum(coalesce(o.size,length(w.bytes))),0) "
+            + WORKSPACE_FROM
+            + " WHERE w.owner=?",
+            (actor,),
+        )[0]
+        return MAX_WORKSPACE - used
+
+    def _check_workspace(self, actor, size):
+        if size > self._workspace_available(actor):
+            fail(429, "Workspace quota reached")
+
+    def _insert_workspace(
+        self,
+        actor,
+        title,
+        data,
+        digest,
+        size,
+        expires,
+        task=None,
+        sig=None,
+        *,
+        imported=False,
+    ):
+        # The caller holds the ledger transaction and charged the logical bytes.
+        i = key()
+        self.db.execute(
+            "INSERT INTO workspaces VALUES(?,?,?,?,?,?,?)",
+            (i, actor, task, title, data or b"", expires, sig),
+        )
+        if data is None:
+            self.db.execute(
+                "INSERT INTO workspace_objects VALUES(?,?,?)", (i, digest, size)
+            )
+        if imported:
+            self.event("workspace-import", i, "local-operator")
+        else:
+            self.event("workspace-put", i, actor)
+        return i
+
+    def workspace(self, actor, before=None):
         with self.cv:
-            return [
-                {k: r[k] for k in ("id", "title", "task", "expires", "size")}
-                for r in self.db.execute(
-                    "SELECT w.id,w.title,w.task,w.expires,w.source_signature,"
-                    "coalesce(o.size,length(w.bytes)) AS size "
-                    + WORKSPACE_FROM
-                    + " WHERE w.owner=? AND w.expires>? ORDER BY w.rowid DESC LIMIT 100",
-                    (actor, self.now()),
+            sql = (
+                "SELECT w.id,w.title,w.task,w.expires,w.source_signature,"
+                "EXISTS(SELECT 1 FROM changes c WHERE c.kind='workspace-import' AND c.target=w.id) AS imported,"
+                "coalesce(o.size,length(w.bytes)) AS size "
+                + WORKSPACE_FROM
+                + " WHERE w.owner=? AND w.expires>?"
+            )
+            args = [actor, self.now()]
+            if before is not None:
+                cursor = self.one(
+                    "SELECT rowid,task,source_signature FROM workspaces WHERE id=? AND owner=? AND expires>?",
+                    (ident(before), *args),
                 )
-                if self._workspace_visible(actor, r)
-            ]
+                if cursor is None or not self._workspace_visible(actor, cursor):
+                    fail()
+                sql += " AND w.rowid<?"
+                args.append(cursor["rowid"])
+            page = []
+            for r in self.db.execute(sql + " ORDER BY w.rowid DESC", args):
+                if self._workspace_visible(actor, r):
+                    entry = {
+                        k: r[k] for k in ("id", "title", "task", "expires", "size")
+                    }
+                    if r["imported"]:
+                        entry["origin"] = "local-operator"
+                    page.append(entry)
+                    if len(page) == 100:
+                        break
+            return page
 
     def _item(self, actor, item):
         r = self.one(
@@ -208,14 +303,17 @@ class Tools:
             fail(409, "Workspace source changed")
         return data
 
+    def _draft_origin(self, actor, item, doc):
+        row = self._item(actor, item)
+        if row["task"] is not None:
+            work, _ = self._work_info(row["task"])
+            if work["doc"] != doc:
+                fail(403, "Derived material belongs to its source document")
+        return row
+
     def workspace_draft(self, actor, item, doc, parent, nonce):
         def validate():
-            row = self._item(actor, item)
-            if row["task"] is not None:
-                work, _ = self._work_info(row["task"])
-                if work["doc"] != doc:
-                    fail(403, "Derived material belongs to its source document")
-            return row
+            return self._draft_origin(actor, item, doc)
 
         if parent is not None:
             ident(parent)
@@ -275,24 +373,20 @@ class Tools:
             return removed
 
     def inventory(self, approved_root, name):
-        ident(name)
-        root = private_dir(approved_root)
-        digest, size = hashlib.sha256(), 0
-        with regular(root / name) as f:
-            while part := f.read(BLOCK):
-                size += len(part)
-                if size > MAX_FILE:
-                    fail(413, "Import limit exceeded")
-                digest.update(part)
-        return {"format": 1, "file": name, "size": size, "sha256": digest.hexdigest()}
+        with approved_folder(self.store, approved_root) as folder:
+            return fingerprint(folder, name)
 
     def import_fixture(self, actor, approved_root, name, nonce, manifest=None):
         # Local operator chooses the root. No HTTP operation accepts filesystem paths.
-        ident(name)
-        root = private_dir(approved_root)
-        with regular(root / name) as f:
-            return self.workspace_stream(
-                actor, name, f, 86400, nonce, manifest=manifest
+        ident(nonce)
+        with ExitStack() as stack:
+            with (
+                approved_folder(self.store, approved_root) as folder,
+                selected_file(folder, name) as f,
+            ):
+                staged = stack.enter_context(self.store.stage(f))
+            return self._save_staged_item(
+                actor, name, 86400, nonce, None, manifest, None, staged, imported=True
             )
 
     def discover_tools(self, actor, doc):

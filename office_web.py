@@ -14,6 +14,8 @@ from pathlib import Path
 
 from central import Rejected, encode
 from office_authority import Office, Offline
+import office_intake
+import office_drafts
 from office_erp import Observation, guard_observation, observe
 from office_files import fail, sha
 from office_delegation import Checked
@@ -25,6 +27,7 @@ from office_storage import (
     backup,
     restore,
     release_restore,
+    regular,
 )
 from office_tools import LocalFixtureSink
 
@@ -71,10 +74,12 @@ ROUTES = {
     "field.follow": ("doc topic confirmer ttl budget nonce", ""),
     "shipment.follow": ("doc ttl budget nonce", ""),
     "space.put": ("title body ttl nonce", "task"),
-    "space.list": ("", ""),
+    "space.list": ("", "before"),
     "space.get": ("item", "binary"),
     "space.clear": ("item nonce", ""),
     "space.draft": ("item doc parent nonce", ""),
+    "space.drafts.plan": ("entries", ""),
+    "space.drafts.create": ("entries pin nonce", ""),
     "tools": ("doc", ""),
     "batch": ("task intent expires calls", ""),
     "sync": ("source cursor", ""),
@@ -109,6 +114,7 @@ READS = {
     "inbox",
     "inbox.page",
     "space.list",
+    "space.drafts.plan",
     "space.get",
     "tools",
     "batch",
@@ -246,6 +252,10 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         return a.workspace_put(actor, **dict(p, body=b64(p["body"])))
     if op == "space.draft":
         return a.workspace_draft(actor, **p)
+    if op == "space.drafts.plan":
+        return office_drafts.preview(a, actor, **p)
+    if op == "space.drafts.create":
+        return office_drafts.create(a, actor, **p)
     if op == "restore":
         return a.publish(actor, **p, restore=True)
     if op == "download":
@@ -569,6 +579,13 @@ class Handler(JsonHandler):
                         # A long poll may have waited across many commits.
                         # Only release the exact view still visible to this
                         # session. A co-worker's unrelated commit is silent.
+                        if op in ("space.drafts.plan", "space.drafts.create"):
+                            current = stamp(a, op)
+                            office_drafts.recheck(
+                                a, actor, data["entries"], result["pin"]
+                            )
+                            if current == stamp(a, op):
+                                return
                         if op == "briefing":
                             current = stamp(a, op)
                             if a.briefing(actor)["revision"] == result[
@@ -616,9 +633,79 @@ def demo_seed(a):
     )
 
 
+def _operator_json(path, limit=128 << 10):
+    with regular(path) as f:
+        source = f.read(limit + 1)
+    if len(source) > limit:
+        fail(413, "Operator file too large")
+    return json.loads(source.decode("utf-8"), object_pairs_hook=_unique)
+
+
+def _intake_args(sub):
+    for name in ("capacity", "plan-import", "apply-import", "import-status"):
+        parser = sub.add_parser(name)
+        parser.add_argument("--data", required=True, type=Path)
+        if name == "capacity":
+            parser.add_argument("--expect-bytes", type=int)
+            parser.add_argument("--limit-bytes", type=int)
+            parser.add_argument("--nonce")
+            continue
+        parser.add_argument("--actor", required=True)
+        if name != "import-status":
+            parser.add_argument("--approved-root", required=True, type=Path)
+        if name == "plan-import":
+            parser.add_argument("--selection", required=True, type=Path)
+            parser.add_argument("--out", required=True, type=Path)
+        else:
+            parser.add_argument("--pin", required=True)
+            parser.add_argument("--nonce", required=True)
+            if name == "apply-import":
+                parser.add_argument("--plan", required=True, type=Path)
+
+
+def _intake(a, args):
+    if args.cmd == "capacity":
+        if all(x is None for x in (args.limit_bytes, args.expect_bytes, args.nonce)):
+            return office_intake.capacity(a)
+        return office_intake.set_capacity(
+            a, args.expect_bytes, args.limit_bytes, args.nonce
+        )
+    if args.cmd == "plan-import":
+        selection = _operator_json(args.selection)
+        if not isinstance(selection, dict) or set(selection) != {"files"}:
+            fail(400, "Expected an explicit file selection")
+        result = office_intake.preview(
+            a, args.actor, args.approved_root, selection["files"]
+        )
+        if args.out.resolve().is_relative_to(a.store.root.resolve()):
+            fail(400, "Save the plan outside the service")
+        # Never overwrite a plan, source or link. Save names only in the operator file.
+        with os.fdopen(
+            os.open(
+                args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600
+            ),
+            "wb",
+        ) as f:
+            f.write(encode(result.pop("plan")).encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
+        return result
+    if args.cmd == "apply-import":
+        return office_intake.apply_import(
+            a,
+            args.actor,
+            args.approved_root,
+            _operator_json(args.plan),
+            args.pin,
+            args.nonce,
+        )
+    return office_intake.import_status(a, args.actor, args.pin, args.nonce)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
+    _intake_args(sub)
     for name in ("init-demo", "serve", "backup", "gc", "inventory", "import", "rotate"):
         r = sub.add_parser(name)
         r.add_argument("--data", required=True, type=Path)
@@ -665,9 +752,10 @@ def main():
         r.add_argument("--data", required=True, type=Path)
         r.add_argument("--pin", required=True)
     args = p.parse_args()
+    intake = args.cmd in ("capacity", "plan-import", "apply-import", "import-status")
+    if intake and not (args.data / "ledger.sqlite").is_file():
+        p.error("An existing ledger is required")
     if args.cmd == "configure-release":
-        from office_storage import regular
-
         with regular(args.plan) as f:
             raw = f.read(65537)
         if len(raw) > 65536:
@@ -716,7 +804,14 @@ def main():
         engine = LocalChat(args.base_url, args.served_model)
     a = Office(args.data, engine, workers=2 if args.cmd == "serve" else 0)
     try:
-        if args.cmd == "init-demo":
+        if intake:
+            try:
+                print(encode(_intake(a, args)))
+            except Rejected as exc:
+                p.error(str(exc))
+            except (OSError, ValueError, RecursionError):
+                p.error("Check the private paths, available space and operator files")
+        elif args.cmd == "init-demo":
             with os.fdopen(
                 os.open(
                     args.tokens,
@@ -748,7 +843,6 @@ def main():
             gateway = None
             if args.gateway_key:
                 from office_security import Gateway
-                from office_storage import regular
 
                 with regular(args.gateway_key) as f:
                     if os.fstat(f.fileno()).st_mode & 0o077:
@@ -772,18 +866,17 @@ def main():
             print(
                 encode(
                     {
-                        "orphans": a.collect_orphans(),
                         "expired_workspace": a.clean_workspace(),
+                        "orphans": a.collect_orphans(),
                     }
                 )
             )
         elif args.cmd == "inventory":
             print(encode(a.inventory(args.approved_root, args.name)))
         elif args.cmd == "import":
-            from office_storage import regular
-
-            with regular(args.manifest) as f:
-                manifest = json.loads(f.read(8192))
+            manifest = _operator_json(args.manifest, 8192)
+            if not isinstance(manifest, dict):
+                p.error("A file inventory is required")
             print(
                 encode(
                     a.import_fixture(

@@ -178,7 +178,26 @@ class Briefing:
             previous=previous,
             current=self._activities(actor, last, self.checkpoint()),
         )
-        view["revision"] = _fingerprint([actor, last, view])
+        # Summarize only files actually handed to this person by an operator.
+        # Nothing about an employee's own drafts or intake filenames enters advice.
+        # Keep the current workspace on the outside of the SQLite lookup.
+        # Historical import events accumulate even after private data expires.
+        intake = self.one(
+            """SELECT count(*),sum(c.id>?),min(w.expires),max(c.id)
+               FROM workspaces w CROSS JOIN changes c
+               ON c.kind='workspace-import' AND c.target=w.id
+               WHERE w.owner=? AND w.task IS NULL AND w.expires>?""",
+            (last, actor, self.now()),
+        )
+        revision = [actor, last, view]
+        if intake[0]:
+            view["intake"] = dict(
+                available=intake[0], new=intake[1], first_expiry=intake[2]
+            )
+            self._valid_until(intake[2])
+            # Equal counts and expiries can still denote a different delivery.
+            revision.append(intake[3])
+        view["revision"] = _fingerprint(revision)
         return view, fingerprints
 
     def _next_boundary(self):
@@ -220,6 +239,9 @@ class Briefing:
                         check(False)
                     boundary = self._next_boundary()
                     view, _ = self._brief(actor)
+                    if "intake" in view:
+                        expiry = view["intake"]["first_expiry"]
+                        boundary = expiry if boundary is None else min(expiry, boundary)
                     left = deadline - time.monotonic()
                     if boundary is not None:
                         until = boundary - self.now()

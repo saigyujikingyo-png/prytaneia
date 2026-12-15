@@ -35,11 +35,13 @@ Rotation invalidates the old local token. The optional gateway accepts a bearer 
 
 ## Explicit import and external actions
 
-An operator may inventory one selected regular file in an approved private directory. The manifest binds its name, size and hash. A changed file requires a new inventory. The import creates a private workspace item only.
+An operator may inventory one selected regular file in an existing, separate, private directory. The manifest binds its name, size and hash. A changed file requires a new inventory. The import creates a private workspace item only.
 ```sh
 python3 -B office_web.py inventory --data "$R/office" --approved-root "$R/import" --name plan > "$R/inventory.json"
 python3 -B office_web.py import --data "$R/office" --approved-root "$R/import" --name plan --actor alice --nonce import-001 --manifest "$R/inventory.json"
 ```
+For up to 100 explicit names per owner use `plan-import`, `apply-import` and `import-status`. See the [worked transfer](../prytaneia/intake.md). The selection JSON has one `files` array. The reviewed plan binds the actual owner, ordered names, sizes, hashes, directory and ledger. Plans are confidential and created exclusively with mode 0600. Keep the approved digest separately. Duplicate indices are zero based. There is no capacity reservation. Inspect estimated workspace, object and filesystem blockers and allow for staging and journal growth. The private items last 24 hours and their receipts survive cleanup. Expiry or a retry does not authorize publication. Reconcile before disposing of any originals.
+
 These offline operations require exclusive database ownership. No recursive discovery or untrusted path is accepted. Manual upload and explicit publication remain available when the fake connector is offline. Text/structured extraction is bounded. Backend tools do not expose a shell, PDF processing, OCR, scripts, device mounts or network retrieval.
 
 External delivery is disabled by default. `--enable-local-effect-fixture` allows only a private, local synthetic sink. The approved digest covers actor, approved version and attachment, destination, purpose, exact body and expiry. Restricted destinations block. A receipt loss becomes UNKNOWN. The authorized reconciliation operation compares independently stored sink bytes. Missing or different bytes leave UNKNOWN in place and never authorize a resend. Restart converts leftover in-flight sends to UNKNOWN. Real ERP/mail/Drive access remains outside this release.
@@ -69,6 +71,20 @@ The selected enterprise profile and historical single-GPU rerun are documented i
 Private items and document drafts accept up to 250 MiB each (262,144,000 bytes). Configure a trusted ingress for a body at least this large, an encoded metadata value up to 4,096 characters and an explicit Content-Length. Disable request-body logging. Use the [binary contract](api.md#binary-file-transfers) for files above 2 MiB. The service reads uploads in blocks of at most 256 KiB and uses a seven-second socket inactivity timeout. It does not hold the database writer or the object lock while waiting for an upload. The private staging directory must be on the same filesystem as the objects directory.
 
 A private workspace can hold 500 MiB per owner, counted by item length even when payload bytes are shared. Expired items count until cleanup. The default object store holds up to 16,777,216,000 unique bytes (64 maximum-size files). Versions and large workspace items share this capacity. Small private items stay in the ledger. Reserve additional space for the database, its journals, backups and up to 24 simultaneous staged uploads (6,000 MiB in the worst case). The store ceiling is an Alpha safeguard. Set a separate retention plan. Clearing private items never deletes a promoted draft or a published version. Rejected writes discard newly installed unreferenced objects. Crashes can still leave orphans for the existing offline collector.
+
+## Object capacity
+
+With the service stopped, inspect the existing ledger and its local storage. Example for an explicit increase from the default to 32 GiB on a host with adequate space.
+
+```sh
+python3 -SB office_web.py capacity --data "$R/office"
+python3 -SB office_web.py capacity --data "$R/office" --expect-bytes 16777216000 --limit-bytes 34359738368 --nonce resize-001
+python3 -SB office_web.py capacity --data "$R/office"
+```
+
+The operator command compares the old setting, checks actual usage including unreferenced objects and records the change with its receipt. Values are integer bytes between the original ceiling and the signed 64-bit maximum. The storage limit is independent of the per-file and workspace limits. The allowance never allocates disk or proves there is space. Repeating a successful command returns its old receipt. Query current state separately. Use one owner for the object directory and the ledger. The writer counts resident bytes on the first new object, tracks its own changes, and recounts after restart or an explicit capacity inspection. Manual concurrent writes to that directory are unsupported.
+
+The override lives in the existing ledger settings and travels with backups. For backups above the old ceiling use this version to restore to a fresh, fenced directory with enough free space. An earlier writer cannot apply the new allowance. Backups contain referenced objects only. Stop the previous writer, keep a separate verified backup and test recovery before changing versions or deleting source copies.
 
 ## Workspace dependencies in schema 3
 

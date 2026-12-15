@@ -10,6 +10,8 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 手动上传的草稿和个人工作区单文件上限为 **250 MiB（262,144,000 字节）**。大文件走二进制流，日常查询只需传小型 JSON。详见[文件传输与交期协调](docs/prytaneia/transfers-and-coordination.md)。
 
+[资料交接与 Office Git 入库](docs/prytaneia/intake.md)从员工主动交付的文件清单开始。受信操作员预演后代收，收件人在自己的简报里看到件数和到期时间。员工指定目标文档并确认后，系统跳过与正式版完全相同的文件，为改动建立草稿。只有原来的复核和发布流程能更新正式版本。
+
 同一份报价还可以依赖不同主体的质量、库存和采购确认。经办人按岗位查看待办，显式展开获准字段。复核、发布和本地模拟发件都检查同一组依据。旧报价曾经送达时，系统保留更正提示。[跨主体协作、分支与十人交接](docs/prytaneia/coordination.md)给出了可运行的合成案例。
 
 质检放行给生产后，可以另行指定一份报价，允许使用生产复核过的交期。任一来源失效，待发件会被拦下，已送达的旧件会留下更正提示。员工可在交班时标记自己的待办，返回时按现权取回变化。[交接与两级放行](docs/prytaneia/continuity.md)给出了操作流程和十人合成测试。ERP 目前只有[默认关闭的只读合成接口](docs/prytaneia/erp-contract.md)。查询成功也可能需要人工复核或缺少依据。单据上的计划日期不能直接当作可发承诺。
@@ -45,6 +47,8 @@ python3 -SB qa_commitments.py --out "$R/commitments.json"
 python3 -SB qa_revalidation.py --out "$R/revalidation.json"
 python3 -SB qa_records.py --out "$R/records.json"
 cmp "$R/records.json" docs/prytaneia/records-samples.json
+python3 -SB qa_intake.py --out "$R/intake.json"
+cmp "$R/intake.json" docs/prytaneia/intake-samples.json
 ```
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。
