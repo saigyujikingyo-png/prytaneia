@@ -2,7 +2,7 @@
 
 Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获授权的调用方提供文件版本、权限、审批、持续任务、确定性工具和收件回执。组织智能体 Hestia 按同一套规则服务员工和管理者。用户身份、私人工作区和可读范围分别核验。Galatea 的具身研究保持独立。
 
-[产品边界与历史地址](docs/prytaneia/README.md) · [设计来源](docs/alpha/overview-zh.md) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [验收矩阵](docs/alpha/acceptance.md)
+[产品边界与历史地址](docs/prytaneia/README.md) · [产品原则与设计来源](docs/alpha/overview-zh.md#产品原则) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [验收矩阵](docs/alpha/acceptance.md)
 
 例如，销售通过 API 登记「采购确认交期后通知我」，断开连接后任务仍然有效。采购按正式版本确认交期，销售凭自己的权限取回带来源的回执。改期后新回执引用旧回执。撤回或失权后，再次读取会隐去旧内容。这个流程可以关闭推理运行。
 
@@ -14,7 +14,7 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 质检放行给生产后，可以另行指定一份报价，允许使用生产复核过的交期。任一来源失效，待发件会被拦下，已送达的旧件会留下更正提示。员工可在交班时标记自己的待办，返回时按现权取回变化。[交接与两级放行](docs/prytaneia/continuity.md)给出了操作流程和十人合成测试。ERP 目前只有[默认关闭的只读合成接口](docs/prytaneia/erp-contract.md)。查询成功也可能需要人工复核或缺少依据。单据上的计划日期不能直接当作可发承诺。
 
-**个人交付更快时，团队还能及时核对吗？** [一张订单的对照实验](docs/prytaneia/coordination-window.md)让销售、仓库和货运各持有一份已批准的材料。变更交期后，合成流程在下次人工核对前拦下 12 次过期提交。若只变版本、交期未变，严格核验也多触发了 3 份复核。原始记录和运行命令一并提供。
+**个人交付更快时，团队还能及时核对吗？** [一张订单的对照实验](docs/prytaneia/coordination-window.md)让销售、仓库和货运各持有一份已批准的材料。变更交期后，合成流程在下次人工核对前拦下 12 次过期提交。若只变版本、交期未变，严格核验也多触发了 3 份复核。[按工作用途核对](docs/prytaneia/coordination-window.md#四什么时候可以不打扰员工)进一步区分变更的影响。只改内部备注，三份原决定都能保留。只改目的地，货运需要复核。这个能力限于明确配置了依据的本机合成流程。
 
 ## 获取这个版本
 

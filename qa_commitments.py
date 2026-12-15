@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import tempfile
 import time
+from types import SimpleNamespace
 
 from office_authority import Office, Offline
 from office_tools import LocalFixtureSink
@@ -25,7 +26,7 @@ DELAYED = "2032-04-16"
 RULE = dict(resource="order-8", view="shipping.earliest")
 
 
-def provision(app, tracked):
+def provision(app, tracked, *, dependencies=None):
     tokens = app.seed(
         ["planner", "lead", "quality", *JOBS],
         dict(works=["planner"], orders=["lead", *JOBS], inspection=["quality"]),
@@ -44,7 +45,11 @@ def provision(app, tracked):
             app.rule(role, doc, "p:lead", right, True, None, "grant-" + right)
         slot = dict(slot="date", source=parent, topic="ship.promised", team="plan")
         if tracked:
-            slot["erp"] = RULE
+            slot["erp"] = (
+                RULE
+                if dependencies is None
+                else dict(RULE, dependencies=dependencies[role])
+            )
         app.configure_release(
             "local-operator",
             doc,
@@ -59,7 +64,14 @@ def provision(app, tracked):
     return Client(tokens), parent, targets, qa
 
 
-def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, before):
+def staged_order(
+    app, client, parent, targets, qa, sink, tracked, *, counters=None, render=None
+):
+    """Use the same authenticated preparation and receipt checks across both studies."""
+
+    def text_for(role, day):
+        return render(role, day) if render else role + " " + day
+
     call = client.call
     until = time.time() + 240
     source = client.issue("planner", parent, "Schedule")
@@ -91,6 +103,7 @@ def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, befo
                 valid_until=until,
                 notice=notice,
                 snapshot=notice is not None,
+                dependencies=counters[role] if counters else None,
             )
             if notice is not None and role == JOBS[0]:
                 # The first new answer is already in. The two other purposes
@@ -155,7 +168,7 @@ def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, befo
         require(
             view["inputs"][0]["value"] == day and view["basis"], "wrong approved date"
         )
-        text = role + " " + day
+        text = text_for(role, day)
         v = client.issue(
             role,
             doc,
@@ -180,7 +193,7 @@ def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, befo
             hashlib.sha256(raw).hexdigest() == reply["receipt"], "independent receipt"
         )
         packet = json.loads(raw)
-        text = role + " " + day
+        text = text_for(role, day)
         require(
             packet["actor"] == role
             and packet["doc"] == targets[role]
@@ -195,6 +208,24 @@ def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, befo
     initial = {role: sign(role, event, ORIGINAL) for role in JOBS}
     independent = client.issue("quality", qa, "Appearance inspected")
     control = prepare("quality", qa, independent, "Appearance inspected")
+    return SimpleNamespace(
+        scopes=scopes,
+        until=until,
+        event=event,
+        initial=initial,
+        control=control,
+        promise=promise,
+        supply=supply,
+        sign=sign,
+        deliver=deliver,
+    )
+
+
+def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, before):
+    call = client.call
+    order = staged_order(app, client, parent, targets, qa, sink, tracked)
+    initial, event = order.initial, order.event
+    deliver, control = order.deliver, order.control
     for role in before:
         deliver(role, initial[role], ORIGINAL)
 
@@ -207,7 +238,7 @@ def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, befo
         if revision != 1
         else None
     )
-    held = supply(2, revision, date, notice=notice)
+    held = order.supply(2, revision, date, notice=notice)
     receipt = call("quality", "deliver", **control)
     require(
         sink.lookup(control["i"]) == receipt["receipt"], "unrelated work interrupted"
@@ -221,13 +252,13 @@ def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, befo
     # Same explicit intervention in both arms. This is the only change in the
     # human claim. A fresh version with the same date costs a recheck only.
     for role in JOBS:
-        obs = call("planner", "erp.check", scope=scopes[role])
+        obs = call("planner", "erp.check", scope=order.scopes[role])
         require(
             obs["data"] == {"date": date} and obs["revision"] == revision,
             "checkpoint input",
         )
     if date != ORIGINAL:
-        event = promise(date, event)
+        event = order.promise(date, event)
     renew = date != ORIGINAL or blocked
     corrections = []
     for role in JOBS:
@@ -240,7 +271,7 @@ def schedule(app, client, parent, targets, qa, sink, tracked, kind, during, befo
                 require(
                     actions == ["recheck"], "updated claim did not fence old version"
                 )
-            current = sign(role, event, date, old)
+            current = order.sign(role, event, date, old)
             deliver(role, current, date)
         elif role not in submitted and role not in before:
             deliver(role, old, date)

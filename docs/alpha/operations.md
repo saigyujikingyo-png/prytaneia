@@ -179,7 +179,35 @@ The [loopback exercise](../../qa_delegation.py) is the runnable host example. Th
 1. Call `app.erp.workspace(token, company, policy_revision=..., catalog=...)` with the test login, policy version and a 64-character lowercase catalog digest. Opening a replacement requires a rotated local login. Use `close(workspace)` to close the entire context.
 2. Call `app.erp.delegate(workspace, document=..., purpose=..., view=..., resource=..., expires=...)` for one projection. Expiry is at most 300 seconds from now and cannot exceed existing authority. Specify `target` and `slot` to check a managed release. Sharing the fact of a conflict requires `share_conflict=True`. Passing a later derived confirmation requires an additional exact `onward` scope and a matching human release. A new grant for the same target slot replaces the previous one.
 3. Install a trusted observation with `app.erp.post(company, resource, view, sequence, scope=..., revision=..., data=..., valid_until=...)`. Each grant has its own sequence starting at one. A gap requires `snapshot=True` at or above the highest observed sequence. Never infer a positive observation from missing data. See the [ERP contract](../prytaneia/erp-contract.md) for typed observations and withheld results.
-4. For an authoritative resource change, first call `notice = app.erp.invalidate(company, resource, view)`. This blocks old observations in all matching existing grants together. For each such grant, post a fresh snapshot with its own next sequence and `notice=notice`. Keep that notice on subsequent events for that grant until the next invalidation. Do not forward a private projection to another employee. A late snapshot carrying a previous notice cannot clear the block. Use `revoke(scope)` for individual withdrawal. The [three-document example](../../qa_commitments.py) verifies the period before all answers have arrived.
+4. For an authoritative resource change, the default is to call `notice = app.erp.invalidate(company, resource, view)`. This blocks old observations in all matching existing grants together. For each such grant, post a fresh snapshot with its own next sequence and `notice=notice`. Keep that notice on subsequent events for that grant until the next invalidation. Do not forward a private projection to another employee. A late snapshot carrying a previous notice cannot clear the block. Use `revoke(scope)` for individual withdrawal. The [three-document example](../../qa_commitments.py) verifies the period before all answers have arrived.
 5. Read [personal checks](api.md#personal-erp-checks) and require a fresh human decision on changed evidence. Reopen and reprovision the synthetic workspaces after restart. No ERP grants, raw projections or cursor state are restored from the ledger. Recovery preserves historical approvals, unknown dispatches and the need to correct old deliveries.
 
-These tests assume the source reports every relevant change. They do not establish a working ERP subscription, signed event delivery, an absence of lag, an external commit protocol or permission to read real company data.
+### Per-use revalidation
+
+This exception applies only to the in-process synthetic source. During offline `configure_release` the operator may add `dependencies` to an ERP rule. Supply one to eight unique identifiers including the view. Use it only if the source can track **all** relevant facts for that use, including changes to interpretation, reservation and eligibility. A missed dependency can preserve an obsolete approval. Keep strict revision checks for unfamiliar files, free text and unverified sources.
+
+```json
+{"view":"shipping.earliest","resource":"order-8","dependencies":["shipping.earliest","destination"]}
+```
+
+For that grant, include `dependencies={"shipping.earliest":7,"destination":3}` in the first `post` and every positive observation. The source owns these nonnegative integer counters. Advance a counter whenever the corresponding condition changes, including changes later reversed. Do not accept them from a user, document or model.
+
+Only when an authoritative change arrives **with** current per-grant projections may the host use this call instead of sending a separate invalidation. This example assumes a prior observation at sequence 1 and revision 1 and the same absolute freshness deadline.
+
+```python
+result = app.erp.apply_change(
+    "plant", "order-8", "shipping.earliest", 2,
+    snapshots={
+        freight_scope: dict(
+            sequence=2, valid_until=deadline, data={"date": "2032-04-10"},
+            dependencies={"shipping.earliest": 7, "destination": 3},
+        )
+    },
+)
+```
+
+The outer revision is a positive integer shared by this view. After a numbered batch, its revision is a lower bound for all matching grants, including any whose snapshot is missing or unavailable. A later message cannot substitute an earlier revision or a string for that number. Each observation belongs to one current grant. In a single writer turn the service fences the old observations, checks each new one and records any preserved releases. Omitted or invalid private observations stay unavailable. The trusted caller receives their scope IDs under `unavailable` and the current `notice` for subsequent posts. To apply a delayed snapshot follow the ordinary refresh protocol. Send withdrawals through `revoke` or a negative `post` immediately. Do not delay invalidation while assembling a batch.
+
+Both integer revision and per-grant sequence must advance by exactly one for continuity. A previously suspended use stays subject to review. The typed projection, full set of dependency counters, current field event, use, live authority and deadline must agree. No onward grant is eligible. A new check cannot extend the old release. The operator can inspect `tool_audit` entries for `erp.revalidate`. Each entry links one existing human decision to the prior and current revision numbers, observation sequences and evidence digests. Entries cannot restore live access on restart. A failed audit leaves the change fenced. Issuing a fresh decision, reviewing, publishing and delivering still require their ordinary checks.
+
+See [the paired study](../../qa_revalidation.py) and [its failure cases](../../test_prytaneia_revalidation.py). These tests assume the source reports every relevant change. They do not establish a working ERP subscription, signed event delivery, an absence of lag, an external commit protocol or permission to read real company data.

@@ -45,11 +45,19 @@ class Grant:
     share_conflict: bool
     onward: str | None
     notice: str | None = None
+    minimum_revision: int | None = None
 
     @property
     def channel(self):
         a = self.access
         return (a.organization, a.resource, a.view)
+
+
+@dataclass(frozen=True)
+class Continuity:
+    decision: int
+    audit: int
+    receipt: str
 
 
 @dataclass(frozen=True)
@@ -59,7 +67,22 @@ class Fact:
     data: str
     valid_until: float
     status: str
+    proof: str | None = None
     generation: str = field(default_factory=key, compare=False)
+    continuity: Continuity | None = field(default=None, compare=False)
+
+    def same_inputs_as_predecessor(self, prior):
+        return (
+            self.status == prior.status == "ok"
+            and type(self.revision) is int
+            and type(prior.revision) is int
+            and self.revision == prior.revision + 1
+            and self.sequence == prior.sequence + 1
+            and self.proof is not None
+            and self.proof == prior.proof
+            and self.data == prior.data
+            and self.valid_until == prior.valid_until
+        )
 
 
 @dataclass(frozen=True)
@@ -256,21 +279,191 @@ class DelegatedERP:
                 if grant.channel != channel:
                     continue
                 matched = True
-                prior = self._facts.get(scope)
-                self._gaps[scope] = max(
-                    self._gaps.get(scope, 0), prior.sequence + 1 if prior else 1
-                )
-                self._comparisons.pop(scope, None)
-                self._grants[scope] = replace(grant, notice=notice)
+                self._fence(scope, notice)
             if matched:
                 self._changed()
             return notice
+
+    def _fence(self, scope, notice):
+        prior = self._facts.get(scope)
+        self._gaps[scope] = max(
+            self._gaps.get(scope, 0), prior.sequence + 1 if prior else 1
+        )
+        self._comparisons.pop(scope, None)
+        self._grants[scope] = replace(self._grants[scope], notice=notice)
+
+    def _advance_revision(self, scope, revision):
+        # Freshness belongs to the grant, not to a potentially missing value.
+        # A higher sequence cannot make an earlier business revision current.
+        grant = self._grants[scope]
+        previous = self._facts.get(scope)
+        floor = max(grant.minimum_revision or 0, revision)
+        if previous and type(previous.revision) is int:
+            floor = max(floor, previous.revision)
+        if grant.minimum_revision != floor:
+            self._grants[scope] = replace(grant, minimum_revision=floor)
+
+    def _eligible(self, scope):
+        """Capture only an already effective, direct release before the fence."""
+        a = self.app
+        prior = self._facts.get(scope)
+        g = self._grants[scope]
+        if not prior or not prior.proof or g.onward or scope in self._gaps:
+            return None
+        rule = self._rule(g)
+        decision = a._latest_decision(g.target, g.slot)
+        event = a._latest_field(rule["head"], rule["topic"], metadata_only=True)
+        if a._released(rule, decision, event) and not decision["onward"]:
+            return prior, decision
+        return None
+
+    def _batch_identity(self, matched, revision, snapshots):
+        """All current projections must repeat. post still checks every value."""
+        for row in snapshots.values():
+            if type(row) is not dict or set(row) - {"dependencies"} != {
+                "sequence",
+                "data",
+                "valid_until",
+            }:
+                fail(400, "Expected positive scoped snapshots")
+        active = matched - self._gaps.keys()
+        notices = {self._grants[s].notice for s in matched}
+        if not active or not active <= snapshots.keys() or len(notices) != 1:
+            return False, None
+        for scope in active:
+            fact = self._facts.get(scope)
+            if (
+                not fact
+                or fact.revision != revision
+                or fact.sequence != snapshots[scope]["sequence"]
+            ):
+                return False, None
+        return True, notices.pop()
+
+    def apply_change(self, company, resource, view, revision, *, snapshots):
+        """Apply one trusted, already available batch of positive per-grant snapshots.
+
+        No I/O to the source while holding the lock. For delayed answers use
+        invalidate immediately and the ordinary strict snapshot path. A missing
+        scope stays fenced. Withdrawals always go through revoke or negative post.
+        """
+        a = self.app
+        channel = (ident(company), ident(resource), ident(view))
+        with a.cv:
+            matched = {s for s, g in self._grants.items() if g.channel == channel}
+            try:
+                integer(revision, 1)
+                if type(snapshots) is not dict or snapshots.keys() - matched:
+                    fail(409, "Unknown grant for this source change")
+                retry, notice = self._batch_identity(matched, revision, snapshots)
+                candidates = {} if retry else {s: self._eligible(s) for s in snapshots}
+                if not retry:
+                    notice = self.invalidate(*channel)
+                    for scope in matched:
+                        self._advance_revision(scope, revision)
+                keep = {}
+                for s, row in snapshots.items():
+                    try:
+                        self.post(
+                            *channel,
+                            scope=s,
+                            revision=revision,
+                            snapshot=True,
+                            notice=notice,
+                            **row,
+                        )
+                    except Rejected:
+                        # One missing or invalid private projection cannot turn
+                        # into another person's decision or forced recheck.
+                        self._fence(s, notice)
+                        self._changed()
+                        continue
+                    if not candidates.get(s):
+                        continue
+                    prior, decision = candidates[s]
+                    current = self._facts[s]
+                    if current.same_inputs_as_predecessor(prior):
+                        keep[s] = (prior, current, decision)
+                if keep:
+                    self._record_continuity(keep)
+                return dict(
+                    notice=notice, unavailable=sorted(matched & self._gaps.keys())
+                )
+            except Exception:
+                # A malformed batch or failed audit cannot keep an old approval.
+                self.invalidate(*channel)
+                raise
+
+    def _record_continuity(self, keep):
+        a = self.app
+        serial = self.serial
+        retained = {}
+        with a.tx():
+            for scope, (prior, current, decision) in keep.items():
+                _, g, fact = self._live(scope)
+                result = self._comparison(scope, g, fact)
+                if (
+                    fact is not current
+                    or not result["anchor"]
+                    or result["event"] != decision["field_event"]
+                ):
+                    fail(409, "Release no longer matches")
+                a.need(decision["issuer"], g.access.document, "read", "publish")
+                a._valid_until(decision["expires"])
+                receipt = encode(
+                    dict(
+                        decision=decision["id"],
+                        expires=decision["expires"],
+                        binding=g.binding,
+                        dependencies=current.proof,
+                        from_sequence=prior.sequence,
+                        sequence=current.sequence,
+                        from_revision=prior.revision,
+                        revision=current.revision,
+                        anchor=result["anchor"]["erp"],
+                        previous=(
+                            prior.continuity.audit
+                            if prior.continuity
+                            and prior.continuity.decision == decision["id"]
+                            else None
+                        ),
+                    )
+                )
+                audit = a.db.execute(
+                    """INSERT INTO tool_audit(actor,task,op,sources,at)
+                       VALUES('@hestia',NULL,'erp.revalidate',?,?)""",
+                    (receipt, a.now()),
+                ).lastrowid
+                retained[scope] = replace(
+                    current, continuity=Continuity(decision["id"], audit, receipt)
+                )
+        # The audit has committed. A callback can still have revoked a grant.
+        if self.serial != serial:
+            fail(409, "Source changed during revalidation")
+        self._facts.update(retained)
 
     def _block(self, scope, sequence):
         self._gaps[scope] = max(self._gaps.get(scope, 0), sequence)
         self._comparisons.pop(scope, None)
         self._changed()
         fail(409, "Require a complete source snapshot")
+
+    def _proof(self, scope, grant, dependencies):
+        """Bind the complete per-use change counters without keeping their values."""
+        names = None
+        if grant.target:
+            rule = self._rule(grant)
+            names = json.loads(rule["erp"]).get("dependencies")
+        if names is None and dependencies is None:
+            return None
+        if (
+            not names
+            or type(dependencies) is not dict
+            or set(dependencies) != set(names)
+        ):
+            raise ValueError("Incomplete dependency counters")
+        checked = {name: integer(dependencies[name]) for name in names}
+        return sha(encode([scope, grant.binding, checked]).encode())
 
     def post(
         self,
@@ -286,6 +479,7 @@ class DelegatedERP:
         status="ok",
         snapshot=False,
         notice=None,
+        dependencies=None,
     ):
         """Apply a trusted projected event. A gap cannot be filled by a later delta."""
         channel = (ident(company), ident(resource), ident(view))
@@ -318,6 +512,10 @@ class DelegatedERP:
                 if valid_until is None or finite(valid_until) <= self.app.now():
                     raise ValueError
                 if status == "ok":
+                    if grant.minimum_revision is not None and (
+                        type(revision) is not int or revision < grant.minimum_revision
+                    ):
+                        raise ValueError("Earlier business revision")
                     if type(revision) is int:
                         integer(revision)
                     else:
@@ -332,7 +530,12 @@ class DelegatedERP:
                     or revision is not None
                 ):
                     raise ValueError
-                fact = Fact(sequence, revision, encode(data), valid_until, status)
+                proof = (
+                    self._proof(scope, grant, dependencies) if status == "ok" else None
+                )
+                fact = Fact(
+                    sequence, revision, encode(data), valid_until, status, proof
+                )
             except (ValueError, TypeError, Rejected, OverflowError, RecursionError):
                 self._block(scope, sequence)
             if prior:
@@ -344,7 +547,7 @@ class DelegatedERP:
                 if (
                     revision is not None
                     and prior.revision == revision
-                    and prior.data != fact.data
+                    and (prior.data != fact.data or prior.proof != fact.proof)
                 ):
                     self._block(scope, sequence)
                 if not floor and replace(prior, sequence=sequence) == fact:
@@ -352,6 +555,10 @@ class DelegatedERP:
                     # without silently invalidating an otherwise valid approval.
                     self._facts[scope] = replace(prior, sequence=sequence)
                     return
+            if type(revision) is int and (
+                fact.proof or grant.minimum_revision is not None
+            ):
+                self._advance_revision(scope, revision)
             self._facts[scope] = fact
             self._gaps.pop(scope, None)
             if grant.target is not None:
@@ -409,6 +616,8 @@ class DelegatedERP:
                 valid_until=fact.valid_until,
                 generation=fact.generation,
             )
+            if fact.proof:
+                q["dependencies_sha256"] = fact.proof
         try:
             raw = self._reply(json.loads(encode(q)), sample)
             body = read_body(raw, q, sample)
@@ -438,6 +647,10 @@ class DelegatedERP:
                 )
                 self._refresh(scope)
                 checked.body.update(self._comparison(scope, g, fact))
+                if fact.proof:
+                    checked.body["dependencies"] = json.loads(self._rule(g)["erp"])[
+                        "dependencies"
+                    ]
             return checked
 
     def _validate_target(self, access, target, slot, onward):
@@ -496,6 +709,9 @@ class DelegatedERP:
             if grant.target and grant.access.document == document:
                 self._refresh(scope, topic)
 
+    def _rule(self, g):
+        return next(r for r in self.app._slots(g.target) if r["slot"] == g.slot)
+
     def _refresh(self, scope, topic=None):
         # Compare at the source. Readers of the handover can validate the
         # projection from metadata alone and cannot trigger an expansion.
@@ -504,7 +720,7 @@ class DelegatedERP:
         except Rejected:
             self._comparisons.pop(scope, None)
             return
-        rule = next(r for r in self.app._slots(g.target) if r["slot"] == g.slot)
+        rule = self._rule(g)
         if topic is not None and topic != rule["topic"]:
             return
         current = self.app._latest_field(g.access.version, rule["topic"])
@@ -517,7 +733,7 @@ class DelegatedERP:
             self._comparisons.pop(scope, None)
 
     def _comparison(self, scope, g, fact):
-        rule = next(r for r in self.app._slots(g.target) if r["slot"] == g.slot)
+        rule = self._rule(g)
         current = self.app._latest_field(
             g.access.version, rule["topic"], metadata_only=True
         )
@@ -583,7 +799,19 @@ class DelegatedERP:
         return (
             w.principal == decision["issuer"]
             and result["anchor"] is not None
-            and decision["anchor"] == encode(result["anchor"])
+            and (
+                decision["anchor"] == encode(result["anchor"])
+                or (
+                    fact.continuity is not None
+                    and fact.continuity.decision == decision["id"]
+                    and self.app.one(
+                        """SELECT 1 FROM tool_audit WHERE id=? AND actor='@hestia'
+                           AND task IS NULL AND op='erp.revalidate' AND sources=?""",
+                        (fact.continuity.audit, fact.continuity.receipt),
+                    )
+                    is not None
+                )
+            )
             and decision["expires"] <= min(g.access.expires, fact.valid_until)
             and (not decision["onward"] or decision["onward"] == g.onward)
         )
@@ -609,9 +837,18 @@ def gate_spec(topic, spec):
         expected.add("unit")
     elif topic != "ship.promised" or spec.get("view") != "shipping.earliest":
         fail(400, "No approved comparison for this field")
-    if set(spec) != expected:
+    if set(spec) - {"dependencies"} != expected:
         fail(400, "Invalid comparison fields")
-    return encode({k: ident(v) for k, v in spec.items()})
+    rule = {k: ident(spec[k]) for k in expected}
+    if "dependencies" in spec:
+        names = spec["dependencies"]
+        if type(names) is not list or not 1 <= len(names) <= 8:
+            fail(400, "Expected 1 to 8 dependencies")
+        unique = {ident(name) for name in names}
+        if len(unique) != len(names) or rule["view"] not in unique:
+            fail(400, "Require the primary view and unique dependencies")
+        rule["dependencies"] = sorted(unique)
+    return encode(rule)
 
 
 def compare_claim(text, spec, data):

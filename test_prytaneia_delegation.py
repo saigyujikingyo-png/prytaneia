@@ -269,8 +269,13 @@ class Orders(CoordinationFixture):
             topic="ship.promised",
             erp={"view": "shipping.earliest", "resource": "order-8"},
         )
+        for item in self.inputs:
+            if item["slot"] in self.dependencies:
+                item["erp"]["dependencies"] = self.dependencies[item["slot"]]
         self.plan["reusable"] = True
         return super().configure()
+
+    dependencies = {}
 
     def setUp(self):
         super().setUp()

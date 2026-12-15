@@ -40,6 +40,7 @@ These are protocol tests on synthetic inputs with the model disabled. The [paire
 | Shared change with isolated refresh | PASS on loopback. With only the first fresh projection present, three affected approvals are unavailable and the other two projections cannot be read | [Local operator procedure](operations.md#delegated-checks-in-schema-6) and [three-document exercise](../../qa_commitments.py) |
 | Directed coordination | PASS on 12 explicit cases. 22 expected conflict labels by case, person and slot, no missing or extra labels. 72 unrelated views unchanged | [Observed and expected labels](../prytaneia/delegation-samples.json). Waiting clients use HTTP long polling. No messages leave the service |
 | Approved copies versus live dependencies | 8 paired schedules, 12 attempts between a change and the human check. 12 obsolete packets delivered manually, zero with the guard. Both workflows replaced 24 versions. A new revision with the same date required three extra reviews in a separate control | [Schedule records](../prytaneia/commitments-samples.json). Local packet hashes and attachment bytes checked. A packet valid at submission may still need correction later |
+| Recheck only affected uses | PASS on 8 paired sets of changes. Prior approvals still required for all 24 materials per arm. On revision, strict handling required 24 rechecks, scoped handling required 16. Neither arm delivered an obsolete material | [Records](../prytaneia/revalidation-samples.json) and [failure cases](../../test_prytaneia_revalidation.py). Loopback only. The reported unit is one document under one change, irrespective of the number of people involved |
 | Settlement | PASS under local failure injection. Loss before sink reservation prevents submission. Receipt loss after invocation retains uncertainty | The delivery tests check the independent local receipt. An invoked operation is never silently retried |
 | Database upgrade | PASS from real schema 4 and 5 writers with synthetic records, failure before commit, successful upgrade, rejection of the previous writer, and v6 reopen | [Upgrade instructions](operations.md#delegated-checks-in-schema-6) |
 | Deployment | NOT_RUN | Real employee login, ERP event delivery and revocation, formal external effects, live communication, adoption, labor savings, model execution and hardware are outside these results |
@@ -62,8 +63,10 @@ python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
 python3 -SB qa_delegation.py --out "$R/delegation.json"
 python3 -SB qa_commitments.py --out "$R/commitments.json"
+python3 -SB qa_revalidation.py --out "$R/revalidation.json"
 cmp "$R/delegation.json" docs/prytaneia/delegation-samples.json
 cmp "$R/commitments.json" docs/prytaneia/commitments-samples.json
+cmp "$R/revalidation.json" docs/prytaneia/revalidation-samples.json
 python3 -SB bench_briefing.py --out "$R/wake.json"
 python3 -SB qa_large_files.py --out "$R/large.json"
 python3 -SB bench_coordination.py --out "$R/handover.json"

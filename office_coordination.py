@@ -804,8 +804,8 @@ class Coordination:
             if uncertain["actor"] == actor:
                 info["proposal"] = uncertain["id"]
             return dict(info, action="check_receipt")
-        # A changed revision alone warrants rechecking. Only a current,
-        # explicitly shareable mismatch may be labelled a conflict.
+        # Revalidation can preserve the record. Only a current, explicitly
+        # shareable mismatch may be labelled a conflict.
         conflicts = [
             rule["slot"]
             for rule in (self._slots(doc) if self.erp.serial and not record else ())
