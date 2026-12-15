@@ -36,6 +36,12 @@ MAX_BODY = 3 << 20
 # Mandatory and optional request fields are explicit. The actor never comes from a request.
 ROUTES = {
     "me": ("", ""),
+    "org.mine": ("", ""),
+    "flow.get": ("doc", ""),
+    "impact.preview": ("doc", "draft"),
+    "contact.preview": ("doc role expires", "slot"),
+    "contact.offer": ("doc role expires pin nonce", "slot"),
+    "contact.withdraw": ("offer nonce", ""),
     "list": ("project", "query"),
     "search": ("project query", ""),
     "create": ("project title nonce", ""),
@@ -59,7 +65,8 @@ ROUTES = {
     "briefing": ("", "since wait_ms advice"),
     "briefing.mark": ("revision nonce", "return_at"),
     "workday.get": ("", "return_at"),
-    "publish": ("doc v expected nonce", ""),
+    "workday.trace": ("revision ref", "return_at"),
+    "publish": ("doc v expected nonce", "impact"),
     "restore": ("doc v expected nonce", ""),
     "read": ("doc", "v"),
     "download": ("doc", "v"),
@@ -100,8 +107,14 @@ ROUTES = {
     "reconcile": ("i", ""),
     "health": ("", ""),
 }
+# These are local, side-effect-free projections. Re-evaluating an unchanged
+# projection neither reruns a tool nor sends a second business command.
+GRAPH_READS = frozenset(
+    {"org.mine", "contact.preview", "flow.get", "impact.preview", "workday.trace"}
+)
 READS = {
     "me",
+    *GRAPH_READS,
     "field.get",
     "basis.get",
     "comparison.get",
@@ -301,6 +314,12 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         )
     fn = {
         "list": a.listing,
+        "org.mine": a.organization,
+        "flow.get": a.flow,
+        "impact.preview": a.impact,
+        "contact.preview": a.contact_preview,
+        "contact.offer": a.offer_contact,
+        "contact.withdraw": a.withdraw_contact,
         "create": a.create,
         "review": a.review,
         "review.invite": a.invite_review,
@@ -316,6 +335,7 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         "briefing": a.briefing,
         "briefing.mark": a.mark_briefing,
         "workday.get": a.workday,
+        "workday.trace": a.workday_trace,
         "publish": a.publish,
         "history": a.history,
         "diff": a.diff,
@@ -356,6 +376,9 @@ def stamp(a, op=None):
             if op
             in {
                 "handover",
+                "flow.get",
+                "impact.preview",
+                "workday.trace",
                 "basis.get",
                 "comparison.get",
                 "shared.get",
@@ -379,6 +402,9 @@ def stamp(a, op=None):
             if op
             in (
                 "handover",
+                "flow.get",
+                "impact.preview",
+                "workday.trace",
                 "preview",
                 "briefing",
                 "briefing.mark",
@@ -387,7 +413,13 @@ def stamp(a, op=None):
             )
             else None,
             a.one("SELECT count(*) FROM shift_marks WHERE return_at<=?", (now,))[0]
-            if op == "workday.get"
+            if op in ("workday.get", "workday.trace")
+            else None,
+            a.one(
+                "SELECT count(*) FROM contact_offers WHERE closed IS NULL AND expires<=?",
+                (now,),
+            )[0]
+            if op in GRAPH_READS
             else None,
             a.one("SELECT count(*) FROM grants WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM workspaces WHERE expires<=?", (now,))[0],
@@ -592,11 +624,13 @@ class Handler(JsonHandler):
                 with a.cv:
                     session_check()
                     if (
-                        op == "workday.get"
+                        op in ("workday.get", "workday.trace")
                         and data.get("return_at") is not None
                         and data["return_at"] <= a.now()
                     ):
                         fail(409, "Return time passed")
+                    if op == "contact.preview" and result["expires"] <= a.now():
+                        fail(409, "Contact period passed")
                     if isinstance(result, Checked):
                         a.erp.guard(actor, login, result)
                     if isinstance(result, Observation):
@@ -630,6 +664,19 @@ class Handler(JsonHandler):
                                 a, actor, data["entries"], result["pin"]
                             )
                             if current == stamp(a, op):
+                                return
+                        if op in GRAPH_READS:
+                            # A plan can keep its revision when a named contact
+                            # withdraws. Compare every visible byte, not just
+                            # the workday revision or publication digest.
+                            current = stamp(a, op)
+                            fresh = dispatch(
+                                a, actor, op, data, self.server.sink, login=login
+                            )
+                            session_check()
+                            if encode(fresh) == encode(result) and current == stamp(
+                                a, op
+                            ):
                                 return
                         if op in ("briefing", "workday.get"):
                             current = stamp(a, op)

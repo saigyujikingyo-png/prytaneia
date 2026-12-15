@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 9
+VERSION = 10
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -164,6 +164,27 @@ SHARED_WORK_SCHEMA = (
 )
 
 
+# A contact is an opt-in way to find an existing counterpart. A team
+# membership by itself must not publish anybody's identity.
+ACTIVE_CONTACT = """CREATE UNIQUE INDEX current_contact
+      ON contact_offers(actor,doc,role,slot) WHERE closed IS NULL"""
+CONTACT_SCHEMA = (
+    """CREATE TABLE contact_offers(
+      id TEXT PRIMARY KEY,
+      actor TEXT NOT NULL REFERENCES persons,
+      doc TEXT NOT NULL REFERENCES release_plans,
+      role TEXT NOT NULL CHECK(role IN ('source','recipient','reviewer')),
+      slot TEXT NOT NULL, scope TEXT NOT NULL, expires REAL NOT NULL,
+      issued INTEGER NOT NULL UNIQUE REFERENCES changes,
+      closed INTEGER REFERENCES changes,
+      CHECK((role='reviewer')=(slot='')),
+      CHECK(closed IS NULL OR closed>issued))""",
+    ACTIVE_CONTACT,
+    "CREATE INDEX contacts_for ON contact_offers(doc,role,slot,expires) WHERE closed IS NULL",
+    "CREATE INDEX contacts_history ON contact_offers(actor,doc,role,slot,issued DESC)",
+)
+
+
 def _verify_release_schema(db):
     # A partial restore may keep the rows but lose the one-live-claim invariant.
     guard = db.execute(
@@ -171,6 +192,13 @@ def _verify_release_schema(db):
     ).fetchone()
     if not guard or guard[0].split() != ACTIVE_REVIEW.split():
         raise ValueError("Missing or incorrect active review constraint")
+    contact = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='contact_offers' AND name='current_contact'"
+    ).fetchone()
+    if not contact or contact[0].split() != ACTIVE_CONTACT.split():
+        raise ValueError("Missing or incorrect contact constraint")
+    db.execute("""SELECT id,actor,doc,role,slot,scope,expires,issued,closed
+        FROM contact_offers INDEXED BY contacts_for WHERE closed IS NULL LIMIT 0""")
     db.execute("SELECT joined FROM team_members LIMIT 0")
     db.execute("""SELECT pe.entity,p.doc,p.checks,p.reviewers,p.recipients,p.purpose,p.arity,p.reusable,p.template,s.slot,s.source,s.topic,s.team,s.connector,
                   a.id,a.issuer,a.version,a.field_event,a.epoch,a.expires,a.anchor,a.value_digest,r.draft,r.evidence,r.epoch,r.expires
@@ -246,7 +274,10 @@ def migrate(db, path, existing):
         if version < 8:
             for statement in COMPARISON_SCHEMA:
                 db.execute(statement)
-        for statement in SHARED_WORK_SCHEMA:
+        if version < 9:
+            for statement in SHARED_WORK_SCHEMA:
+                db.execute(statement)
+        for statement in CONTACT_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

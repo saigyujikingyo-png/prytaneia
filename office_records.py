@@ -207,6 +207,19 @@ class Records:
             self._record_object(rule["source"], head), policy
         )
 
+    def _record_outcome(self, rule, d, obj, *, restore=False):
+        """Use exactly the same projection for an advance check and a publication."""
+        projection = _projection(obj, json.loads(rule["record"]))
+        if not projection:
+            return ("restored" if restore else "unverified"), None
+        base = self.one(
+            "SELECT projection FROM record_checks WHERE decision=? AND version=?",
+            (d["id"], d["version"]),
+        )
+        if not base or not base[0]:
+            fail(409, "Missing original projection")
+        return ("unchanged" if projection == base[0] else "changed"), projection
+
     def _check_record_publication(self, source, version, change, verified, restore):
         """Called once under the publication transaction, while head is still the parent."""
         targets = self.db.execute(
@@ -227,15 +240,9 @@ class Records:
                     or not self._released(rule, d, None, verify=True)
                 ):
                     continue
-                projection = _projection(obj, json.loads(rule["record"]))
-                if not projection:
-                    outcome = "restored" if restore else "unverified"
-                else:
-                    base = self.one(
-                        "SELECT projection FROM record_checks WHERE decision=? AND version=?",
-                        (d["id"], d["version"]),
-                    )[0]
-                    outcome = "unchanged" if projection == base else "changed"
+                outcome, projection = self._record_outcome(
+                    rule, d, obj, restore=restore
+                )
                 self._record_receipt(d["id"], version, change, projection, outcome)
 
     def _explain_record_change(self, rule, decision, check):

@@ -1,4 +1,4 @@
-"""Run a real v4 to v8 writer, interrupted v9 upgrade and old-writer refusal.
+"""Run a real v4 to v9 writer, interrupted v10 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -42,8 +42,16 @@ def verify_snapshot(path, previous):
             names = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
             check((col in names) == (previous >= since))
         check(
+            bool(
+                db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='review_assignments'"
+                ).fetchone()
+            )
+            == (previous >= 9)
+        )
+        check(
             not db.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='review_assignments'"
+                "SELECT 1 FROM sqlite_master WHERE name='contact_offers'"
             ).fetchone()
         )
         if previous >= 5:
@@ -58,7 +66,7 @@ def stage(mode, path, root, previous):
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 9))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 10))
     data = root / "data"
     backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
@@ -75,7 +83,7 @@ def stage(mode, path, root, previous):
         app.stop()
         raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.SHARED_WORK_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.CONTACT_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -89,9 +97,14 @@ def stage(mode, path, root, previous):
     app = open_app()
     try:
         if mode == "seed":
-            app.seed(["owner"], {"team": ["owner"]}, [("group", "team", ["owner"])])
+            people = ["owner", "peer"] if previous >= 9 else ["owner"]
+            app.seed(people, {"team": people}, [("group", "team", people)])
             source = app.create("owner", "team", "Source", "input")["doc"]
             target = app.create("owner", "team", "Target", "output")["doc"]
+
+            if previous >= 9:
+                for cap in ("read", "discover", "publish", "history"):
+                    app.rule("owner", target, "p:peer", cap, True, None, "peer-" + cap)
 
             def issue(doc, nonce, basis=None):
                 draft = app.draft(
@@ -143,8 +156,35 @@ def stage(mode, path, root, previous):
                 "proposal",
             )
             app.approve("owner", prop["proposal"], prop["digest"], "approve")
+            if previous >= 9:
+                item = app.workspace_put(
+                    "owner", "Private copy", b"proposed", 500, "put"
+                )["item"]
+                submitted = app.workspace_draft("owner", item, target, v, "submit")[
+                    "draft"
+                ]
+                invitation = app.invite_review(
+                    "owner", target, submitted, "peer", view["basis"], 1300, "invite"
+                )
+                pending = app.space_reviews("peer", **invitation)
+                app.respond_review(
+                    "peer",
+                    invitation["assignment"],
+                    pending["revision"],
+                    "accept",
+                    "take",
+                )
             if previous >= 5:
-                app.mark_briefing("owner", app.briefing("owner")["revision"], "close")
+                options = dict(return_at=1200) if previous >= 9 else {}
+                app.mark_briefing(
+                    "owner", app.briefing("owner")["revision"], "close", **options
+                )
+            if previous >= 9:
+                accepted = app.space_reviews("peer", **invitation)
+                check(accepted["stage"] == "accepted")
+                (root / "shift.json").write_text(
+                    json.dumps([accepted, app.workday("owner")])
+                )
             state.write_text(
                 json.dumps(
                     [
@@ -179,11 +219,29 @@ def stage(mode, path, root, previous):
             )
             == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 9)
-        check(not app.one("SELECT 1 FROM review_assignments"))
+        check(app.one("PRAGMA user_version")[0] == 10)
+        check(not app.one("SELECT 1 FROM contact_offers"))
+        if previous >= 9:
+            accepted, day = json.loads((root / "shift.json").read_text())
+            check(
+                app.space_reviews("peer", assignment=accepted["assignment"]) == accepted
+            )
+            check(app.workday("owner") == day)
+            check(
+                app.one("SELECT return_at FROM shift_marks WHERE actor='owner'")[0]
+                == 1200
+            )
+            check(app.organization("peer")["offers"] == [])
+            requests = app.flow("owner", target)["nodes"][0]["requests"]
+            check(
+                len(requests) == 1
+                and requests[0]["assignment"] == accepted["assignment"]
+            )
+        else:
+            check(not app.one("SELECT 1 FROM review_assignments"))
+            check(not app.one("SELECT 1 FROM shift_marks WHERE return_at IS NOT NULL"))
         check(not app.one("SELECT 1 FROM team_members WHERE joined IS NOT NULL"))
         check(not app.one("SELECT 1 FROM attestations WHERE shared IS NOT NULL"))
-        check(not app.one("SELECT 1 FROM shift_marks WHERE return_at IS NOT NULL"))
         check(not app.one("SELECT 1 FROM release_plans WHERE checks IS NOT NULL"))
         check(not app.one("SELECT 1 FROM record_checks"))
         check(not app.one("PRAGMA foreign_key_check"))
@@ -193,7 +251,7 @@ def stage(mode, path, root, previous):
         check(len(points) == 2)
         for p in points:
             verify_snapshot(p, previous)
-        return "v9_preserved"
+        return "v10_preserved"
     finally:
         app.stop()
 
@@ -221,7 +279,7 @@ def run(previous, from_version=4):
             )
             results.append(proc.stdout.strip())
     return dict(
-        stages=results, schema=[from_version, 9], network=False, fixture_only=True
+        stages=results, schema=[from_version, 10], network=False, fixture_only=True
     )
 
 
@@ -239,7 +297,9 @@ if __name__ == "__main__":
     else:
         cli = argparse.ArgumentParser(description=__doc__)
         cli.add_argument("--previous", type=Path, required=True)
-        cli.add_argument("--from-version", type=int, choices=(4, 5, 6, 7, 8), default=4)
+        cli.add_argument(
+            "--from-version", type=int, choices=(4, 5, 6, 7, 8, 9), default=4
+        )
         cli.add_argument("--out", type=Path, required=True)
         args = cli.parse_args()
         result = run(args.previous, args.from_version)

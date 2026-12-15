@@ -114,13 +114,14 @@ class ShiftPreparation:
                 )
         return sorted(result, key=lambda x: x["expires"])
 
-    def _day(self, actor, return_at, *, ahead=False):
+    def _day(self, actor, return_at, *, ahead=False, shared_details=None):
         # Caller holds the authority lock. Even on a warm read the current
         # view and its permissions must match before using the saved order.
         mark = self._mark(actor)
         if return_at is None and mark:
             return_at = mark["return_at"]
-        links, details, deadlines = {}, {}, {}
+        links, deadlines = {}, {}
+        details = {} if shared_details is None else shared_details
         view, _ = self._brief(
             actor, shared_details=details, links=links, deadlines=deadlines
         )

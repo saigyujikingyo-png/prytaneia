@@ -1,0 +1,424 @@
+{
+  "changed_views": 60,
+  "external_transactions": 0,
+  "model": "off",
+  "p95_ns": 16769802,
+  "reads": 200,
+  "requests": {
+    "buyer": "impact.preview",
+    "export": "flow.get",
+    "finance": "flow.get",
+    "lead": "flow.get",
+    "planner": "flow.get",
+    "quality": "impact.preview",
+    "relief": "flow.get",
+    "sales": "flow.get",
+    "visitor": "org.mine",
+    "warehouse": "impact.preview"
+  },
+  "rounds": 20,
+  "samples": [
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 17030681,
+        "export": 15302251,
+        "finance": 17454329,
+        "lead": 11943520,
+        "planner": 17798066,
+        "quality": 15043312,
+        "relief": 11101345,
+        "sales": 18142424,
+        "visitor": 18194434,
+        "warehouse": 12051090
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 14355736,
+        "export": 14346437,
+        "finance": 14587095,
+        "lead": 13820480,
+        "planner": 14895974,
+        "quality": 7628795,
+        "relief": 6140665,
+        "sales": 14475856,
+        "visitor": 15330241,
+        "warehouse": 13680411
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 14195027,
+        "export": 14014759,
+        "finance": 16129057,
+        "lead": 14700874,
+        "planner": 16027496,
+        "quality": 14086578,
+        "relief": 15840068,
+        "sales": 15641930,
+        "visitor": 15094842,
+        "warehouse": 15549019
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 13454662,
+        "export": 13442172,
+        "finance": 13904839,
+        "lead": 14499615,
+        "planner": 14218038,
+        "quality": 13656631,
+        "relief": 14020628,
+        "sales": 13742870,
+        "visitor": 14732715,
+        "warehouse": 13869179
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 13958869,
+        "export": 13643271,
+        "finance": 15078952,
+        "lead": 11530723,
+        "planner": 9615784,
+        "quality": 16166166,
+        "relief": 14798164,
+        "sales": 15712739,
+        "visitor": 16482644,
+        "warehouse": 15896877
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 7984073,
+        "export": 13221833,
+        "finance": 10889587,
+        "lead": 13929868,
+        "planner": 12830875,
+        "quality": 12437448,
+        "relief": 13644941,
+        "sales": 13077714,
+        "visitor": 8673769,
+        "warehouse": 9573854
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 11221395,
+        "export": 17024131,
+        "finance": 17365819,
+        "lead": 16551244,
+        "planner": 7160238,
+        "quality": 13635180,
+        "relief": 16023946,
+        "sales": 15974017,
+        "visitor": 8726369,
+        "warehouse": 16668013
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 16964071,
+        "export": 16869152,
+        "finance": 11895481,
+        "lead": 15453520,
+        "planner": 10469489,
+        "quality": 16769802,
+        "relief": 13895869,
+        "sales": 15439510,
+        "visitor": 11807541,
+        "warehouse": 11273404
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 14355606,
+        "export": 15012493,
+        "finance": 13990938,
+        "lead": 12977674,
+        "planner": 11095215,
+        "quality": 14910484,
+        "relief": 13255103,
+        "sales": 13034564,
+        "visitor": 8418601,
+        "warehouse": 13777650
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 12347638,
+        "export": 12921594,
+        "finance": 13393262,
+        "lead": 13083804,
+        "planner": 13224923,
+        "quality": 11959821,
+        "relief": 6718311,
+        "sales": 13570291,
+        "visitor": 11790831,
+        "warehouse": 12295709
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 13738200,
+        "export": 13030444,
+        "finance": 13888269,
+        "lead": 6214474,
+        "planner": 11807282,
+        "quality": 13495452,
+        "relief": 15562120,
+        "sales": 7706645,
+        "visitor": 13402832,
+        "warehouse": 13047014
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 11158565,
+        "export": 14284187,
+        "finance": 13185383,
+        "lead": 13505912,
+        "planner": 14420956,
+        "quality": 13876139,
+        "relief": 13704490,
+        "sales": 8295952,
+        "visitor": 14496036,
+        "warehouse": 12213619
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 14205057,
+        "export": 13232233,
+        "finance": 11015376,
+        "lead": 13506532,
+        "planner": 11600492,
+        "quality": 11033536,
+        "relief": 13186283,
+        "sales": 13721860,
+        "visitor": 8899908,
+        "warehouse": 13807580
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 16299505,
+        "export": 16831292,
+        "finance": 6923740,
+        "lead": 15127052,
+        "planner": 16540374,
+        "quality": 14166347,
+        "relief": 14006368,
+        "sales": 14645905,
+        "visitor": 16024397,
+        "warehouse": 15440310
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 14665175,
+        "export": 13835530,
+        "finance": 10047051,
+        "lead": 13897679,
+        "planner": 13670651,
+        "quality": 14164197,
+        "relief": 14429286,
+        "sales": 11701591,
+        "visitor": 12528297,
+        "warehouse": 14276057
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 13632711,
+        "export": 13040935,
+        "finance": 9461695,
+        "lead": 13696760,
+        "planner": 14483086,
+        "quality": 14285817,
+        "relief": 9619354,
+        "sales": 14016788,
+        "visitor": 13817640,
+        "warehouse": 13160204
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 13785680,
+        "export": 15339441,
+        "finance": 8605839,
+        "lead": 13190543,
+        "planner": 14007668,
+        "quality": 15256621,
+        "relief": 14630105,
+        "sales": 14599685,
+        "visitor": 13332203,
+        "warehouse": 14855603
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 13511821,
+        "export": 14859534,
+        "finance": 14996772,
+        "lead": 15559049,
+        "planner": 14142798,
+        "quality": 13809100,
+        "relief": 9599984,
+        "sales": 15854158,
+        "visitor": 15976667,
+        "warehouse": 15741328
+      },
+      "offered": false
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 9060637,
+        "export": 13124133,
+        "finance": 13971059,
+        "lead": 6801941,
+        "planner": 13230363,
+        "quality": 12755436,
+        "relief": 13970399,
+        "sales": 12546127,
+        "visitor": 8422521,
+        "warehouse": 12519707
+      },
+      "offered": true
+    },
+    {
+      "changed": [
+        "lead",
+        "relief",
+        "sales"
+      ],
+      "ns": {
+        "buyer": 13389932,
+        "export": 14297716,
+        "finance": 13383922,
+        "lead": 12145379,
+        "planner": 14059058,
+        "quality": 12285358,
+        "relief": 13656431,
+        "sales": 5549958,
+        "visitor": 14038258,
+        "warehouse": 13088124
+      },
+      "offered": false
+    }
+  ],
+  "simultaneous": 10,
+  "synthetic": true
+}
