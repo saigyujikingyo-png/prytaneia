@@ -1,0 +1,89 @@
+{
+  "employees": 10,
+  "external_transactions": 0,
+  "http": {
+    "200": 201,
+    "404": 9,
+    "409": 1
+  },
+  "inspection": {
+    "actions": {
+      "planner": "recheck",
+      "sales": "correct_delivery"
+    },
+    "changed_desks": [
+      "lead",
+      "planner",
+      "quality",
+      "relief",
+      "sales"
+    ],
+    "first_steward_jobs": 1,
+    "two_role_jobs": 2,
+    "visible_people": {
+      "plan": [
+        "planner"
+      ],
+      "quote": [
+        "sales"
+      ]
+    }
+  },
+  "local_fixture": {
+    "blocked_stale_invoice": 1,
+    "correction_after_new_receipt": true,
+    "original_preserved": true,
+    "receipts": 3
+  },
+  "memo": {
+    "after": {
+      "cartons": "effective",
+      "invoice": "effective",
+      "quote": "effective"
+    },
+    "changed_desks": [
+      "buyer"
+    ],
+    "preview": {
+      "cartons": "unchanged",
+      "invoice": "unchanged",
+      "quote": "unchanged"
+    }
+  },
+  "model": "off",
+  "quote_visible_nodes": {
+    "lead": [
+      "certificate",
+      "plan",
+      "quote"
+    ],
+    "relief": [
+      "quote"
+    ],
+    "sales": [
+      "quote"
+    ]
+  },
+  "service_exits": [
+    0,
+    0,
+    0
+  ],
+  "synthetic": true,
+  "terms": {
+    "after": {
+      "cartons": "effective",
+      "invoice": "missing",
+      "quote": "effective"
+    },
+    "changed_desks": [
+      "buyer",
+      "finance"
+    ],
+    "preview": {
+      "cartons": "unchanged",
+      "invoice": "changed",
+      "quote": "unchanged"
+    }
+  }
+}

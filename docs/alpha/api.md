@@ -275,6 +275,53 @@ Receipt verification comes first, followed by delivery corrections, review failu
 
 See [the ten-person example](../prytaneia/shared-work.md).
 
+## Job dependencies and contact consent
+
+All seven operations below are local. They read the existing release rules and recheck current grants. Nothing follows names or links to open a session, alter a grant, call a model or send a message.
+
+| Operation | Example JSON request | Result |
+|---|---|---|
+| `org.mine` | `{}` | Personal project and team identifiers plus the caller’s currently valid contact offers. No roster. |
+| `contact.preview` | `{"doc":"quote","role":"recipient","slot":"dispatch","expires":1990000000}` | The caller, job, role, slot, purpose, job `entity`, `audience`, `audience_entity`, expiry and a `pin`. Check the audience before consenting. |
+| `contact.offer` | `{"doc":"quote","role":"recipient","slot":"dispatch","expires":1990000000,"pin":"<pin>","nonce":"on1"}` | Same request scope as the preview. Returns an opaque `offer`. Replaces the caller’s previous offer for this exact role and slot atomically. |
+| `contact.withdraw` | `{"offer":"<offer>","nonce":"off1"}` | Only the person who made the offer can close it, including after losing access. A retry of the original offer cannot reopen it. |
+| `flow.get` | `{"doc":"quote"}` | A personal projection of nodes and edges. Read-only `revision` describes the visible result. |
+| `workday.trace` | `{"revision":"<day revision>","ref":"<item ref>"}` | Resolve one item of `workday.get`. Repeat an explicit future `return_at` if used. For the leading actionable item take `ref` from `first` when non-null. |
+| `impact.preview` | `{"doc":"order","draft":"<draft>"}` | Look forward from a source. Omit `draft` to list visible uses without a change forecast or publication pin. |
+
+Replace all examples with actual identifiers, preview pins and a future Unix time in seconds within the current grant period. Identity comes only from the session. No name is listed by default. Contact visibility is independent of field approval. An employee can explicitly volunteer while a slot is waiting for a decision.
+
+| Role | Who can volunteer | Who can see the name and expiry |
+|---|---|---|
+| `source` | A current steward with discovery of the exact source for this job and slot | Current receiving coordinators on this job |
+| `recipient` | A current receiving coordinator for this job and slot | Current stewards who can discover that input. The audience entity can differ from the job entity |
+| `reviewer` | A receiving coordinator in the reviewer group with history and publication rights. Omit `slot` or pass null | Receiving editors on this job |
+
+These projections require document discovery at each end. Coordinators must be recipients who can read and either edit or publish. Stewards must be in the registered input team and able to read and publish that source. Managed sources also require membership in the upstream recipient and reviewer groups. An offer binds its business scope, both applicable permission epochs, the previous offer and any explicit withdrawal on that slot. Expiry, closing the offer, or losing its scope removes visibility. A revoked slot does not revive the old offer when reissued. Review contacts are document-wide. An invitation, its acceptance and actual review remain separate [named review](#named-branch-review) operations.
+
+### Reading work and following links
+
+`flow.get` starts at a managed receiving document. Its `work` node includes current head, personal role capabilities, input readiness, actions, volunteers and pending or declined handoffs visible to that participant. Check the normal command preconditions before an action. A slot shows its public label, source entity, `current` or `waiting` status, and consenting source contacts. Source keys, titles, topics and upstream links appear only where the caller is also an eligible source steward. A simple source node supplies document metadata and ends the traversal. A managed parent is expanded at most once. No raw field values or private workspace files travel with this graph.
+
+`workday.trace` uses the workday revision, distinct from the briefing or flow revision. On a changed day, read the plan again. A contact change alone need not change that revision. The server resolves names afresh. The result kind is one of the following.
+
+- `work` contains the personal flow for this job.
+- `source` contains one route for this specific source duty.
+- `shared` contains visible job and comparison identifiers for individual `flow.get` calls. Use `shared.get` separately for quantities.
+- `intake` contains a summary and points to `space.list`. It has no file names or item keys.
+
+### Previewing the effect of publication
+
+`impact.preview` requires discovery, read and publication rights on the source. An optional candidate must be a readable draft based on the current head. Each visible direct use gets a route. Additional downstream routes require an actual current second release, every necessary onward permission and separate current stewardship of the intermediate source. Routes expose the destination key and authorized purpose without its title, other inputs, content or delivery history.
+
+- `visible_jobs` deduplicates destinations. `current_jobs` counts those with at least one current route from this source. `waiting_only` has none. These counts say nothing about other sources or global readiness.
+- With a draft, only current routes get an `effect`. `unchanged` preserves an explicitly approved field projection. `changed` means a watched field differs. `unverified` means the closed record could not be verified. `version_bound` covers a strict direct release. `upstream` marks the second use relying on a replaced parent input.
+- A job with any affected current route counts once in `recheck_jobs`. Other jobs with current routes count in `retained_jobs`. This forecast concerns the visible inputs. After publication read the actual job again to distinguish a pending review, a delivered correction or an unknown receipt.
+
+For a guarded submission send `publish` with `{"doc":"order","v":"<draft>","expected":"<head>","impact":"<pin>","nonce":"publish1"}`. Use null for the first parent. The backend rechecks the actor, candidate, parent and visible uses in the same transaction as publication. If the pin is stale, refresh and consider the new forecast. A retry of a committed request must use the identical payload. Contacts and hidden uses do not enter the pin. All registered uses still obey the ordinary publication and invalidation rules, including those hidden from the publisher. Omitting the optional pin preserves the existing publication API. Neither path waives review.
+
+These views return a conflict if a complete bounded response cannot be produced. At most 256 simultaneous active offers per principal or per job/role/slot and 256 reverse routes are supported. A changed checkpoint during a read triggers a comparison of the entire personal response. Unrelated writes can proceed without interrupting identical output. Discard any short response and re-read with the current session. See [the synthetic workflow](../prytaneia/dependency-map.md).
+
 ## ERP read contract
 
 `erp.read` accepts only the `scope` key, for example `{"scope":"sample"}`. The ordinary service returns 503 because it has no provider. The [synthetic fixture contract](../prytaneia/erp-contract.md) covers strict projections, scoped access and revocation. Only an `observed` result carries a value. An authorized read with missing evidence can return HTTP 200 with `insufficient_evidence` or `review_required` and no value. Do not deduce shipment or stock from HTTP success. There is no external transaction path on this endpoint.

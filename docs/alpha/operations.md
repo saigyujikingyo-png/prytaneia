@@ -88,7 +88,7 @@ The override lives in the existing ledger settings and travels with backups. For
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 9](#shared-work-in-schema-9). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 10](#job-relationships-in-schema-10). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -305,3 +305,31 @@ To opt in, use `configure-release` on new targets. A check may include a `pool` 
 Keep outstanding stock demand separate from inventory already deducted from supply. Withdraw the use on settlement. Deduplication is by exact demand event within the group. It cannot detect two separately recorded events for the same real-world order. This service cannot reserve or allocate stock.
 
 The serving CLI starts a single preparation reader. Embedded owners opt in with `Office.enable_preparation()` and stop it with the same `Office.stop()`. It uses the existing lock and change signal and releases the lock between people. A fixed 200 ms window coalesces nearby changes. Expiry checks and on-demand reads use current time. Pending schedules survive restart, cached ranks do not. The bounded personal view fails closed above 256 briefing items or 256 expiring inputs. Review the paginated handover and resolve pending cases before marking the complete view. No business send, extra identity, scheduler service or model is required.
+
+## Job relationships in schema 10
+
+The graph reads existing projects, teams, grants, registered uses, releases, versions and reviews from the same local authority. The only new persistent business records are personal contact offers and their normal change and command receipts. No graph server, global directory, model, separate identity store or outbound transport is required.
+
+1. Verify a complete backup with the previous owner stopped. Keep objects and the trusted current manifest pin. Use only fresh synthetic copies for the checks below.
+2. A v9 ledger gets an additional `ledger.pre-v10.sqlite` snapshot. An attempt that fails during migration must leave the old version intact. A subsequent attempt keeps earlier checkpoints. Do not run older writers on upgraded data.
+3. Check the current-contact index and the existing review index at startup. If validation fails, stop and restore a verified current backup. A snapshot taken before someone withdrew their name cannot be cleared for service against the newer authority. Protect old snapshots and logs like the current ledger.
+4. Inspect `org.mine` as each synthetic participant. New installations and upgrades have no contact offers. Existing grants, accepted handoffs, return times and release policy remain authoritative. Use [the contact API](api.md#job-dependencies-and-contact-consent) only with an explicit personal choice and a future deadline.
+5. A contact permits discovery on the named job and role while the necessary permissions remain valid. The service cannot recall a previously received copy. Do not cache names in a shared agenda or export a personal graph as an organizational directory. Closing a slot link and withdrawing its underlying business release have different effects.
+
+The upgrade exercise uses a trusted v9 source checkout, the current checkout and disposable synthetic databases. It injects a migration failure, checks both database and checkpoint, verifies a successful retry, tries the earlier writer and reopens with the new owner. The v9 case includes an accepted review and a marked shift.
+
+```sh
+set -eu
+umask 077
+R=$(mktemp -d)
+mkdir "$R/old9" "$R/tmp"
+export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
+git archive 44854426581eef1fac701af342a904bff4a8117d | tar -xf - -C "$R/old9"
+python3 -ISB qa_upgrade.py --from-version 9 --previous "$R/old9" --out "$R/upgrade9.json"
+python3 -SB qa_dependency_map.py --out "$R/map.json"
+cmp "$R/map.json" docs/prytaneia/dependency-map-samples.json
+python3 -SB qa_impact_matrix.py --out "$R/matrix.json"
+cmp "$R/matrix.json" docs/prytaneia/impact-matrix-samples.json
+```
+
+A reverse preview is deliberately scoped to eligible uses and returns a conflict beyond 256 visible routes. Keep managed release chains within the existing two-stage contract. Each contact list is limited to 256 live offers per person and per combination of document, role and slot. A renewal for the same person on that combination replaces its predecessor. Neither an empty list nor a complete visible preview certifies global coverage.

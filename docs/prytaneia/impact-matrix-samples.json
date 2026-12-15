@@ -1,0 +1,310 @@
+{
+  "cases": [
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 0,
+      "material": [],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [],
+      "mask": 0,
+      "material": [],
+      "mode": "fields",
+      "recheck": [],
+      "retained_delivery": [
+        "cartons",
+        "invoice",
+        "quote"
+      ]
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 1,
+      "material": [
+        "quote"
+      ],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [
+        "quote"
+      ],
+      "mask": 1,
+      "material": [
+        "quote"
+      ],
+      "mode": "fields",
+      "recheck": [
+        "quote"
+      ],
+      "retained_delivery": [
+        "cartons",
+        "invoice"
+      ]
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 2,
+      "material": [
+        "cartons"
+      ],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [
+        "cartons"
+      ],
+      "mask": 2,
+      "material": [
+        "cartons"
+      ],
+      "mode": "fields",
+      "recheck": [
+        "cartons"
+      ],
+      "retained_delivery": [
+        "invoice",
+        "quote"
+      ]
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 3,
+      "material": [
+        "cartons",
+        "quote"
+      ],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [
+        "cartons",
+        "quote"
+      ],
+      "mask": 3,
+      "material": [
+        "cartons",
+        "quote"
+      ],
+      "mode": "fields",
+      "recheck": [
+        "cartons",
+        "quote"
+      ],
+      "retained_delivery": [
+        "invoice"
+      ]
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 4,
+      "material": [
+        "invoice"
+      ],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [
+        "invoice"
+      ],
+      "mask": 4,
+      "material": [
+        "invoice"
+      ],
+      "mode": "fields",
+      "recheck": [
+        "invoice"
+      ],
+      "retained_delivery": [
+        "cartons",
+        "quote"
+      ]
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 5,
+      "material": [
+        "invoice",
+        "quote"
+      ],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [
+        "invoice",
+        "quote"
+      ],
+      "mask": 5,
+      "material": [
+        "invoice",
+        "quote"
+      ],
+      "mode": "fields",
+      "recheck": [
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": [
+        "cartons"
+      ]
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 6,
+      "material": [
+        "cartons",
+        "invoice"
+      ],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice"
+      ],
+      "mask": 6,
+      "material": [
+        "cartons",
+        "invoice"
+      ],
+      "mode": "fields",
+      "recheck": [
+        "cartons",
+        "invoice"
+      ],
+      "retained_delivery": [
+        "quote"
+      ]
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 7,
+      "material": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mode": "version",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    },
+    {
+      "forecast": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mask": 7,
+      "material": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "mode": "fields",
+      "recheck": [
+        "cartons",
+        "invoice",
+        "quote"
+      ],
+      "retained_delivery": []
+    }
+  ],
+  "external_transactions": 0,
+  "synthetic": true,
+  "totals": {
+    "fields": {
+      "jobs": 24,
+      "local_receipts": 12,
+      "missed_changes": 0,
+      "rechecks": 12,
+      "unrelated_rechecks": 0
+    },
+    "version": {
+      "jobs": 24,
+      "local_receipts": 0,
+      "missed_changes": 0,
+      "rechecks": 24,
+      "unrelated_rechecks": 12
+    }
+  },
+  "worlds": 16
+}
