@@ -198,13 +198,13 @@ class ReviewAssignments:
                 actor, "review.respond", nonce, [assignment, revision, response], save
             )
 
-    def _review_queue(self, actor):
+    def _review_queue(self, actor, *, doc=None):
         rows = self.db.execute(
             """SELECT * FROM review_assignments
             WHERE ((reviewer=? AND stage IN ('invited','accepted')) OR
                    (sender=? AND stage IN ('invited','accepted','declined')))
-            AND expires>? ORDER BY expires,id""",
-            (actor, actor, self.now()),
+            AND expires>? AND (? IS NULL OR doc=?) ORDER BY expires,id""",
+            (actor, actor, self.now(), doc, doc),
         )
         for row in rows:
             try:

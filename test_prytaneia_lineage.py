@@ -205,7 +205,7 @@ class ReviewTests(Fixture):
             db.execute("PRAGMA user_version=1")
         db.close()
         self.app = self.make()
-        self.assertEqual(self.app.one("PRAGMA user_version")[0], 9)
+        self.assertEqual(self.app.one("PRAGMA user_version")[0], 10)
         snap = sqlite3.connect(self.root / "ledger.pre-v2.sqlite")
         try:
             self.assertEqual(snap.execute("PRAGMA user_version").fetchone()[0], 1)

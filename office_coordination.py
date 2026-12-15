@@ -570,6 +570,20 @@ class Coordination(Records):
             fail(409, "Inconsistent confirmation")
         return row[0]
 
+    def _live_input(self, rule, d, field, *, require=False, verify=False):
+        """A route holds only while the original use and every upstream proof hold."""
+        ceiling = self._upstream(rule, require=require, verify=verify)
+        if not (
+            ceiling is not None
+            and self._released(rule, d, field, verify=verify or require)
+            and d["expires"] <= ceiling
+        ):
+            return False
+        if require:
+            self.need(d["issuer"], rule["source"], "read", "publish")
+            self._valid_until(d["expires"])
+        return True
+
     def _evidence(
         self,
         plan,
@@ -601,15 +615,7 @@ class Coordination(Records):
             field = self._latest_field(rule["head"], rule["topic"], metadata_only=True)
             item = dict(slot=rule["slot"], entity=rule["entity"], state="waiting")
             check_bytes = verify or expose
-            ceiling = self._upstream(rule, require=require, verify=check_bytes)
-            if (
-                ceiling is not None
-                and self._released(rule, d, field, verify=check_bytes or require)
-                and d["expires"] <= ceiling
-            ):
-                if require:
-                    self.need(d["issuer"], rule["source"], "read", "publish")
-                    self._valid_until(d["expires"])
+            if self._live_input(rule, d, field, require=require, verify=check_bytes):
                 if rule["slot"] in selected:
                     candidates[rule["slot"]] = (rule, d, field)
                 if expose or require or verify:
@@ -654,12 +660,7 @@ class Coordination(Records):
             # remaining side into an alert or leave the route reviewable.
             for slot in sorted(paired()):
                 rule, d, field = candidates[slot]
-                ceiling = self._upstream(rule, verify=True)
-                if (
-                    ceiling is None
-                    or d["expires"] > ceiling
-                    or not self._released(rule, d, field, verify=True)
-                ):
+                if not self._live_input(rule, d, field, verify=True):
                     del candidates[slot]
                     pins = [p for p in pins if p[0] != slot]
             matched = paired()

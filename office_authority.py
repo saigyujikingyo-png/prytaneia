@@ -8,6 +8,8 @@ from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
 from office_briefing import Briefing
 from office_day import ShiftPreparation
+from office_contacts import Contacts
+from office_flow import WorkFlow
 from office_reviews import ReviewAssignments
 from office_delegation import DelegatedERP
 from office_coordination import Coordination
@@ -26,6 +28,8 @@ class Offline:
 
 
 class Office(
+    WorkFlow,
+    Contacts,
     ShiftPreparation,
     Briefing,
     ReviewAssignments,

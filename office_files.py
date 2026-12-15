@@ -12,7 +12,14 @@ import uuid
 from contextlib import contextmanager
 
 from central import Rejected, encode, ident
-from office_storage import Attachment, MAX_FILE, MAX_INLINE, fsync_dir, referenced_blobs
+from office_storage import (
+    Attachment,
+    DIGEST,
+    MAX_FILE,
+    MAX_INLINE,
+    fsync_dir,
+    referenced_blobs,
+)
 
 ACTIONS = frozenset("discover read download edit publish grant history".split())
 MAX_ACTIVE = 256
@@ -157,7 +164,8 @@ class Files:
         if self._write_deadline is not None:
             self._write_deadline = min(self._write_deadline, deadline)
 
-    def need(self, actor, doc, *actions):
+    def _grant_deadline(self, actor, doc, *actions):
+        """Current rights only. A read while counting offers is not a write fence."""
         until = math.inf
         for action in actions:
             grant = self._active_grant(actor, doc, action)
@@ -165,6 +173,10 @@ class Files:
                 fail()
             if grant[0] is not None:
                 until = min(until, grant[0])
+        return until
+
+    def need(self, actor, doc, *actions):
+        until = self._grant_deadline(actor, doc, *actions)
         self._valid_until(until)
         return until
 
@@ -667,12 +679,16 @@ class Files:
                 command.append({"assignment": ident(assignment)})
             return self.remember(actor, "review", nonce, command, save)
 
-    def publish(self, actor, doc, v, expected, nonce, *, restore=False):
+    def publish(self, actor, doc, v, expected, nonce, *, restore=False, impact=None):
         ident(v)
         if expected is not None:
             ident(expected)
         op = "restore" if restore else "publish"
         command = [doc, v, expected]
+        if impact is not None:
+            if restore or not isinstance(impact, str) or not DIGEST.fullmatch(impact):
+                fail(400, "Expected a publication impact pin")
+            command.append({"impact": impact})
 
         def authorize():
             self.need(actor, doc, "read", "publish")
@@ -716,6 +732,10 @@ class Files:
                     or not self.one("SELECT 1 FROM reviews WHERE draft=?", (v,))
                 ):
                     fail(409, "Review required")
+                if impact is not None:
+                    current = self._impact(actor, doc, r, verified, writing=True)
+                    if current["pin"] != impact:
+                        fail(409, "Visible uses changed. Refresh the impact preview")
                 self._publication_guard(actor, doc, v, restore)
                 new = key()
                 self.db.execute(
