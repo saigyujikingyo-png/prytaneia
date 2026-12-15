@@ -1,0 +1,617 @@
+{
+  "controlled_date_changes": {
+    "attempts": 12,
+    "corrections": {
+      "linked": 0,
+      "manual": 12
+    },
+    "replacement_versions": {
+      "linked": 24,
+      "manual": 24
+    },
+    "stale_submissions": {
+      "linked": 0,
+      "manual": 12
+    },
+    "subsets": 8
+  },
+  "external_delivery": false,
+  "model": false,
+  "resolved_outputs": 66,
+  "rows": [
+    {
+      "attempted_before_check": [],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 91,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 91,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "sales"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "sales"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 92,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "sales"
+        ],
+        "replacement_versions": 3,
+        "requests": 92,
+        "stale_at_submission": [
+          "sales"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "warehouse"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "warehouse"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 92,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "warehouse"
+        ],
+        "replacement_versions": 3,
+        "requests": 92,
+        "stale_at_submission": [
+          "warehouse"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "freight"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "freight"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 92,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "freight"
+        ],
+        "replacement_versions": 3,
+        "requests": 92,
+        "stale_at_submission": [
+          "freight"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "sales",
+        "warehouse"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "sales",
+          "warehouse"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 93,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "sales",
+          "warehouse"
+        ],
+        "replacement_versions": 3,
+        "requests": 93,
+        "stale_at_submission": [
+          "sales",
+          "warehouse"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "sales",
+        "freight"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "sales",
+          "freight"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 93,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "sales",
+          "freight"
+        ],
+        "replacement_versions": 3,
+        "requests": 93,
+        "stale_at_submission": [
+          "sales",
+          "freight"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "warehouse",
+        "freight"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "warehouse",
+          "freight"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 93,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3,
+        "requests": 93,
+        "stale_at_submission": [
+          "warehouse",
+          "freight"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 94,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3,
+        "requests": 94,
+        "stale_at_submission": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "change": "heartbeat",
+      "linked": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 0,
+        "requests": 52,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 0,
+        "requests": 52,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "sales",
+        "warehouse",
+        "freight"
+      ],
+      "change": "revision",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "recheck"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 3,
+        "requests": 93,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [],
+        "replacement_versions": 0,
+        "requests": 57,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": []
+    },
+    {
+      "attempted_before_check": [
+        "warehouse",
+        "freight"
+      ],
+      "change": "delay",
+      "linked": {
+        "blocked_before_checkpoint": [
+          "warehouse",
+          "freight"
+        ],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [
+            "recheck"
+          ],
+          "sales": [
+            "correct_delivery"
+          ],
+          "warehouse": [
+            "recheck"
+          ]
+        },
+        "owners_with_correction": [
+          "sales"
+        ],
+        "replacement_versions": 3,
+        "requests": 94,
+        "stale_at_submission": [],
+        "unavailable_approvals_after_first_refresh": [
+          "sales",
+          "warehouse",
+          "freight"
+        ]
+      },
+      "manual": {
+        "blocked_before_checkpoint": [],
+        "current_outputs": 3,
+        "independent_outputs": 1,
+        "open_before_checkpoint": {
+          "freight": [],
+          "sales": [],
+          "warehouse": []
+        },
+        "owners_with_correction": [
+          "sales",
+          "warehouse",
+          "freight"
+        ],
+        "replacement_versions": 3,
+        "requests": 94,
+        "stale_at_submission": [
+          "warehouse",
+          "freight"
+        ],
+        "unavailable_approvals_after_first_refresh": []
+      },
+      "submitted_before_change": [
+        "sales"
+      ]
+    }
+  ],
+  "schedules": 11,
+  "synthetic": true,
+  "unrelated_outputs": 22,
+  "worlds": 22
+}

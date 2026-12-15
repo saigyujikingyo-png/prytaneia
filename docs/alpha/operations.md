@@ -72,7 +72,7 @@ A private workspace can hold 500 MiB per owner, counted by item length even when
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 5](#employee-handover-in-schema-5). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 6](#delegated-checks-in-schema-6). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -152,3 +152,34 @@ A second-stage policy names a managed source with an explicit flag. The destinat
 ```
 
 Allow this only when a new, separately attested field of the intermediate document serves a specific downstream purpose. A third managed stage is refused. New targets, including instances of a reusable template, require their own explicit scope. Keep [handover](api.md#personal-shift-handover) under the actual employee session. Inactive employees can return to current results without an overnight service account. The process has no external notification or scheduled delivery job.
+
+## Delegated checks in schema 6
+
+Use an isolated test copy and an offline operator. Schema 6 adds a nullable `erp` column to `release_slots`. No existing rule opts in. A v5 ledger gets a database-only `ledger.pre-v6.sqlite` checkpoint. A v4 ledger upgrades in one transaction with a `ledger.pre-v5.sqlite` recovery point containing v4 data. The name records the next migration. Keep a separate complete backup with the file store. Older programs must refuse the upgraded ledger. Never roll back by editing `user_version`.
+
+The previous v4 command above now verifies the direct v4 to v6 path. Test v5 separately with this checkout's development history or the packaged v5 writer. Both runs create new synthetic records under the private test directory.
+
+```sh
+mkdir "$R/old5"
+git archive f9f5ec0eab81c89d481f5a43a2ca0b83bca28884 | tar -xf - -C "$R/old5"
+python3 -ISB qa_upgrade.py --from-version 5 --previous "$R/old5" --out "$R/upgrade5.json"
+```
+
+For a new managed target, use one of the following input shapes in `configure_release`. Substitute the actual synthetic source and team. An ERP rule cannot also specify a connector or a managed upstream input.
+
+```json
+[
+  {"slot":"quantity","source":"inventory","topic":"stock.required","team":"store","erp":{"resource":"item-42","view":"inventory.available","unit":"kg"}},
+  {"slot":"date","source":"supply","topic":"ship.promised","team":"plan","erp":{"resource":"order-8","view":"shipping.earliest"}}
+]
+```
+
+The [loopback exercise](../../qa_delegation.py) is the runnable host example. The local operator is trusted to install test grants and data. No HTTP command grants, refreshes or switches workspaces. The gateway cannot mint a local delegated login. Do not use an employee credential outside the synthetic host.
+
+1. Call `app.erp.workspace(token, company, policy_revision=..., catalog=...)` with the test login, policy version and a 64-character lowercase catalog digest. Opening a replacement requires a rotated local login. Use `close(workspace)` to close the entire context.
+2. Call `app.erp.delegate(workspace, document=..., purpose=..., view=..., resource=..., expires=...)` for one projection. Expiry is at most 300 seconds from now and cannot exceed existing authority. Specify `target` and `slot` to check a managed release. Sharing the fact of a conflict requires `share_conflict=True`. Passing a later derived confirmation requires an additional exact `onward` scope and a matching human release. A new grant for the same target slot replaces the previous one.
+3. Install a trusted observation with `app.erp.post(company, resource, view, sequence, scope=..., revision=..., data=..., valid_until=...)`. Each grant has its own sequence starting at one. A gap requires `snapshot=True` at or above the highest observed sequence. Never infer a positive observation from missing data. See the [ERP contract](../prytaneia/erp-contract.md) for typed observations and withheld results.
+4. For an authoritative resource change, first call `notice = app.erp.invalidate(company, resource, view)`. This blocks old observations in all matching existing grants together. For each such grant, post a fresh snapshot with its own next sequence and `notice=notice`. Keep that notice on subsequent events for that grant until the next invalidation. Do not forward a private projection to another employee. A late snapshot carrying a previous notice cannot clear the block. Use `revoke(scope)` for individual withdrawal. The [three-document example](../../qa_commitments.py) verifies the period before all answers have arrived.
+5. Read [personal checks](api.md#personal-erp-checks) and require a fresh human decision on changed evidence. Reopen and reprovision the synthetic workspaces after restart. No ERP grants, raw projections or cursor state are restored from the ledger. Recovery preserves historical approvals, unknown dispatches and the need to correct old deliveries.
+
+These tests assume the source reports every relevant change. They do not establish a working ERP subscription, signed event delivery, an absence of lag, an external commit protocol or permission to read real company data.

@@ -6,6 +6,8 @@ event, never the source file or general access to its project.
 
 import json
 import math
+import re
+from office_delegation import gate_spec
 
 from central import Rejected, encode, ident, integer
 from office_files import fail, finite, scalar, sha
@@ -53,8 +55,13 @@ class Coordination:
             fail(400, "Expected 1 to 8 input rules and an entity mapping")
         rules = []
         managed = set()
+        gates = {}
         for item in inputs:
-            if not isinstance(item, dict) or set(item) - {"connector", "upstream"} != {
+            if not isinstance(item, dict) or set(item) - {
+                "connector",
+                "upstream",
+                "erp",
+            } != {
                 "slot",
                 "source",
                 "topic",
@@ -65,6 +72,10 @@ class Coordination:
                 fail(400, "Invalid upstream flag")
             if item.get("upstream"):
                 managed.add(ident(item["slot"]))
+            if "erp" in item:
+                if item.get("upstream") or "connector" in item:
+                    fail(400, "Use one primary source per input")
+                gates[ident(item["slot"])] = gate_spec(item["topic"], item["erp"])
             rules.append(
                 tuple(ident(item[k]) for k in ("slot", "source", "topic", "team"))
                 + (ident(item["connector"]) if "connector" in item else None,)
@@ -132,8 +143,8 @@ class Coordination:
                 (doc, reviewers, recipients, purpose, len(rules), int(reusable)),
             )
             self.db.executemany(
-                "INSERT INTO release_slots VALUES(?,?,?,?,?,?,?)",
-                [(doc, *r, int(r[0] in managed)) for r in rules],
+                "INSERT INTO release_slots VALUES(?,?,?,?,?,?,?,?)",
+                [(doc, *r, int(r[0] in managed), gates.get(r[0])) for r in rules],
             )
             self.event("release.configure", doc, operator)
             return {"doc": doc, "inputs": len(rules)}
@@ -152,7 +163,8 @@ class Coordination:
                     entities,
                     reusable,
                 ]
-                + ([sorted(managed)] if managed else []),
+                + ([sorted(managed)] if managed else [])
+                + ([gates] if gates else []),
                 register,
             )
 
@@ -183,7 +195,7 @@ class Coordination:
                 )
                 count = self.db.execute(
                     """INSERT INTO release_slots
-                       SELECT ?,slot,source,topic,team,connector,upstream
+                       SELECT ?,slot,source,topic,team,connector,upstream,erp
                        FROM release_slots WHERE doc=?""",
                     (doc, template),
                 ).rowcount
@@ -328,6 +340,8 @@ class Coordination:
         nonce,
         anchor=None,
         onward=None,
+        *,
+        login=None,
     ):
         """Check both the immutable destination and the currently confirmed source event."""
         ident(doc)
@@ -335,10 +349,19 @@ class Coordination:
         ident(source)
         integer(expected)
         if anchor is not None:
-            if not isinstance(anchor, dict) or set(anchor) != {"revision", "changed"}:
-                fail(400, "Invalid source revision")
-            integer(anchor["revision"], 1)
-            integer(anchor["changed"], 1)
+            if isinstance(anchor, dict) and set(anchor) == {"erp"}:
+                if not isinstance(anchor["erp"], str) or not re.fullmatch(
+                    "[a-f0-9]{64}", anchor["erp"]
+                ):
+                    fail(400, "Invalid ERP observation")
+            else:
+                if not isinstance(anchor, dict) or set(anchor) != {
+                    "revision",
+                    "changed",
+                }:
+                    fail(400, "Invalid source revision")
+                integer(anchor["revision"], 1)
+                integer(anchor["changed"], 1)
         if onward is not None:
             if not isinstance(onward, dict) or set(onward) != {
                 "doc",
@@ -391,7 +414,11 @@ class Coordination:
                         fail()
                     if not self.now() < expires <= min(until, ceiling):
                         fail(409, "Release exceeds current authority")
-                    if bool(rule["connector"]) != (
+                    if rule["erp"] is not None:
+                        self.erp.issue_check(
+                            rule, actor, login, expires, anchor, onward
+                        )
+                    elif bool(rule["connector"]) != (
                         anchor is not None
                     ) or anchor != self._anchor(actor, rule):
                         fail(409, "Synchronize and check the current source")
@@ -443,6 +470,7 @@ class Coordination:
             and decision["field_event"] == field["id"]
             and self._steward(decision["issuer"], rule)
             and (not rule["upstream"] or field["author"] == decision["issuer"])
+            and (rule["erp"] is None or self.erp.supports(rule, decision))
             and (
                 not rule["connector"]
                 or (
@@ -490,6 +518,8 @@ class Coordination:
                         fail(409, "Inconsistent confirmation")
                     if expose:
                         item.update(state="released", value=value, expires=d["expires"])
+                        if rule["erp"] and rule["topic"] == "stock.required":
+                            item["unit"] = json.loads(rule["erp"])["unit"]
                 pins.append(
                     [
                         rule["slot"],
@@ -705,6 +735,12 @@ class Coordination:
         confirmed = field and field["confirmed"]
         anchor = self._anchor(actor, rule)
         action = "decide" if confirmed else "confirm"
+        if rule["erp"] is not None and confirmed:
+            state = self.erp.signal(rule, actor)
+            if state == "conflict":
+                action = "coordinate"
+            elif state != "compatible":
+                action = "check_erp"
         if rule["connector"] and not anchor:
             action = "sync_source"
         if rule["upstream"]:
@@ -715,6 +751,7 @@ class Coordination:
         return dict(
             action="released" if released else action,
             connector=rule["connector"],
+            **({"check": "erp.check"} if rule["erp"] else {}),
             anchor=anchor,
             expires=previous["expires"] if released else None,
             doc=plan["doc"],
@@ -767,6 +804,22 @@ class Coordination:
             if uncertain["actor"] == actor:
                 info["proposal"] = uncertain["id"]
             return dict(info, action="check_receipt")
+        # A changed revision alone warrants rechecking. Only a current,
+        # explicitly shareable mismatch may be labelled a conflict.
+        conflicts = [
+            rule["slot"]
+            for rule in (self._slots(doc) if self.erp.serial and not record else ())
+            if rule["erp"] is not None and self.erp.signal(rule) == "conflict"
+        ]
+
+        def changed(action, evidence):
+            return dict(
+                info,
+                action=action,
+                affected=affected(evidence),
+                **({"conflicts": conflicts} if conflicts else {}),
+            )
+
         # One fixture inbox per target/purpose. Replacing an internal head
         # does not prove that its correction has reached the recipient.
         sent = self.one(
@@ -778,7 +831,7 @@ class Coordination:
         if sent and not self._review_live(
             plan, self._review_proof(sent["source"]), record
         ):
-            return dict(info, action="correct_delivery", affected=affected(sent[0]))
+            return changed("correct_delivery", sent[0])
         publisher = self.allowed(actor, doc, "publish")
         reviewer = publisher and self._in_team(actor, plan["reviewers"])
         draft = next(self._active_branches(actor, plan), None)
@@ -790,18 +843,14 @@ class Coordination:
                 return dict(
                     info, action="publish" if publisher else "await_publication"
                 )
-            return dict(
-                info, action="recheck", affected=affected(proof and proof["evidence"])
-            )
+            return changed("recheck", proof["evidence"])
         if plan["head"]:
             head = self.one("SELECT source FROM versions WHERE id=?", (plan["head"],))
             proof = head and self._review_proof(head[0])
             if not self._review_live(plan, proof, record):
-                return dict(
-                    info,
-                    action="recheck",
-                    affected=affected(proof and proof["evidence"]),
-                )
+                return changed("recheck", proof and proof["evidence"])
+        if conflicts:
+            return dict(info, action="coordinate", affected=conflicts)
         if record and draft:
             return dict(info, action="review" if reviewer else "await_review")
         if plan["head"]:

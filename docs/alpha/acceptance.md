@@ -30,6 +30,20 @@ The [workflow and raw timings](../prytaneia/continuity.md) apply only to the syn
 | In-place upgrade | v4 writer, injected failure with rollback, v5 reader, old writer refusal and v5 reopen | [Reproduction](operations.md#employee-handover-in-schema-5). Complete synthetic backup and rollback rehearsal remains a separate operational requirement |
 | ERP reads | Four typed fixture views, refusal of an old response after revoke and regrant, missing or disputed inventory, no fallback or automatic resend | [Contract tests](../../test_prytaneia_erp.py). Real delegation, event feed, formal effects and production retirement are NOT_RUN |
 
+## Delegated evidence and coordination
+
+These are protocol tests on synthetic inputs with the model disabled. The [paired workflow](../prytaneia/coordination-window.md) counts affected commitments. It does not measure general productivity or the prevalence of poor management.
+
+| Check | Outcome | How to reproduce |
+| --- | --- | --- |
+| One employee, company, purpose, local login and short delegation | PASS on loopback. Old grants, responses and approvals cannot supply a new scope | [Tests](../../test_prytaneia_delegation.py) cover expiry, changed source, duplicate events, missed events, removal, regrant and restart |
+| Shared change with isolated refresh | PASS on loopback. With only the first fresh projection present, three affected approvals are unavailable and the other two projections cannot be read | [Local operator procedure](operations.md#delegated-checks-in-schema-6) and [three-document exercise](../../qa_commitments.py) |
+| Directed coordination | PASS on 12 explicit cases. 22 expected conflict labels by case, person and slot, no missing or extra labels. 72 unrelated views unchanged | [Observed and expected labels](../prytaneia/delegation-samples.json). Waiting clients use HTTP long polling. No messages leave the service |
+| Approved copies versus live dependencies | 8 paired schedules, 12 attempts between a change and the human check. 12 obsolete packets delivered manually, zero with the guard. Both workflows replaced 24 versions. A new revision with the same date required three extra reviews in a separate control | [Schedule records](../prytaneia/commitments-samples.json). Local packet hashes and attachment bytes checked. A packet valid at submission may still need correction later |
+| Settlement | PASS under local failure injection. Loss before sink reservation prevents submission. Receipt loss after invocation retains uncertainty | The delivery tests check the independent local receipt. An invoked operation is never silently retried |
+| Database upgrade | PASS from real schema 4 and 5 writers with synthetic records, failure before commit, successful upgrade, rejection of the previous writer, and v6 reopen | [Upgrade instructions](operations.md#delegated-checks-in-schema-6) |
+| Deployment | NOT_RUN | Real employee login, ERP event delivery and revocation, formal external effects, live communication, adoption, labor savings, model execution and hardware are outside these results |
+
 ## Backend verification
 
 With inference disabled, the [HTTP workflow tests](../../test_prytaneia_backend.py) check access approval without automatic discovery, private workspace isolation, explicit draft publication and closure of task-scoped tools. The delivery check uses only a temporary local fixture. After simulated acknowledgement loss it reconciles the existing receipt without sending another proposal. The [process check](../../qa_backend.py) uses a separate database and restarts the service before the subscriber's first read.
@@ -46,6 +60,10 @@ python3 -B -m unittest discover -v
 python3 -SB qa_backend.py --out "$R/backend.json"
 python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
+python3 -SB qa_delegation.py --out "$R/delegation.json"
+python3 -SB qa_commitments.py --out "$R/commitments.json"
+cmp "$R/delegation.json" docs/prytaneia/delegation-samples.json
+cmp "$R/commitments.json" docs/prytaneia/commitments-samples.json
 python3 -SB bench_briefing.py --out "$R/wake.json"
 python3 -SB qa_large_files.py --out "$R/large.json"
 python3 -SB bench_coordination.py --out "$R/handover.json"

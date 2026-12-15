@@ -14,9 +14,11 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 质检放行给生产后，可以另行指定一份报价，允许使用生产复核过的交期。任一来源失效，待发件会被拦下，已送达的旧件会留下更正提示。员工可在交班时标记自己的待办，返回时按现权取回变化。[交接与两级放行](docs/prytaneia/continuity.md)给出了操作流程和十人合成测试。ERP 目前只有[默认关闭的只读合成接口](docs/prytaneia/erp-contract.md)。查询成功也可能需要人工复核或缺少依据。单据上的计划日期不能直接当作可发承诺。
 
+**个人交付更快时，团队还能及时核对吗？** [一张订单的对照实验](docs/prytaneia/coordination-window.md)让销售、仓库和货运各持有一份已批准的材料。变更交期后，合成流程在下次人工核对前拦下 12 次过期提交。若只变版本、交期未变，严格核验也多触发了 3 份复核。原始记录和运行命令一并提供。
+
 ## 获取这个版本
 
-项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择本次后端开发分支。历史分支和早期原型的界面及命令可能不同。
+项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
 git clone --branch codex/prytaneia-continuity-20261213 https://github.com/saigyujikingyo-png/prytaneia.git
@@ -36,6 +38,8 @@ python3 -SB qa_backend.py --out "$R/backend.json"
 cat "$R/backend.json"
 python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
+python3 -SB qa_delegation.py --out "$R/roles.json"
+python3 -SB qa_commitments.py --out "$R/commitments.json"
 ```
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。

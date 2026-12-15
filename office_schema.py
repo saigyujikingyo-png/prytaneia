@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 5
+VERSION = 6
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -104,12 +104,20 @@ CONTINUITY_SCHEMA = (
 )
 
 
+# Older writers cannot evaluate this restriction and must not open v6.
+# A null rule preserves the exact v5 policy and receipt format.
+ERP_SCHEMA = (
+    """ALTER TABLE release_slots ADD COLUMN erp TEXT
+       CHECK(erp IS NULL OR (upstream=0 AND connector IS NULL))""",
+)
+
+
 def _verify_release_schema(db):
     db.execute("""SELECT pe.entity,p.doc,p.reviewers,p.recipients,p.purpose,p.arity,p.reusable,p.template,s.slot,s.source,s.topic,s.team,s.connector,
                   a.id,a.issuer,a.version,a.field_event,a.epoch,a.expires,a.anchor,a.value_digest,r.draft,r.evidence,r.epoch,r.expires
                   FROM project_entities pe, release_plans p, release_slots s, attestations a,
                   review_evidence r LIMIT 0""")
-    db.execute("""SELECT s.upstream,a.onward,m.actor,m.revision,m.fingerprints
+    db.execute("""SELECT s.upstream,s.erp,a.onward,m.actor,m.revision,m.fingerprints
                   FROM release_slots s,attestations a,shift_marks m LIMIT 0""")
 
 
@@ -140,7 +148,7 @@ def migrate(db, path, existing):
         db.execute("SELECT draft,task,source_signature FROM draft_basis LIMIT 0")
         db.execute("SELECT item,blob,size FROM workspace_objects LIMIT 0")
         return
-    if version not in (0, 1, 2, 3, 4):
+    if version not in (0, 1, 2, 3, 4, 5):
         raise ValueError("Unsupported Office schema")
     with db:
         if version == 0:
@@ -160,7 +168,10 @@ def migrate(db, path, existing):
         if version < 4:
             for statement in RELEASE_SCHEMA:
                 db.execute(statement)
-        for statement in CONTINUITY_SCHEMA:
+        if version < 5:
+            for statement in CONTINUITY_SCHEMA:
+                db.execute(statement)
+        for statement in ERP_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

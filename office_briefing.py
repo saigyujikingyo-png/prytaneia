@@ -17,6 +17,8 @@ PRIORITY = {
     "check_receipt": 0,
     "correct_delivery": 1,
     "recheck": 2,
+    "coordinate": 2,
+    "check_erp": 3,
     "sync_source": 3,
     "confirm": 3,
     "decide": 3,
@@ -87,7 +89,7 @@ class Briefing:
                LEFT JOIN release_slots s ON s.doc=a.doc AND s.slot=a.slot
                WHERE c.actor=? AND c.id>? AND c.id<=? AND c.kind IN (
                    'draft','publish','review','field.confirm','field.withdraw',
-                   'release.allow','release.withdraw','proposal','approve','dispatch',
+                   'release.allow','release.withdraw','proposal','approve','dispatch','dispatch.stopped',
                    'manual-reconciliation')
                GROUP BY COALESCE(s.source,c.target),c.kind ORDER BY MAX(c.id) DESC""",
             (actor, lower, upper),
@@ -145,6 +147,7 @@ class Briefing:
                         "action",
                         "purpose",
                         "affected",
+                        "conflicts",
                         "proposal",
                     )
                     if k in task
@@ -182,7 +185,7 @@ class Briefing:
         # Expiry does not write a change. Schedule only the next in-memory
         # wake for a waiting reader. Never return unrelated times or counts.
         at = self.now()
-        return self.one(
+        office = self.one(
             """SELECT min(deadline) FROM (
               SELECT min(expires) AS deadline FROM grants WHERE expires>?
               UNION ALL SELECT min(expires) FROM attestations WHERE expires>?
@@ -191,6 +194,9 @@ class Briefing:
             )""",
             (at, at, at, at),
         )[0]
+        return min(
+            (x for x in (office, self.erp.boundary(at)) if x is not None), default=None
+        )
 
     def briefing(self, actor, *, since=None, wait_ms=0, advice=None):
         """A bounded long poll. Same revision on unrelated wakes. Advice is read-only."""

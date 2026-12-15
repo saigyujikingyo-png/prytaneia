@@ -6,7 +6,7 @@ import hashlib
 import io
 import os
 
-from central import encode, ident, integer
+from central import Rejected, encode, ident, integer
 from office_files import fail, finite, key, scalar, sha
 from office_storage import Attachment, BLOCK, MAX_FILE, MAX_INLINE, private_dir, regular
 
@@ -677,6 +677,28 @@ class Tools:
                 fail(409, "Resolve the previous delivery or publish a new version")
             self.db.execute("UPDATE proposals SET state='inflight' WHERE id=?", (i,))
             self.event("dispatch", r["doc"], actor)
+        # The durable intent prevents a second worker from sending. Reserve
+        # these bytes against live evidence once more before handing them to
+        # the local sink. Do not hold the writer lock across filesystem I/O.
+        try:
+            with self.cv:
+                current = self._proposal(actor, i)
+                self.need(actor, current["doc"], "publish")
+                if current["state"] != "inflight" or current["digest"] != digest:
+                    fail(409, "Dispatch changed")
+                check = self._session_check.get()
+                if check:
+                    check(False)
+        except Rejected:
+            # This path has provably never entered submit. Once submit has
+            # started, any failure still requires independent reconciliation.
+            with self.tx(settlement=True):
+                self.db.execute(
+                    "UPDATE proposals SET state='not_submitted' WHERE id=? AND state='inflight'",
+                    (i,),
+                )
+                self.event("dispatch.stopped", r["doc"], actor)
+            raise
         try:
             receipt = sink.submit(i, packet)
             self.fault("effect_before_ack")

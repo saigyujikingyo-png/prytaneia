@@ -15,7 +15,8 @@ from pathlib import Path
 from central import Rejected, encode
 from office_authority import Office, Offline
 from office_erp import Observation, guard_observation, observe
-from office_files import fail
+from office_files import fail, sha
+from office_delegation import Checked
 from office_security import JsonHandler, local_origin
 from office_storage import (
     Attachment,
@@ -78,6 +79,7 @@ ROUTES = {
     "sync": ("source cursor", ""),
     "sync.status": ("source", ""),
     "erp.read": ("scope", ""),
+    "erp.check": ("scope", ""),
     "propose": ("doc v dest purpose body expiry nonce", ""),
     "preview": ("i", ""),
     "approve": ("i digest nonce", ""),
@@ -110,6 +112,7 @@ READS = {
     "batch",
     "sync.status",
     "erp.read",
+    "erp.check",
     "preview",
     "health",
 }
@@ -189,7 +192,7 @@ def _metadata(headers):
     return data
 
 
-def dispatch(a, actor, op, p, sink):
+def dispatch(a, actor, op, p, sink, *, login=None):
     if op not in ROUTES or not isinstance(p, dict):
         fail(404, "Unknown command")
     req, opt = (set(x.split()) for x in ROUTES[op])
@@ -218,6 +221,10 @@ def dispatch(a, actor, op, p, sink):
                 else "ready"
             },
         }
+    if op == "basis.decide":
+        return a.attest(actor, **p, login=login)
+    if op == "erp.check":
+        return a.erp.read(actor, p["scope"], login)
     if op == "erp.read":
         return observe(a, actor, **p)
     if op == "draft":
@@ -275,7 +282,6 @@ def dispatch(a, actor, op, p, sink):
         "release.branches": a.release_branches,
         "basis.get": a.basis,
         "basis.scope": a.basis_scope,
-        "basis.decide": a.attest,
         "handover": a.handover,
         "briefing": a.briefing,
         "briefing.mark": a.mark_briefing,
@@ -315,6 +321,18 @@ def stamp(a, op=None):
         now = a.now()
         return (
             a.checkpoint(),
+            a.erp.stamp(now)
+            if op
+            in {
+                "handover",
+                "basis.get",
+                "preview",
+                "briefing",
+                "briefing.mark",
+                "basis.decide",
+                "release.branches",
+            }
+            else None,
             # Dispatch writes a change. Settlement only updates the existing
             # proposal, so an in-flight count also fences outstanding reads.
             # A new dispatch cannot hide a transition: it changes checkpoint.
@@ -506,9 +524,10 @@ class Handler(JsonHandler):
             session_check()
             if binary:
                 data["body"] = _Upload(self.rfile, n, session_check)
+            login = sha(token.encode()) if self.server.gateway is None else None
             binding = a._session_check.set(session_check)
             try:
-                result = dispatch(a, actor, op, data, self.server.sink)
+                result = dispatch(a, actor, op, data, self.server.sink, login=login)
             finally:
                 a._session_check.reset(binding)
 
@@ -518,6 +537,8 @@ class Handler(JsonHandler):
                 nonlocal unchanged, current
                 with a.cv:
                     session_check()
+                    if isinstance(result, Checked):
+                        a.erp.guard(actor, login, result)
                     if isinstance(result, Observation):
                         guard_observation(a, actor, result)
                     if isinstance(result, Attachment):
@@ -556,7 +577,7 @@ class Handler(JsonHandler):
                     return self.send_parts(
                         200, chunks, result.size, "application/octet-stream", guard
                     )
-            if isinstance(result, Observation):
+            if isinstance(result, (Observation, Checked)):
                 return self.send_body(200, encode(result.body).encode(), guard=guard)
             if isinstance(result, bytes):
                 return self.send_body(200, result, "application/octet-stream", guard)

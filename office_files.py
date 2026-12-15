@@ -68,12 +68,15 @@ class Files:
                 check(False)
             self.db.execute("BEGIN IMMEDIATE")
             pending = self._pending_revocations = []
+            erp_revision = self.erp.serial
             self._write_deadline = math.inf
             try:
                 yield
                 self.fault("before_commit")
                 if check:
                     check(True)
+                if not settlement and self.erp.serial != erp_revision:
+                    fail(409, "Source changed during transaction")
                 if self.now() >= self._write_deadline:
                     fail(409, "Command authority or evidence expired")
                 self.db.commit()

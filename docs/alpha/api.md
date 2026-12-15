@@ -158,7 +158,7 @@ A source action identifies the target document, receiving entity and team, purpo
 
 A new decision always uses the previous `decision` as `expected` or zero before the first decision. To withdraw just this use, supply `active=false`, the latest `expected`, the same document, slot and source, null for version, event and expiry, and a new nonce. Omit the anchor or set it to null. A retry with the original nonce returns only the original receipt. It cannot reinstate a superseded permission. A source-wide correction via `field.set` affects every case using that field.
 
-Recipients may see `await_inputs`, `prepare`, `await_draft`, `review`, `await_review`, `publish`, `await_publication`, `recheck`, `correct_delivery` or `check_receipt`. The list shows one target priority per case. Uncertain delivery takes precedence over correction, which takes precedence over internal work. `affected` lists missing or changed slot names where available. When authority over a review changed, this list can be empty. The action is a prompt to inspect current records. A concurrent change can invalidate it.
+Recipients may see `coordinate`, `await_inputs`, `prepare`, `await_draft`, `review`, `await_review`, `publish`, `await_publication`, `recheck`, `correct_delivery` or `check_receipt`. The list shows one target priority per case. Uncertain delivery takes precedence over correction, which takes precedence over internal work. `affected` lists missing or changed slot names where available. When authority over a review changed, this list can be empty. The action is a prompt to inspect current records. A concurrent change can invalidate it.
 
 ### Review, publication and settlement
 
@@ -196,3 +196,19 @@ Receipt verification comes first, followed by delivery corrections, review failu
 ## ERP read contract
 
 `erp.read` accepts only the `scope` key, for example `{"scope":"sample"}`. The ordinary service returns 503 because it has no provider. The [synthetic fixture contract](../prytaneia/erp-contract.md) covers strict projections, scoped access and revocation. Only an `observed` result carries a value. An authorized read with missing evidence can return HTTP 200 with `insufficient_evidence` or `review_required` and no value. Do not deduce shipment or stock from HTTP success. There is no external transaction path on this endpoint.
+
+## Personal ERP checks
+
+`POST /api/erp.check` is an authenticated read for the [scoped synthetic host](operations.md#delegated-checks-in-schema-6). The default service has no grants or provider. The only input is an opaque handle already assigned to the current local login.
+
+```json
+{"scope":"opaque-grant"}
+```
+
+The response has `synthetic`, `scope`, `resource`, `view`, `purpose`, `revision`, `data` and `status` as for `erp.read`, plus `valid_until` in Unix seconds. The observation is invalid at that instant. This limit can shorten when authority changes. The authorization restricts the purpose. The holder may inspect a current observation more than once.
+
+When a release rule is bound, the reply also includes `target`, `slot`, `event` (the latest confirmed field event or null), `comparison` and `anchor`. An observed value can still be incompatible with the proposed promise. For a positive `basis.decide`, check that the target, slot and field event match the current handover. Require `comparison=compatible` and pass the returned `anchor` object unchanged. Its sole key is `erp` with a lowercase 64-character hex digest. Respect `valid_until` and the current upstream and document limits. The other results, `conflict` and `unverified`, have a null anchor. Declining or withdrawing a release does not require another ERP fetch. A new grant or a business revision invalidates earlier approvals even if the affected value is identical.
+
+A steward's `handover` points to `check=erp.check`. A `check_erp` action requests verification. A `coordinate` action requests human coordination. Recipients see only explicitly shared conflict labels within their existing target rights. A prior review or completed dispatch takes precedence. In that case `recheck` or `correct_delivery` can include `conflicts` alongside `affected`. Changed slots and confirmed conflicts are separate sets. An uncertain dispatch remains `check_receipt`. `basis.get` can include `unit` for a released stock requirement. No ERP sample or scope is transferred to the recipient.
+
+When the local delivery intent has committed, the service checks authority again under the writer lock before reserving the packet for the local sink. A rejection at this point records `not_submitted` without calling the sink. Once reserved, bytes may already be on their way. A lost receipt still requires reconciliation. No automatic resend, remote recall or atomic cross-system transaction is claimed.
