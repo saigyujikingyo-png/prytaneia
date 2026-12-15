@@ -1,4 +1,4 @@
-"""Run a real v4, v5 or v6 writer, interrupted v7 upgrade and old-writer refusal.
+"""Run a real v4, v5, v6 or v7 writer, interrupted v8 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -34,6 +34,7 @@ def verify_snapshot(path, previous):
             ("attestations", "onward", 5),
             ("release_slots", "erp", 6),
             ("release_slots", "record", 7),
+            ("release_plans", "checks", 8),
         ):
             names = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
             check((col in names) == (previous >= since))
@@ -49,7 +50,7 @@ def stage(mode, path, root, previous):
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 7))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 8))
     data = root / "data"
     backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
@@ -66,7 +67,7 @@ def stage(mode, path, root, previous):
         app.stop()
         raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.RECORD_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.COMPARISON_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -170,7 +171,8 @@ def stage(mode, path, root, previous):
             )
             == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 7)
+        check(app.one("PRAGMA user_version")[0] == 8)
+        check(not app.one("SELECT 1 FROM release_plans WHERE checks IS NOT NULL"))
         check(not app.one("SELECT 1 FROM record_checks"))
         check(not app.one("PRAGMA foreign_key_check"))
         check(app.one("PRAGMA integrity_check")[0] == "ok")
@@ -179,7 +181,7 @@ def stage(mode, path, root, previous):
         check(len(points) == 2)
         for p in points:
             verify_snapshot(p, previous)
-        return "v7_preserved"
+        return "v8_preserved"
     finally:
         app.stop()
 
@@ -207,7 +209,7 @@ def run(previous, from_version=4):
             )
             results.append(proc.stdout.strip())
     return dict(
-        stages=results, schema=[from_version, 7], network=False, fixture_only=True
+        stages=results, schema=[from_version, 8], network=False, fixture_only=True
     )
 
 
@@ -225,7 +227,7 @@ if __name__ == "__main__":
     else:
         cli = argparse.ArgumentParser(description=__doc__)
         cli.add_argument("--previous", type=Path, required=True)
-        cli.add_argument("--from-version", type=int, choices=(4, 5, 6), default=4)
+        cli.add_argument("--from-version", type=int, choices=(4, 5, 6, 7), default=4)
         cli.add_argument("--out", type=Path, required=True)
         args = cli.parse_args()
         result = run(args.previous, args.from_version)

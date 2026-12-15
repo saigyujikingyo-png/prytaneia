@@ -9,6 +9,7 @@ import math
 import re
 from office_delegation import gate_spec
 from office_records import Records, record_spec
+from office_comparisons import normalize_checks, compare
 
 from central import Rejected, encode, ident, integer
 from office_files import fail, finite, scalar, sha
@@ -39,6 +40,7 @@ class Coordination(Records):
         nonce,
         *,
         reusable=False,
+        checks=None,
     ):
         """Trusted provisioning only. Rules cannot be removed by a submitter."""
         if operator != "local-operator":
@@ -95,6 +97,7 @@ class Coordination(Records):
             or doc in {r[1] for r in rules}
         ):
             fail(400, "Duplicate or self-referencing input")
+        checks = normalize_checks(checks, rules)
         entities = {ident(k): ident(v) for k, v in entities.items()}
 
         def check_team(document, team):
@@ -117,6 +120,8 @@ class Coordination(Records):
             ):
                 fail(409, "Expected a new, independent target")
             projects = {check_team(doc, reviewers), check_team(doc, recipients)}
+            for check in checks:
+                check_team(doc, check["team"])
             for slot, source, _, team, connector in rules:
                 project = check_team(source, team)
                 projects.add(project)
@@ -148,8 +153,16 @@ class Coordination(Records):
                 ):
                     fail(409, "Project entity changed")
             self.db.execute(
-                "INSERT INTO release_plans VALUES(?,?,?,?,?,?,NULL)",
-                (doc, reviewers, recipients, purpose, len(rules), int(reusable)),
+                "INSERT INTO release_plans VALUES(?,?,?,?,?,?,NULL,?)",
+                (
+                    doc,
+                    reviewers,
+                    recipients,
+                    purpose,
+                    len(rules),
+                    int(reusable),
+                    encode(checks) if checks else None,
+                ),
             )
             self.db.executemany(
                 "INSERT INTO release_slots VALUES(?,?,?,?,?,?,?,?,?)",
@@ -177,7 +190,8 @@ class Coordination(Records):
                 ]
                 + ([sorted(managed)] if managed else [])
                 + ([gates] if gates else [])
-                + ([records] if records else []),
+                + ([records] if records else [])
+                + ([{"checks": checks}] if checks else []),
                 register,
             )
 
@@ -202,7 +216,7 @@ class Coordination(Records):
                 doc = result["doc"]
                 self.db.execute(
                     """INSERT INTO release_plans
-                       SELECT ?,reviewers,recipients,purpose,arity,0,doc
+                       SELECT ?,reviewers,recipients,purpose,arity,0,doc,checks
                        FROM release_plans WHERE doc=?""",
                     (doc, template),
                 )
@@ -513,8 +527,18 @@ class Coordination(Records):
             )
         )
 
-    def _evidence(self, plan, *, require=False, expose=False, verify=False, leaf=False):
+    def _confirmed_value(self, event, digest):
+        row = self.one("SELECT text FROM events WHERE id=?", (event,))
+        if not row or _digest(row[0]) != digest:
+            fail(409, "Inconsistent confirmation")
+        return row[0]
+
+    def _evidence(
+        self, plan, *, require=False, expose=False, verify=False, leaf=False, checks=()
+    ):
         inputs, pins = [], []
+        selected = {c[key] for c in checks for key in ("need", "supply")}
+        candidates = {}
         rules = self._slots(plan["doc"])
         if (
             not plan["entity"]
@@ -531,23 +555,20 @@ class Coordination(Records):
             d = self._latest_decision(rule["doc"], rule["slot"])
             field = self._latest_field(rule["head"], rule["topic"], metadata_only=True)
             item = dict(slot=rule["slot"], entity=rule["entity"], state="waiting")
-            ceiling = self._upstream(rule, require=require, verify=verify or expose)
+            check_bytes = verify or expose
+            ceiling = self._upstream(rule, require=require, verify=check_bytes)
             if (
                 ceiling is not None
-                and self._released(rule, d, field, verify=verify or require or expose)
+                and self._released(rule, d, field, verify=check_bytes or require)
                 and d["expires"] <= ceiling
             ):
                 if require:
                     self.need(d["issuer"], rule["source"], "read", "publish")
                     self._valid_until(d["expires"])
-                # The handover view needs only metadata, even when all
-                # inputs are available. Expansion is a separate operation.
+                if rule["slot"] in selected:
+                    candidates[rule["slot"]] = (rule, d, field)
                 if expose or require or verify:
-                    value = self.one(
-                        "SELECT text FROM events WHERE id=?", (d["field_event"],)
-                    )[0]
-                    if _digest(value) != d["value_digest"]:
-                        fail(409, "Inconsistent confirmation")
+                    value = self._confirmed_value(d["field_event"], d["value_digest"])
                     if expose:
                         item.update(state="released", value=value, expires=d["expires"])
                         if rule["record"] and d["anchor"]:
@@ -571,6 +592,38 @@ class Coordination(Records):
                     + ([d["onward"]] if d["onward"] else [])
                 )
             inputs.append(item)
+        # A passive check reads text only for a complete pair under live
+        # authority. Never expand unrelated slots into an employee reminder.
+        if checks:
+
+            def paired():
+                return {
+                    c[k]
+                    for c in checks
+                    if c["need"] in candidates and c["supply"] in candidates
+                    for k in ("need", "supply")
+                }
+
+            # Verify record bytes and any upstream proof only once both
+            # participants have a live release. Losing one cannot turn the
+            # remaining side into an alert or leave the route reviewable.
+            for slot in sorted(paired()):
+                rule, d, field = candidates[slot]
+                ceiling = self._upstream(rule, verify=True)
+                if (
+                    ceiling is None
+                    or d["expires"] > ceiling
+                    or not self._released(rule, d, field, verify=True)
+                ):
+                    del candidates[slot]
+                    pins = [p for p in pins if p[0] != slot]
+            matched = paired()
+            for item in inputs:
+                if item["slot"] in matched:
+                    _, d, _ = candidates[item["slot"]]
+                    item["value"] = self._confirmed_value(
+                        d["field_event"], d["value_digest"]
+                    )
         ready = len(pins) == plan["arity"]
         if require and not ready:
             fail(409, "A required input is unavailable")
@@ -587,12 +640,22 @@ class Coordination(Records):
             )
         )
 
+    def _personal_checks(self, actor, plan):
+        # Called only after the existing recipient + document checks. Being
+        # on the routing team alone can never authorize a read.
+        if not plan["checks"]:
+            return []
+        return [
+            r for r in json.loads(plan["checks"]) if self._in_team(actor, r["team"])
+        ]
+
     def basis(self, actor, doc):
         with self.cv:
             plan = self._plan(ident(doc))
             if not plan or not self._coordinator(actor, plan):
                 fail()
             inputs, record, _ = self._evidence(plan, expose=True)
+            checks = self._personal_checks(actor, plan)
             return dict(
                 doc=doc,
                 head=plan["head"],
@@ -600,6 +663,15 @@ class Coordination(Records):
                 entity=plan["entity"],
                 inputs=inputs,
                 basis=_digest(record) if record else None,
+                **(
+                    {
+                        "checks": compare(
+                            checks, {i["slot"]: i.get("value") for i in inputs}
+                        )
+                    }
+                    if checks
+                    else {}
+                ),
             )
 
     def _active_branches(self, actor, plan, before=None):
@@ -807,11 +879,47 @@ class Coordination(Records):
             **({"valid_until": ceiling} if rule["upstream"] else {}),
         )
 
-    def _target_action(self, actor, plan, snapshot=False):
-        doc = plan["doc"]
+    def _target_items(self, actor, plan, snapshot):
         if not self._coordinator(actor, plan):
-            return None
-        inputs, record, decisions = self._evidence(plan)
+            return []
+        checks = self._personal_checks(actor, plan)
+        inputs, record, decisions = self._evidence(plan, checks=checks)
+        primary = self._target_action(actor, plan, snapshot, inputs, record, decisions)
+        items = [primary] if primary else []
+        if checks:
+            items.extend(
+                row
+                for row, _ in self._comparison_rows(
+                    plan, checks, inputs, decisions, snapshot
+                )
+            )
+        return items
+
+    def _comparison_rows(self, plan, checks, inputs, decisions, snapshot):
+        # Independent of approval status. Keep the original receipt, correction
+        # or review task, including when an unrelated input is still missing.
+        values = {i["slot"]: i.get("value") for i in inputs}
+        for result in compare(checks, values):
+            if result["state"] not in ("conflict", "unverified"):
+                continue
+            row = dict(
+                doc=plan["doc"],
+                purpose=plan["purpose"],
+                comparison=result["id"],
+                action="coordinate"
+                if result["state"] == "conflict"
+                else "check_inputs",
+            )
+            if snapshot:
+                row["_current"] = [
+                    plan["epoch"],
+                    decisions[result["need"]],
+                    decisions[result["supply"]],
+                ]
+            yield row, result
+
+    def _target_action(self, actor, plan, snapshot, inputs, record, decisions):
+        doc = plan["doc"]
         info = dict(doc=doc, entity=plan["entity"], purpose=plan["purpose"])
 
         if snapshot:
@@ -929,9 +1037,7 @@ class Coordination(Records):
             cursor = None
             for doc, receiving, issuing in docs:
                 plan = self._plan(doc)
-                group = (
-                    [self._target_action(actor, plan, _snapshot)] if receiving else []
-                )
+                group = self._target_items(actor, plan, _snapshot) if receiving else []
                 if issuing:
                     group.extend(
                         self._source_action(actor, plan, r, include_released)

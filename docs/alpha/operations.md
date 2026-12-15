@@ -48,7 +48,7 @@ External delivery is disabled by default. `--enable-local-effect-fixture` allows
 
 ## Backup, crash and rollback
 
-Stop the serving process cleanly with Ctrl-C for the offline command interface. During application-driven backup the store lock coordinates copying and garbage collection.
+Stop the serving process cleanly with Ctrl-C or SIGTERM for the offline command interface. During CLI service, a stop request sets a flag. The listener leaves its accept loop and drains admitted handlers before SQLite closes. Allow for active uploads and long polls. Verify the real process exit before handing ownership to another process. A lost response remains uncertain even after a clean shutdown. During application-driven backup the store lock coordinates copying and garbage collection.
 ```sh
 python3 -B office_web.py backup --data "$R/office" --out "$R/backup-01"
 python3 -B office_web.py restore --snapshot "$R/backup-01" --data "$R/recovered" --pin "$TRUSTED_MANIFEST_SHA256"
@@ -88,7 +88,7 @@ The override lives in the existing ledger settings and travels with backups. For
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 7](#office-git-records-in-schema-7). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 8](#order-comparisons-in-schema-8). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -114,7 +114,7 @@ The upgrade adds project-to-entity mappings, release plans, input slots, immutab
 
 ### Install an input policy
 
-Use an existing synthetic ledger, a new empty target, and source documents with their participating teams. The local operator controls this file. Keep it outside the repository. Replace the example identifiers with actual values from the synthetic ledger. The top-level plan and its inputs accept exactly the fields shown, with `reusable` and each `connector` optional. Schema 5 adds an optional literal boolean `upstream` on an input, described below. Enabling reuse permits new cases only under the same rules. Omit it to keep a policy single-case.
+Use an existing synthetic ledger, a new empty target, and source documents with their participating teams. The local operator controls this file. Keep it outside the repository. Replace the example identifiers with actual values from the synthetic ledger. The example uses the base fields, with `reusable` and each `connector` optional. Later sections specify the closed additions including `checks`. Schema 5 adds an optional literal boolean `upstream` on an input, described below. Enabling reuse permits new cases only under the same rules. Omit it to keep a policy single-case.
 
 ```json
 {
@@ -230,11 +230,11 @@ See [the paired study](../../qa_revalidation.py) and [its failure cases](../../t
 
 ## Office Git records in schema 7
 
-Stop older writers and verify a full private backup before opening a test copy. A v6 ledger gets a database-only `ledger.pre-v7.sqlite` checkpoint. Migration adds a nullable `record` rule to `release_slots` and an initially empty `record_checks` table. Old decisions, ordinary files, subscriptions and templates retain their strict behavior. Do not edit the schema version or synthesize missing checks. Restore from a trusted complete backup and complete offline reconciliation if a migration fails. Exercise the v6 path in addition to the v4 and v5 commands above. The offline bundle includes the previous writers.
+Stop older writers and verify a full private backup before opening a test copy. A v6 ledger gets a database-only `ledger.pre-v7.sqlite` checkpoint. Migration adds a nullable `record` rule to `release_slots` and an initially empty `record_checks` table. Old decisions, ordinary files, subscriptions and templates retain their strict behavior. Do not edit the schema version or synthesize missing checks. Restore from a trusted complete backup and complete offline reconciliation if a migration fails. Exercise the v6 path in addition to the v4 and v5 commands above. Use the previous writers from the product branch history or the matching offline bundle.
 
 ```sh
 mkdir "$R/old6"
-git archive eb896c1ef87163cafde3ca828ebee6cc692f662b | tar -xf - -C "$R/old6"
+git archive 49257446e396cccf147dfbbdd3a1816f101a9406 | tar -xf - -C "$R/old6"
 python3 -ISB qa_upgrade.py --from-version 6 --previous "$R/old6" --out "$R/upgrade6.json"
 ```
 
@@ -267,3 +267,22 @@ The corresponding published source is an ordinary Office Git object with a close
 - To stop automatic use, the issuing team withdraws the affected decisions by their existing numbers. New decisions can omit the optional record anchor. To change the field scope, configure a new destination. Preserve the existing historical decisions. Follow normal settlement on ambiguous deliveries.
 
 For local exercises use `qa_records.py`. The optional `qa_record_load.py` runs 101 paced publications and ten simultaneous reads per burst on loopback. It takes roughly two minutes. Run both with `--out` pointing to separate new private files. See the [operational examples and limits](../prytaneia/record-review.md).
+
+## Order comparisons in schema 8
+
+Stop older writers, keep a verified full backup and start with a disposable copy. Schema 8 adds a nullable `release_plans.checks` column in the migration transaction. The database-only recovery point from v7 is `ledger.pre-v8.sqlite`. A previous plan stays unchanged with no checks enabled. Legacy approval receipts and their replay identifiers remain valid. Test with the prior writer from the review branch history.
+
+```sh
+mkdir "$R/old7"
+git archive 5db60dc41730eaa03acbe99f85359cde0fef2a3d | tar -xf - -C "$R/old7"
+python3 -ISB qa_upgrade.py --from-version 7 --previous "$R/old7" --out "$R/upgrade7.json"
+```
+
+When running `configure-release` on a new empty document, omit `checks` or provide an array of 1–8 checks. Each entry has a unique `id`, a `kind`, a target-project `team` and two distinct input slots `need` and `supply` from different source documents. A pair can be registered only once. `stock` also requires `sku` and `unit`. Identifiers are validated exactly like the existing slot names. The comparison types and topic pairs are fixed in [the implementation](../../office_comparisons.py). No expressions, scripts or model decisions are accepted.
+
+The [worked example](../prytaneia/order-signals.md) shows all three checks and their field formats. Confirm that both parties have the correct target rights. A team here determines routing and cannot expand or reduce the separate field grants. Provision separate targets when recipients require different field visibility. A reusable template transfers the policy but no grants, decisions or data. Never edit an installed plan in SQLite.
+
+```sh
+python3 -SB qa_order_signals.py --out "$R/signals.json"
+cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
+```

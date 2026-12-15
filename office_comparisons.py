@@ -1,0 +1,105 @@
+"""Deterministic advisory checks over separately released order fields."""
+
+from datetime import date
+from decimal import Decimal, localcontext
+import json
+
+from central import ident
+from office_erp import _unique, _validate_value
+from office_files import fail
+
+# (what is needed, what can be provided). No formulas or arbitrary field selectors.
+TOPICS = {
+    "dispatch": ("ship.promised", "ship.earliest"),
+    "materials": ("production.need_by", "purchase.expected_on"),
+    "stock": ("stock.request", "stock.available"),
+}
+
+
+def normalize_checks(checks, rules):
+    """Only the offline rule installer calls this. A slot is bound to one source."""
+    if checks is None:
+        return []
+    if not isinstance(checks, list) or not 1 <= len(checks) <= 8:
+        fail(400, "Expected 1 to 8 coordination checks")
+    inputs = {slot: (source, topic) for slot, source, topic, *_ in rules}
+    result, ids, pairs = [], set(), set()
+    for spec in checks:
+        if not isinstance(spec, dict):
+            fail(400, "Invalid coordination check")
+        kind = ident(spec.get("kind"))
+        fields = {"id", "kind", "need", "supply", "team"}
+        if kind == "stock":
+            fields |= {"sku", "unit"}
+        if kind not in TOPICS or set(spec) != fields:
+            fail(400, "Unsupported comparison or fields")
+        spec = {k: ident(v) for k, v in spec.items()}
+        pair = spec["need"], spec["supply"]
+        if spec["id"] in ids or pair in pairs or not all(k in inputs for k in pair):
+            fail(400, "Duplicate check or missing slot")
+        left, right = (inputs[k] for k in pair)
+        if left[0] == right[0] or (left[1], right[1]) != TOPICS[kind]:
+            fail(400, "Check needs two distinct sources with matching topics")
+        ids.add(spec["id"])
+        pairs.add(pair)
+        result.append(spec)
+    return sorted(result, key=lambda c: c["id"])
+
+
+def _stock(spec, need, supply):
+    demand, available = (
+        json.loads(v, object_pairs_hook=_unique) for v in (need, supply)
+    )
+    for doc, required in (
+        (demand, {"sku", "unit", "quantity"}),
+        (available, {"sku", "unit", "quantity", "review_required"}),
+    ):
+        if not isinstance(doc, dict) or set(doc) != required:
+            raise ValueError
+        if doc["sku"] != spec["sku"] or doc["unit"] != spec["unit"]:
+            return dict(state="unverified", reason="different_sku_or_unit")
+        _validate_value("quantity", doc["quantity"])
+    _validate_value("review_required", available["review_required"])
+    if available["review_required"]:
+        return dict(state="unverified", reason="review_required")
+    with localcontext() as ctx:
+        ctx.prec = 28
+        requested = Decimal(demand["quantity"])
+        if not requested:
+            return dict(state="unverified", reason="nonpositive_request")
+        gap = requested - Decimal(available["quantity"])
+        if gap > 0:
+            return dict(state="conflict", shortfall=format(gap, "f"), unit=spec["unit"])
+        return dict(state="aligned")
+
+
+def _compare(spec, need, supply):
+    if need is None or supply is None:
+        return dict(state="waiting")
+    try:
+        if spec["kind"] == "stock":
+            return _stock(spec, need, supply)
+        for value in (need, supply):
+            _validate_value("date", value)
+        late = (date.fromisoformat(supply) - date.fromisoformat(need)).days
+        return (
+            dict(state="conflict", days_late=late)
+            if late > 0
+            else dict(state="aligned")
+        )
+    except (ValueError, TypeError, RecursionError):
+        return dict(state="unverified", reason="invalid_format")
+
+
+def compare(checks, values):
+    """Missing permission or evidence remains waiting. Details stay on the authorized read."""
+    return [
+        dict(
+            id=r["id"],
+            kind=r["kind"],
+            need=r["need"],
+            supply=r["supply"],
+            **_compare(r, values.get(r["need"]), values.get(r["supply"])),
+        )
+        for r in checks
+    ]

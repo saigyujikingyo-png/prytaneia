@@ -4,7 +4,7 @@ import json
 import re
 import time
 
-from central import encode, integer
+from central import encode, ident, integer
 from office_files import fail, sha
 
 ACTION_LIMIT = 256
@@ -18,6 +18,7 @@ PRIORITY = {
     "correct_delivery": 1,
     "recheck": 2,
     "coordinate": 2,
+    "check_inputs": 2,
     "check_erp": 3,
     "sync_source": 3,
     "confirm": 3,
@@ -36,6 +37,16 @@ PRIORITY = {
 
 def _fingerprint(data):
     return sha(encode(data).encode())
+
+
+def _item_key(actor, task):
+    if "comparison" in task:
+        return _fingerprint([actor, task["doc"], "comparison", task["comparison"]])
+    return _fingerprint([actor, task["doc"], task.get("slot")])
+
+
+def _item_ref(actor, last, key, state):
+    return _fingerprint([actor, last, key, state])
 
 
 def _revision(value):
@@ -108,14 +119,49 @@ class Briefing:
             items.append(dict(doc=doc, kind=kind, count=count))
         return dict(recent=items, more=False)
 
-    def _brief(self, actor):
-        """Caller holds cv throughout the read, including across handover pages."""
-        mark = self.one(
+    def _mark(self, actor):
+        return self.one(
             """SELECT m.revision,m.fingerprints,c.at FROM shift_marks m
                JOIN changes c ON c.id=m.revision AND c.actor=m.actor AND c.kind='briefing.mark'
                WHERE m.actor=?""",
             (actor,),
         )
+
+    def comparison(self, actor, doc, comparison, ref):
+        """A reference selects a live personal alert. It grants no access."""
+        ident(comparison)
+        _revision(ref)
+        with self.cv:
+            plan = self._plan(ident(doc))
+            if not plan or not self._coordinator(actor, plan):
+                fail()
+            checks = [
+                r for r in self._personal_checks(actor, plan) if r["id"] == comparison
+            ]
+            if not checks:
+                fail()
+            inputs, _, decisions = self._evidence(plan, checks=checks)
+            mark = self._mark(actor)
+            last = mark["revision"] if mark else 0
+            for task, result in self._comparison_rows(
+                plan, checks, inputs, decisions, True
+            ):
+                if ref == _item_ref(
+                    actor, last, _item_key(actor, task), _fingerprint(task)
+                ):
+                    # Invalid text is never echoed into a warning panel.
+                    if result["state"] == "conflict":
+                        result["values"] = {
+                            item["slot"]: item["value"]
+                            for item in inputs
+                            if item["slot"] in (result["need"], result["supply"])
+                        }
+                    return result
+            fail(409, "Refresh the briefing")
+
+    def _brief(self, actor):
+        """Caller holds cv throughout the read, including across handover pages."""
+        mark = self._mark(actor)
         last = mark["revision"] if mark else 0
         seen = json.loads(mark["fingerprints"]) if mark else {}
         fingerprints = {}
@@ -129,7 +175,7 @@ class Briefing:
                         409,
                         "Briefing too large. Use the paginated handover without marking.",
                     )
-                key = _fingerprint([actor, task["doc"], task.get("slot")])
+                key = _item_key(actor, task)
                 state = _fingerprint(task)
                 change = (
                     "new"
@@ -148,6 +194,7 @@ class Briefing:
                         "purpose",
                         "affected",
                         "conflicts",
+                        "comparison",
                         "proposal",
                     )
                     if k in task
@@ -157,7 +204,7 @@ class Briefing:
                         entry,
                         priority=PRIORITY[task["action"]],
                         change=change,
-                        ref=_fingerprint([actor, last, key, state]),
+                        ref=_item_ref(actor, last, key, state),
                     )
                 )
             after = page["after"]

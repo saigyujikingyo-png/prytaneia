@@ -7,6 +7,7 @@ import collections
 import io
 import json
 import os
+import signal
 import threading
 import time
 from http.server import ThreadingHTTPServer
@@ -43,6 +44,7 @@ ROUTES = {
     "release.open": ("template title nonce", ""),
     "release.branches": ("doc head", "before"),
     "basis.get": ("doc", ""),
+    "comparison.get": ("doc comparison ref", ""),
     "basis.inspect": ("doc slot", ""),
     "basis.scope": ("doc slot target output", ""),
     "basis.decide": (
@@ -97,6 +99,7 @@ READS = {
     "me",
     "field.get",
     "basis.get",
+    "comparison.get",
     "basis.inspect",
     "basis.scope",
     "release.branches",
@@ -295,6 +298,7 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         "release.open": a.open_release,
         "release.branches": a.release_branches,
         "basis.get": a.basis,
+        "comparison.get": a.comparison,
         "basis.scope": a.basis_scope,
         "handover": a.handover,
         "briefing": a.briefing,
@@ -340,6 +344,7 @@ def stamp(a, op=None):
             in {
                 "handover",
                 "basis.get",
+                "comparison.get",
                 "basis.inspect",
                 "preview",
                 "briefing",
@@ -387,7 +392,7 @@ class Server(ThreadingHTTPServer):
             return
         try:
             super().process_request(request, address)
-        except BaseException:
+        except Exception:
             self.net_slots.release()
             raise
 
@@ -624,6 +629,40 @@ class Handler(JsonHandler):
     do_POST = serve
 
 
+def serve_api(server):
+    """CLI owner only. Finish accepted requests before closing the ledger."""
+    stopping = False
+
+    def request_stop(*_):
+        # Never throw from Thread.start(). A worker can already have returned
+        # its semaphore slot while the accepting thread is still inside start.
+        nonlocal stopping
+        stopping = True
+
+    previous = {}
+    try:
+        with server:
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                previous[sig] = signal.signal(sig, request_stop)
+            server.timeout = 0.1
+            print(
+                f"Prytaneia API http://127.0.0.1:{server.server_port}/api/", flush=True
+            )
+            while not stopping:
+                server.handle_request()
+    finally:
+        # The listener is closed. Account for every admitted handler before
+        # closing SQLite. ThreadingMixIn may otherwise join a thread whose
+        # start failed. Failed admissions return their slot synchronously.
+        try:
+            for _ in range(server.connection_limit):
+                server.net_slots.acquire()
+            server.net_slots.release(server.connection_limit)
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+
+
 def demo_seed(a):
     people = ["alice", "ben", "cara", "dan", "eli", "faye", "gia", "hui", "ian", "jo"]
     return a.seed(
@@ -761,7 +800,7 @@ def main():
         if len(raw) > 65536:
             p.error("Oversized release plan")
         plan = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
-        if not isinstance(plan, dict) or set(plan) - {"reusable"} != {
+        if not isinstance(plan, dict) or set(plan) - {"reusable", "checks"} != {
             "doc",
             "purpose",
             "inputs",
@@ -771,6 +810,8 @@ def main():
             "nonce",
         }:
             p.error("Invalid release plan fields")
+        if "checks" in plan and not isinstance(plan["checks"], list):
+            p.error("Omit checks or supply a list")
         if not (args.data / "ledger.sqlite").is_file():
             p.error("An existing ledger is required")
     if args.cmd == "restore":
@@ -851,15 +892,7 @@ def main():
                     if len(secret) > 128:
                         raise ValueError("Invalid gateway key")
                     gateway = Gateway(secret)
-            with Server(args.port, a, sink, gateway) as server:
-                print(
-                    f"Prytaneia API http://127.0.0.1:{server.server_port}/api/",
-                    flush=True,
-                )
-                try:
-                    server.serve_forever()
-                except KeyboardInterrupt:
-                    pass
+            serve_api(Server(args.port, a, sink, gateway))
         elif args.cmd == "backup":
             print(backup(a, args.out))
         elif args.cmd == "gc":
