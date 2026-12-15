@@ -21,6 +21,7 @@ from office_storage import backup, restore, release_restore
 def remove_release_schema(db):
     """Construct a pre-v4 fixture. Real migrations must reject partial schemas."""
     for name in (
+        "review_assignments",
         "record_checks",
         "shift_marks",
         "review_evidence",
@@ -30,6 +31,7 @@ def remove_release_schema(db):
         "project_entities",
     ):
         db.execute("DROP TABLE " + name)
+    db.execute("ALTER TABLE team_members DROP COLUMN joined")
     db.execute("DROP INDEX actor_changes")
     db.execute("DROP INDEX proposal_progress")
     db.execute("DROP INDEX by_change_target")

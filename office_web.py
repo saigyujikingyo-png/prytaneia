@@ -40,20 +40,25 @@ ROUTES = {
     "search": ("project query", ""),
     "create": ("project title nonce", ""),
     "draft": ("doc body parent source nonce", ""),
-    "review": ("doc draft nonce", "basis"),
+    "review": ("doc draft nonce", "basis assignment"),
+    "review.invite": ("doc draft reviewer basis expires nonce", ""),
+    "review.respond": ("assignment revision response nonce", ""),
+    "space.reviews": ("", "assignment"),
     "release.open": ("template title nonce", ""),
     "release.branches": ("doc head", "before"),
     "basis.get": ("doc", ""),
     "comparison.get": ("doc comparison ref", ""),
+    "shared.get": ("ref", ""),
     "basis.inspect": ("doc slot", ""),
     "basis.scope": ("doc slot target output", ""),
     "basis.decide": (
         "doc slot source version event expected active expires nonce",
-        "anchor onward",
+        "anchor onward shared",
     ),
     "handover": ("", "after include_released"),
     "briefing": ("", "since wait_ms advice"),
-    "briefing.mark": ("revision nonce", ""),
+    "briefing.mark": ("revision nonce", "return_at"),
+    "workday.get": ("", "return_at"),
     "publish": ("doc v expected nonce", ""),
     "restore": ("doc v expected nonce", ""),
     "read": ("doc", "v"),
@@ -100,6 +105,8 @@ READS = {
     "field.get",
     "basis.get",
     "comparison.get",
+    "shared.get",
+    "workday.get",
     "basis.inspect",
     "basis.scope",
     "release.branches",
@@ -117,6 +124,7 @@ READS = {
     "inbox",
     "inbox.page",
     "space.list",
+    "space.reviews",
     "space.drafts.plan",
     "space.get",
     "tools",
@@ -295,14 +303,19 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         "list": a.listing,
         "create": a.create,
         "review": a.review,
+        "review.invite": a.invite_review,
+        "review.respond": a.respond_review,
+        "space.reviews": a.space_reviews,
         "release.open": a.open_release,
         "release.branches": a.release_branches,
         "basis.get": a.basis,
         "comparison.get": a.comparison,
+        "shared.get": a.shared_alert,
         "basis.scope": a.basis_scope,
         "handover": a.handover,
         "briefing": a.briefing,
         "briefing.mark": a.mark_briefing,
+        "workday.get": a.workday,
         "publish": a.publish,
         "history": a.history,
         "diff": a.diff,
@@ -345,10 +358,16 @@ def stamp(a, op=None):
                 "handover",
                 "basis.get",
                 "comparison.get",
+                "shared.get",
                 "basis.inspect",
+                "space.reviews",
+                "review.invite",
+                "review.respond",
+                "review",
                 "preview",
                 "briefing",
                 "briefing.mark",
+                "workday.get",
                 "basis.decide",
                 "release.branches",
             }
@@ -357,7 +376,18 @@ def stamp(a, op=None):
             # proposal, so an in-flight count also fences outstanding reads.
             # A new dispatch cannot hide a transition: it changes checkpoint.
             a.one("SELECT count(*) FROM proposals WHERE state='inflight'")[0]
-            if op in ("handover", "preview", "briefing", "briefing.mark")
+            if op
+            in (
+                "handover",
+                "preview",
+                "briefing",
+                "briefing.mark",
+                "shared.get",
+                "workday.get",
+            )
+            else None,
+            a.one("SELECT count(*) FROM shift_marks WHERE return_at<=?", (now,))[0]
+            if op == "workday.get"
             else None,
             a.one("SELECT count(*) FROM grants WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM workspaces WHERE expires<=?", (now,))[0],
@@ -365,6 +395,10 @@ def stamp(a, op=None):
             a.one("SELECT count(*) FROM attestations WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM review_evidence WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM work WHERE deadline<=?", (now,))[0],
+            a.one(
+                "SELECT count(*) FROM review_assignments WHERE expires<=? AND stage IN ('invited','accepted','declined')",
+                (now,),
+            )[0],
         )
 
 
@@ -557,6 +591,12 @@ class Handler(JsonHandler):
                 nonlocal unchanged, current
                 with a.cv:
                     session_check()
+                    if (
+                        op == "workday.get"
+                        and data.get("return_at") is not None
+                        and data["return_at"] <= a.now()
+                    ):
+                        fail(409, "Return time passed")
                     if isinstance(result, Checked):
                         a.erp.guard(actor, login, result)
                     if isinstance(result, Observation):
@@ -591,9 +631,14 @@ class Handler(JsonHandler):
                             )
                             if current == stamp(a, op):
                                 return
-                        if op == "briefing":
+                        if op in ("briefing", "workday.get"):
                             current = stamp(a, op)
-                            if a.briefing(actor)["revision"] == result[
+                            fresh = (
+                                a.briefing(actor)
+                                if op == "briefing"
+                                else a.workday(actor, **data)
+                            )
+                            if fresh["revision"] == result[
                                 "revision"
                             ] and current == stamp(a, op):
                                 return
@@ -644,6 +689,8 @@ def serve_api(server):
         with server:
             for sig in (signal.SIGINT, signal.SIGTERM):
                 previous[sig] = signal.signal(sig, request_stop)
+            if isinstance(server.app, Office):
+                server.app.enable_preparation()
             server.timeout = 0.1
             print(
                 f"Prytaneia API http://127.0.0.1:{server.server_port}/api/", flush=True

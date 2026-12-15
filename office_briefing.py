@@ -5,7 +5,8 @@ import re
 import time
 
 from central import encode, ident, integer
-from office_files import fail, sha
+from office_files import fail, finite, sha
+from office_shared import SharedChecks
 
 ACTION_LIMIT = 256
 HISTORY_LIMIT = 64
@@ -25,6 +26,11 @@ PRIORITY = {
     "decide": 3,
     "review": 3,
     "publish": 3,
+    "consider_review": 3,
+    "choose_reviewer": 3,
+    "review_assigned": 3,
+    "await_response": 4,
+    "await_reviewer": 4,
     "prepare": 3,
     "await_draft": 4,
     "await_publication": 4,
@@ -40,6 +46,10 @@ def _fingerprint(data):
 
 
 def _item_key(actor, task):
+    if "assignment" in task:
+        return _fingerprint([actor, "assignment", task["assignment"]])
+    if "_group" in task:
+        return _fingerprint([actor, "shared", task["_group"]])
     if "comparison" in task:
         return _fingerprint([actor, task["doc"], "comparison", task["comparison"]])
     return _fingerprint([actor, task["doc"], task.get("slot")])
@@ -101,7 +111,7 @@ class Briefing:
                WHERE c.actor=? AND c.id>? AND c.id<=? AND c.kind IN (
                    'draft','publish','review','field.confirm','field.withdraw',
                    'release.allow','release.withdraw','proposal','approve','dispatch','dispatch.stopped',
-                   'manual-reconciliation')
+                   'manual-reconciliation','review.invite','review.accept','review.withdraw','review.decline')
                GROUP BY COALESCE(s.source,c.target),c.kind ORDER BY MAX(c.id) DESC""",
             (actor, lower, upper),
         )
@@ -121,7 +131,7 @@ class Briefing:
 
     def _mark(self, actor):
         return self.one(
-            """SELECT m.revision,m.fingerprints,c.at FROM shift_marks m
+            """SELECT m.revision,m.fingerprints,m.return_at,c.at FROM shift_marks m
                JOIN changes c ON c.id=m.revision AND c.actor=m.actor AND c.kind='briefing.mark'
                WHERE m.actor=?""",
             (actor,),
@@ -144,7 +154,7 @@ class Briefing:
             mark = self._mark(actor)
             last = mark["revision"] if mark else 0
             for task, result in self._comparison_rows(
-                plan, checks, inputs, decisions, True
+                actor, plan, checks, inputs, decisions, True
             ):
                 if ref == _item_ref(
                     actor, last, _item_key(actor, task), _fingerprint(task)
@@ -159,57 +169,90 @@ class Briefing:
                     return result
             fail(409, "Refresh the briefing")
 
-    def _brief(self, actor):
+    def shared_alert(self, actor, ref):
+        """Resolve only an alert in the caller's current personal briefing."""
+        _revision(ref)
+        with self.cv:
+            details = {}
+            self._brief(actor, shared_details=details)
+            if ref not in details:
+                fail()
+            return details[ref]
+
+    def _brief(self, actor, *, shared_details=None, links=None, deadlines=None):
         """Caller holds cv throughout the read, including across handover pages."""
         mark = self._mark(actor)
         last = mark["revision"] if mark else 0
         seen = json.loads(mark["fingerprints"]) if mark else {}
         fingerprints = {}
         items = []
+        shared = SharedChecks()
+
+        def add(task):
+            if len(items) >= ACTION_LIMIT:
+                fail(
+                    409,
+                    "Briefing too large. Use the paginated handover without marking.",
+                )
+            # Local join hints stay out of the public item and its fingerprint.
+            branch = task.pop("_branch", None)
+            expiry = task.pop("_expires", None)
+            key = _item_key(actor, task)
+            state = _fingerprint(task)
+            change = (
+                "new"
+                if key not in seen
+                else "ongoing"
+                if seen[key] == state
+                else "changed"
+            )
+            fingerprints[key] = state
+            entry = {
+                k: task[k]
+                for k in (
+                    "doc",
+                    "slot",
+                    "action",
+                    "purpose",
+                    "affected",
+                    "conflicts",
+                    "comparison",
+                    "shared",
+                    "orders",
+                    "assignment",
+                    "proposal",
+                )
+                if k in task
+            }
+            items.append(
+                dict(
+                    entry,
+                    priority=PRIORITY[task["action"]],
+                    change=change,
+                    ref=_item_ref(actor, last, key, state),
+                )
+            )
+            ref = items[-1]["ref"]
+            if branch is not None and links is not None:
+                links[ref] = branch
+            if expiry is not None and deadlines is not None:
+                deadlines[ref] = expiry
+            return ref
+
         after = None
         while True:
-            page = self.handover(actor, after=after, _snapshot=True)
+            page = self.handover(actor, after=after, _snapshot=True, _shared=shared)
             for task in page["items"]:
-                if len(items) >= ACTION_LIMIT:
-                    fail(
-                        409,
-                        "Briefing too large. Use the paginated handover without marking.",
-                    )
-                key = _item_key(actor, task)
-                state = _fingerprint(task)
-                change = (
-                    "new"
-                    if key not in seen
-                    else "ongoing"
-                    if seen[key] == state
-                    else "changed"
-                )
-                fingerprints[key] = state
-                entry = {
-                    k: task[k]
-                    for k in (
-                        "doc",
-                        "slot",
-                        "action",
-                        "purpose",
-                        "affected",
-                        "conflicts",
-                        "comparison",
-                        "proposal",
-                    )
-                    if k in task
-                }
-                items.append(
-                    dict(
-                        entry,
-                        priority=PRIORITY[task["action"]],
-                        change=change,
-                        ref=_item_ref(actor, last, key, state),
-                    )
-                )
+                add(task)
             after = page["after"]
             if not after:
                 break
+        for task, details in shared.alerts(ACTION_LIMIT):
+            ref = add(task)
+            if shared_details is not None:
+                shared_details[ref] = details
+        for task in self._assignment_items(actor):
+            add(task)
         items.sort(key=lambda item: item["priority"])
         previous = None
         if last:
@@ -257,8 +300,11 @@ class Briefing:
               UNION ALL SELECT min(expires) FROM attestations WHERE expires>?
               UNION ALL SELECT min(expires) FROM review_evidence WHERE expires>?
               UNION ALL SELECT min(deadline) FROM work WHERE deadline>?
+              UNION ALL SELECT min(expires) FROM workspaces WHERE expires>?
+              UNION ALL SELECT min(return_at) FROM shift_marks WHERE return_at>?
+              UNION ALL SELECT min(expires) FROM review_assignments WHERE stage IN ('invited','accepted','declined') AND expires>?
             )""",
-            (at, at, at, at),
+            (at,) * 7,
         )[0]
         return min(
             (x for x in (office, self.erp.boundary(at)) if x is not None), default=None
@@ -304,12 +350,18 @@ class Briefing:
                 if wait_ms:
                     self._waiting.remove(actor)
 
-    def mark_briefing(self, actor, revision, nonce):
+    def mark_briefing(self, actor, revision, nonce, *, return_at=None):
         """Remember which exact pointers were seen. Never authorize or complete work."""
         _revision(revision)
+        if return_at is not None:
+            return_at = float(finite(return_at))
         with self.tx():
 
             def record():
+                if return_at is not None:
+                    if return_at <= self.now():
+                        fail(400, "Expected a future return time")
+                    self._valid_until(return_at)
                 boundary = self._next_boundary()
                 if boundary is not None:
                     self._valid_until(boundary)
@@ -318,11 +370,16 @@ class Briefing:
                     fail(409, "Refresh the briefing")
                 event = self.event("briefing.mark", actor, actor)
                 self.db.execute(
-                    """INSERT INTO shift_marks VALUES(?,?,?)
+                    """INSERT INTO shift_marks(actor,revision,fingerprints,return_at) VALUES(?,?,?,?)
                        ON CONFLICT(actor) DO UPDATE SET
-                       revision=excluded.revision, fingerprints=excluded.fingerprints""",
-                    (actor, event, encode(fingerprints)),
+                       revision=excluded.revision, fingerprints=excluded.fingerprints,
+                       return_at=excluded.return_at""",
+                    (actor, event, encode(fingerprints), return_at),
                 )
-                return {"marked": revision}
+                receipt = {"marked": revision}
+                if return_at is not None:
+                    receipt["return_at"] = return_at
+                return receipt
 
-            return self.remember(actor, "briefing.mark", nonce, [revision], record)
+            command = [revision] if return_at is None else [revision, return_at]
+            return self.remember(actor, "briefing.mark", nonce, command, record)

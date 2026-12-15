@@ -8,6 +8,7 @@ import json
 
 from central import Rejected, encode, ident
 from office_files import fail, scalar, sha
+from office_shared import permission
 
 FORMAT = "prytaneia.record.v1"
 MAX_RECORD = 64 * 1024
@@ -280,6 +281,7 @@ class Records:
                 anchor=None,
                 state="waiting",
                 reason="undecided",
+                **permission(plan, slot),
             )
             if rule["record"]:
                 result["policy"] = json.loads(rule["record"])
@@ -318,6 +320,10 @@ class Records:
                     return dict(result, reason="new_version")
                 return dict(result, reason="evidence_unavailable")
             result.update(expires=d["expires"], state="current", reason="exact_version")
+            if "shared_offer" in result:
+                result["shared_approved"] = d["shared"] == encode(
+                    result["shared_offer"]
+                )
             if scoped and rule["head"] != d["version"]:
                 result.update(state="retained", reason="unchanged")
             elif rule["erp"]:

@@ -191,7 +191,9 @@ class Files:
                 )
                 for p in members:
                     self.member(p, project)
-                    self.db.execute("INSERT INTO team_members VALUES(?,?)", (p, group))
+                    self.db.execute(
+                        "INSERT INTO team_members(person,team) VALUES(?,?)", (p, group)
+                    )
             self.event("provision", "operator", "operator")
         return tokens
 
@@ -262,6 +264,7 @@ class Files:
             self.member(person, t[0])
             if self._in_team(person, group) == active:
                 return
+            event = self.event("membership", group, operator)
             if active:
                 for doc, action in self.db.execute(
                     """SELECT doc,action FROM grants WHERE whom=?
@@ -270,14 +273,14 @@ class Files:
                 ).fetchall():
                     self._before_grant(doc, "p:" + person, action)
                 self.db.execute(
-                    "INSERT OR IGNORE INTO team_members VALUES(?,?)", (person, group)
+                    "INSERT INTO team_members(person,team,joined) VALUES(?,?,?)",
+                    (person, group, event),
                 )
             else:
                 self.db.execute(
                     "DELETE FROM team_members WHERE person=? AND team=?",
                     (person, group),
                 )
-            event = self.event("membership", group, operator)
             docs = self.db.execute(
                 """SELECT doc FROM grants WHERE whom=?
                    UNION SELECT source FROM release_slots WHERE team=?
@@ -634,7 +637,7 @@ class Files:
                 visible.append(dict(r))
             return visible
 
-    def review(self, actor, doc, draft, nonce, *, basis=None):
+    def review(self, actor, doc, draft, nonce, *, basis=None, assignment=None):
         ident(draft)
         with self.tx():
             self.need(actor, doc, "read", "publish")
@@ -643,15 +646,25 @@ class Files:
                 fail()
 
             def save():
+                if assignment is not None:
+                    self._assigned_review(actor, assignment, doc, draft, basis)
                 self.db.execute(
                     "INSERT OR IGNORE INTO reviews VALUES(?,?,?)",
                     (draft, actor, self.now()),
                 )
                 self._review_evidence(actor, doc, draft, basis)
-                self.event("review", doc, actor)
+                event = self.event("review", doc, actor)
+                self.db.execute(
+                    """UPDATE review_assignments
+                    SET stage=CASE WHEN id=? THEN 'reviewed' ELSE 'superseded' END,
+                        revision=? WHERE draft=? AND stage IN ('invited','accepted')""",
+                    (assignment, event, draft),
+                )
                 return {"reviewed": draft}
 
             command = [doc, draft] if basis is None else [doc, draft, basis]
+            if assignment is not None:
+                command.append({"assignment": ident(assignment)})
             return self.remember(actor, "review", nonce, command, save)
 
     def publish(self, actor, doc, v, expected, nonce, *, restore=False):

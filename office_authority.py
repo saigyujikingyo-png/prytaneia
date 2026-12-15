@@ -7,6 +7,8 @@ from contextvars import ContextVar
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
 from office_briefing import Briefing
+from office_day import ShiftPreparation
+from office_reviews import ReviewAssignments
 from office_delegation import DelegatedERP
 from office_coordination import Coordination
 from office_fields import FIELD_ADAPTERS, Fields, shipment_alert, shipment_status
@@ -23,7 +25,16 @@ class Offline:
         raise RuntimeError("Model disabled")
 
 
-class Office(Briefing, Coordination, Fields, Files, Tools, Central):
+class Office(
+    ShiftPreparation,
+    Briefing,
+    ReviewAssignments,
+    Coordination,
+    Fields,
+    Files,
+    Tools,
+    Central,
+):
     _office_schema_version = VERSION
 
     def __init__(
@@ -49,6 +60,8 @@ class Office(Briefing, Coordination, Fields, Files, Tools, Central):
         self._session_check = ContextVar("session_check", default=None)
         self.erp = DelegatedERP(self)
         self._waiting = set()
+        self._prepared = {}
+        self._preparer = None
         self._pending_revocations = None
         self._write_deadline = None
         super().__init__(ledger, engine or Extractive(), workers)
