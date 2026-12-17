@@ -14,6 +14,7 @@ from office_shared import offer_for
 
 from central import Rejected, encode, ident, integer
 from office_files import fail, finite, scalar, sha
+from office_storage import DIGEST
 
 
 def _digest(record):
@@ -982,6 +983,33 @@ class Coordination(Records):
                     row["_current"].append(change)
             yield row, result
 
+    def _delivery_status(self, plan, record):
+        """An internal head change alone cannot settle a previously sent document."""
+        doc = plan["doc"]
+        uncertain = self.one(
+            """SELECT id,actor FROM proposals WHERE doc=? AND state IN ('inflight','unknown')
+               ORDER BY rowid LIMIT 1""",
+            (doc,),
+        )
+        if uncertain:
+            return "check_receipt", uncertain
+        sent = self.one(
+            """SELECT p.id,p.actor,p.terminal,b.evidence,v.source FROM proposals p
+               JOIN versions v ON v.id=p.version
+               LEFT JOIN review_evidence b ON b.draft=v.source
+               WHERE p.doc=? AND p.state='delivered' ORDER BY p.rowid DESC LIMIT 1""",
+            (doc,),
+        )
+        if not sent:
+            return "none", None
+        if not isinstance(sent["terminal"], str) or not DIGEST.fullmatch(
+            sent["terminal"]
+        ):
+            return "check_receipt", sent
+        if not self._review_live(plan, self._review_proof(sent["source"]), record):
+            return "correct_delivery", sent
+        return "delivered", sent
+
     def _target_action(self, actor, plan, snapshot, inputs, record, decisions):
         doc = plan["doc"]
         info = dict(doc=doc, entity=plan["entity"], purpose=plan["purpose"])
@@ -1002,14 +1030,10 @@ class Coordination(Records):
                 if decisions.get(slot) != decision
             ]
 
-        uncertain = self.one(
-            """SELECT id,actor FROM proposals WHERE doc=? AND state IN ('inflight','unknown')
-               ORDER BY rowid LIMIT 1""",
-            (doc,),
-        )
-        if uncertain:
-            if uncertain["actor"] == actor:
-                info["proposal"] = uncertain["id"]
+        delivery, last = self._delivery_status(plan, record)
+        if delivery == "check_receipt":
+            if last["actor"] == actor:
+                info["proposal"] = last["id"]
             return dict(info, action="check_receipt")
         # Revalidation can preserve the record. Only a current, explicitly
         # shareable mismatch may be labelled a conflict.
@@ -1027,18 +1051,8 @@ class Coordination(Records):
                 **({"conflicts": conflicts} if conflicts else {}),
             )
 
-        # One fixture inbox per target/purpose. Replacing an internal head
-        # does not prove that its correction has reached the recipient.
-        sent = self.one(
-            """SELECT b.evidence,v.source FROM proposals p JOIN versions v ON v.id=p.version
-               LEFT JOIN review_evidence b ON b.draft=v.source
-               WHERE p.doc=? AND p.state='delivered' ORDER BY p.rowid DESC LIMIT 1""",
-            (doc,),
-        )
-        if sent and not self._review_live(
-            plan, self._review_proof(sent["source"]), record
-        ):
-            return changed("correct_delivery", sent[0])
+        if delivery == "correct_delivery":
+            return changed(delivery, last["evidence"])
         publisher = self.allowed(actor, doc, "publish")
         reviewer = publisher and self._in_team(actor, plan["reviewers"])
         draft = next(self._active_branches(actor, plan), None)

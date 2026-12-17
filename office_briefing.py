@@ -179,7 +179,9 @@ class Briefing:
                 fail()
             return details[ref]
 
-    def _brief(self, actor, *, shared_details=None, links=None, deadlines=None):
+    def _brief(
+        self, actor, *, shared_details=None, links=None, deadlines=None, followups=None
+    ):
         """Caller holds cv throughout the read, including across handover pages."""
         mark = self._mark(actor)
         last = mark["revision"] if mark else 0
@@ -198,7 +200,25 @@ class Briefing:
             branch = task.pop("_branch", None)
             expiry = task.pop("_expires", None)
             key = _item_key(actor, task)
+            # A comparison reference names the evidence, independent of
+            # progress. Marking a shift must notice changes to both.
             state = _fingerprint(task)
+            ref = _item_ref(actor, last, key, state)
+            progress = None
+            priority = PRIORITY[task["action"]]
+            if task["action"] == "coordinate" and (
+                "shared" in task or "comparison" in task
+            ):
+                progress = self._followup_summary(actor, task, ref, followups)
+                if progress:
+                    state = _fingerprint([state, progress])
+                    if progress["state"] != "due":
+                        if progress["mine"]:
+                            expiry = progress["check_at"]
+                        if not progress["can_help"] and not (
+                            progress["mine"] and progress["state"] == "handling"
+                        ):
+                            priority = PRIORITY["await_response"]
             change = (
                 "new"
                 if key not in seen
@@ -227,12 +247,12 @@ class Briefing:
             items.append(
                 dict(
                     entry,
-                    priority=PRIORITY[task["action"]],
+                    priority=priority,
                     change=change,
-                    ref=_item_ref(actor, last, key, state),
+                    ref=ref,
+                    **({"followup": progress} if progress else {}),
                 )
             )
-            ref = items[-1]["ref"]
             if branch is not None and links is not None:
                 links[ref] = branch
             if expiry is not None and deadlines is not None:
@@ -302,9 +322,10 @@ class Briefing:
               UNION ALL SELECT min(deadline) FROM work WHERE deadline>?
               UNION ALL SELECT min(expires) FROM workspaces WHERE expires>?
               UNION ALL SELECT min(return_at) FROM shift_marks WHERE return_at>?
+              UNION ALL SELECT min(check_at) FROM followups WHERE closed IS NULL AND check_at>?
               UNION ALL SELECT min(expires) FROM review_assignments WHERE stage IN ('invited','accepted','declined') AND expires>?
             )""",
-            (at,) * 7,
+            (at,) * 8,
         )[0]
         return min(
             (x for x in (office, self.erp.boundary(at)) if x is not None), default=None

@@ -38,6 +38,13 @@ ROUTES = {
     "me": ("", ""),
     "org.mine": ("", ""),
     "flow.get": ("doc", ""),
+    "followup.preview": ("ref", ""),
+    "followup.take": ("ref pin check_at nonce", ""),
+    "followup.wait": ("ref pin doc slot nonce", ""),
+    "followup.resume": ("ref pin nonce", ""),
+    "followup.release": ("case nonce", ""),
+    "followup.get": ("case", ""),
+    "followup.mine": ("", "before"),
     "impact.preview": ("doc", "draft"),
     "contact.preview": ("doc role expires", "slot"),
     "contact.offer": ("doc role expires pin nonce", "slot"),
@@ -109,8 +116,16 @@ ROUTES = {
 }
 # These are local, side-effect-free projections. Re-evaluating an unchanged
 # projection neither reruns a tool nor sends a second business command.
+FOLLOWUP_READS = frozenset({"followup.preview", "followup.get", "followup.mine"})
 GRAPH_READS = frozenset(
-    {"org.mine", "contact.preview", "flow.get", "impact.preview", "workday.trace"}
+    {
+        "org.mine",
+        "contact.preview",
+        "flow.get",
+        "impact.preview",
+        "workday.trace",
+        *FOLLOWUP_READS,
+    }
 )
 READS = {
     "me",
@@ -316,6 +331,13 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         "list": a.listing,
         "org.mine": a.organization,
         "flow.get": a.flow,
+        "followup.preview": a.followup_preview,
+        "followup.take": a.take_followup,
+        "followup.wait": a.wait_followup,
+        "followup.resume": a.resume_followup,
+        "followup.release": a.release_followup,
+        "followup.get": a.read_followup,
+        "followup.mine": a.my_followups,
         "impact.preview": a.impact,
         "contact.preview": a.contact_preview,
         "contact.offer": a.offer_contact,
@@ -379,6 +401,7 @@ def stamp(a, op=None):
                 "flow.get",
                 "impact.preview",
                 "workday.trace",
+                *FOLLOWUP_READS,
                 "basis.get",
                 "comparison.get",
                 "shared.get",
@@ -405,6 +428,7 @@ def stamp(a, op=None):
                 "flow.get",
                 "impact.preview",
                 "workday.trace",
+                *FOLLOWUP_READS,
                 "preview",
                 "briefing",
                 "briefing.mark",
@@ -420,6 +444,18 @@ def stamp(a, op=None):
                 (now,),
             )[0]
             if op in GRAPH_READS
+            else None,
+            a.one(
+                "SELECT count(*) FROM followups WHERE closed IS NULL AND check_at<=?",
+                (now,),
+            )[0]
+            if op
+            in (
+                *FOLLOWUP_READS,
+                "workday.trace",
+                "workday.get",
+                "briefing",
+            )
             else None,
             a.one("SELECT count(*) FROM grants WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM workspaces WHERE expires<=?", (now,))[0],

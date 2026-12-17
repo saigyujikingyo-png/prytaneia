@@ -82,8 +82,9 @@ def _totals(kind, sku, unit, entries):
 class SharedChecks:
     """Per-read state only. Pages may visit the next document twice."""
 
-    def __init__(self):
+    def __init__(self, *, audit=False):
         self.groups = defaultdict(dict)
+        self.audit = audit
 
     def add(self, plan, checks, live, inputs, route_epoch):
         values = {i["slot"]: i.get("value") for i in inputs}
@@ -102,7 +103,11 @@ class SharedChecks:
             (outcome,) = compare([spec], values)
             if outcome["state"] not in ("aligned", "conflict"):
                 continue
-            if spec["kind"] != "stock" and outcome["state"] != "conflict":
+            if (
+                not self.audit
+                and spec["kind"] != "stock"
+                and outcome["state"] != "conflict"
+            ):
                 continue
             # A pool name, SKU, date or equal text alone is insufficient.
             # The supply event is a unique committed field in this ledger.
@@ -127,6 +132,37 @@ class SharedChecks:
                 days_late=outcome.get("days_late"),
                 pin=[plan["epoch"], route_epoch(spec["team"]), left["id"], right["id"]],
             )
+
+    def condition(self, members):
+        """A missing alert proves nothing. Require the same visible members
+        and a single current, explicitly shared supply before reporting alignment."""
+        wanted = {(doc, check) for doc, check, *_ in members}
+        for scope, docs in self.groups.items():
+            group = {(x["doc"], x["check"]) for x in docs.values()}
+            if not wanted <= group:
+                continue
+            *_, kind, sku, unit, _ = scope
+            if kind != "stock":
+                if any(
+                    x["days_late"] and (x["doc"], x["check"]) not in wanted
+                    for x in docs.values()
+                ):
+                    return "scope_changed"
+                return (
+                    "conflict"
+                    if any(x["days_late"] for x in docs.values())
+                    else "aligned"
+                )
+            if group != wanted:
+                return "scope_changed"
+            if len({x["need_event"] for x in docs.values()}) < 2:
+                return "unverified"
+            return (
+                "conflict"
+                if _totals(kind, sku, unit, list(docs.values()))
+                else "aligned"
+            )
+        return "unverified"
 
     def alerts(self, limit):
         for scope, docs in self.groups.items():

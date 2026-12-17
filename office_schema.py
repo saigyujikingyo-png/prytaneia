@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 10
+VERSION = 11
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -185,7 +185,37 @@ CONTACT_SCHEMA = (
 )
 
 
+# One volunteer for the exact set of confirmed comparisons. A fresh
+# statement has a different binding even if the values happen to match.
+OPEN_FOLLOWUP = """CREATE UNIQUE INDEX one_followup
+    ON followups(binding) WHERE closed IS NULL"""
+FOLLOWUP_SCHEMA = (
+    """CREATE TABLE followups(
+        id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES persons,
+        binding TEXT NOT NULL, members TEXT NOT NULL, consent TEXT NOT NULL,
+        check_at REAL NOT NULL, wait_doc TEXT, wait_slot TEXT,
+        opened INTEGER NOT NULL UNIQUE REFERENCES changes,
+        revision INTEGER NOT NULL REFERENCES changes,
+        closed TEXT CHECK(closed IN ('released','superseded')),
+        FOREIGN KEY(wait_doc, wait_slot) REFERENCES release_slots(doc, slot),
+        CHECK((wait_doc IS NULL)=(wait_slot IS NULL)),
+        CHECK(opened<=revision))""",
+    OPEN_FOLLOWUP,
+    "CREATE INDEX my_followups ON followups(owner,opened DESC)",
+    "CREATE INDEX check_followups ON followups(check_at) WHERE closed IS NULL",
+    "CREATE INDEX followup_history ON followups(binding,opened DESC)",
+)
+
+
 def _verify_release_schema(db):
+    claim = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='followups' AND name='one_followup'"
+    ).fetchone()
+    if not claim or claim[0].split() != OPEN_FOLLOWUP.split():
+        raise ValueError("Missing or incorrect follow-up constraint")
+    db.execute("""SELECT id,owner,binding,members,consent,check_at,wait_doc,wait_slot,opened,revision,closed
+        FROM followups INDEXED BY my_followups LIMIT 0""")
+
     # A partial restore may keep the rows but lose the one-live-claim invariant.
     guard = db.execute(
         "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='review_assignments' AND name='active_review_draft'"
@@ -277,7 +307,10 @@ def migrate(db, path, existing):
         if version < 9:
             for statement in SHARED_WORK_SCHEMA:
                 db.execute(statement)
-        for statement in CONTACT_SCHEMA:
+        if version < 10:
+            for statement in CONTACT_SCHEMA:
+                db.execute(statement)
+        for statement in FOLLOWUP_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

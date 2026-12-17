@@ -10,6 +10,7 @@ from office_briefing import Briefing
 from office_day import ShiftPreparation
 from office_contacts import Contacts
 from office_flow import WorkFlow
+from office_followup import Followup
 from office_reviews import ReviewAssignments
 from office_delegation import DelegatedERP
 from office_coordination import Coordination
@@ -29,6 +30,7 @@ class Offline:
 
 class Office(
     WorkFlow,
+    Followup,
     Contacts,
     ShiftPreparation,
     Briefing,

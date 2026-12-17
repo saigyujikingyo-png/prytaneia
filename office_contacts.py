@@ -42,6 +42,15 @@ class Contacts:
             actor, rule["source"], "discover"
         )
 
+    def _coordinator_deadline(self, actor, doc):
+        # Either of the existing coordinator grants is sufficient.
+        choices = [self._active_grant(actor, doc, cap) for cap in ("edit", "publish")]
+        last = max(
+            (math.inf if g[0] is None else g[0] for g in choices if g),
+            default=0,
+        )
+        return min(self._grant_deadline(actor, doc, "read", "discover"), last)
+
     def _contact_scope(self, actor, plan, role, slot, expires):
         """Check the named participant. Never infer contact consent from a field grant."""
         if not plan or not plan["entity"]:
@@ -68,19 +77,7 @@ class Contacts:
                     actor, doc, "read", "discover", "history", "publish"
                 )
             else:
-                # Either of the existing coordinator grants is sufficient.
-                choices = [
-                    self._active_grant(actor, doc, cap) for cap in ("edit", "publish")
-                ]
-                last = max(
-                    (
-                        math.inf if grant[0] is None else grant[0]
-                        for grant in choices
-                        if grant
-                    ),
-                    default=0,
-                )
-                until = min(self._grant_deadline(actor, doc, "read", "discover"), last)
+                until = self._coordinator_deadline(actor, doc)
         if not self.now() < expires <= until:
             fail(409, "Contact period exceeds current rights")
         public = dict(
