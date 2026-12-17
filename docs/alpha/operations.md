@@ -88,7 +88,7 @@ The override lives in the existing ledger settings and travels with backups. For
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 10](#job-relationships-in-schema-10). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 11](#follow-up-in-schema-11). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -313,7 +313,7 @@ The graph reads existing projects, teams, grants, registered uses, releases, ver
 1. Verify a complete backup with the previous owner stopped. Keep objects and the trusted current manifest pin. Use only fresh synthetic copies for the checks below.
 2. A v9 ledger gets an additional `ledger.pre-v10.sqlite` snapshot. An attempt that fails during migration must leave the old version intact. A subsequent attempt keeps earlier checkpoints. Do not run older writers on upgraded data.
 3. Check the current-contact index and the existing review index at startup. If validation fails, stop and restore a verified current backup. A snapshot taken before someone withdrew their name cannot be cleared for service against the newer authority. Protect old snapshots and logs like the current ledger.
-4. Inspect `org.mine` as each synthetic participant. New installations and upgrades have no contact offers. Existing grants, accepted handoffs, return times and release policy remain authoritative. Use [the contact API](api.md#job-dependencies-and-contact-consent) only with an explicit personal choice and a future deadline.
+4. Inspect `org.mine` as each synthetic participant. A new installation or an upgrade from before v10 starts with no contact offers. Upgrading from v10 retains existing choices. Existing grants, accepted handoffs, return times and release policy remain authoritative. Use [the contact API](api.md#job-dependencies-and-contact-consent) only with an explicit personal choice and a future deadline.
 5. A contact permits discovery on the named job and role while the necessary permissions remain valid. The service cannot recall a previously received copy. Do not cache names in a shared agenda or export a personal graph as an organizational directory. Closing a slot link and withdrawing its underlying business release have different effects.
 
 The upgrade exercise uses a trusted v9 source checkout, the current checkout and disposable synthetic databases. It injects a migration failure, checks both database and checkpoint, verifies a successful retry, tries the earlier writer and reopens with the new owner. The v9 case includes an accepted review and a marked shift.
@@ -333,3 +333,25 @@ cmp "$R/matrix.json" docs/prytaneia/impact-matrix-samples.json
 ```
 
 A reverse preview is deliberately scoped to eligible uses and returns a conflict beyond 256 visible routes. Keep managed release chains within the existing two-stage contract. Each contact list is limited to 256 live offers per person and per combination of document, role and slot. A renewal for the same person on that combination replaces its predecessor. Neither an empty list nor a complete visible preview certifies global coverage.
+
+
+## Follow-up in schema 11
+
+Stop the previous owner and verify a full offline backup, including the object store, against the current manifest pin. Use a disposable copy. The v10 writer below is the committed parent of this change. Its migration creates the database-only checkpoint `ledger.pre-v11.sqlite`. Direct upgrades from older writers keep their existing checkpoint naming. The migration adds one initially empty `followups` table and its indexes. It preserves contact choices, pending reviews, return times, existing releases and versions. It does not assign anyone.
+
+```sh
+set -eu
+umask 077
+R=$(mktemp -d)
+mkdir "$R/old10" "$R/tmp"
+export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
+git archive debe1deb9a83bac1c5400fcff57043ed8d65c2b6 | tar -xf - -C "$R/old10"
+python3 -ISB qa_upgrade.py --from-version 10 --previous "$R/old10" --out "$R/upgrade10.json"
+python3 -SB -m unittest test_prytaneia_followup test_prytaneia_followup_edges
+python3 -SB qa_followup.py --out "$R/followup.json"
+cmp "$R/followup.json" docs/prytaneia/followup-samples.json
+```
+
+On startup the service verifies the one-active-volunteer constraint and the earlier review and contact constraints. Never change the schema version manually. Restore from a verified full copy. An older snapshot cannot override a later withdrawal. The normal backup fence still applies. A restart rebuilds the workday from the current clock and permissions.
+
+The [follow-up API](api.md#voluntary-follow-up) uses the existing writer, receipt ledger and preparation reader. Keep the database and backups private. They contain employees' voluntary identities and review times. Do not share personal references, responses or credentials between desks. A review time wakes a waiting query. It creates no scheduled external message. There is no background re-send when delivery is unknown. Inspect the original proposal through the authorized receipt process. The only supported delivery exercise here uses the explicit local fixture.

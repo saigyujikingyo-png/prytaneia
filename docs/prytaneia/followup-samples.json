@@ -1,0 +1,68 @@
+{
+  "http": {
+    "other_calls": {
+      "200": 67,
+      "404": 1,
+      "409": 2
+    },
+    "ten_desk_reads": 50
+  },
+  "model": "off",
+  "service_exits": [
+    0,
+    0,
+    0
+  ],
+  "shared_stock": {
+    "individual_orders_aligned": 2,
+    "original_shortfall": "2",
+    "priorities": {
+      "after_restart": {
+        "alternate": 4,
+        "lead": 4,
+        "warehouse": 2
+      },
+      "new_shortage": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "open": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "taken": {
+        "alternate": 4,
+        "lead": 2,
+        "warehouse": 4
+      },
+      "waiting": {
+        "alternate": 4,
+        "lead": 4,
+        "warehouse": 2
+      }
+    },
+    "receipt_states": [
+      "waiting",
+      "unverified",
+      "verified",
+      "verified",
+      "changed"
+    ],
+    "unrelated_desks_unchanged": 7
+  },
+  "shipping": {
+    "local_fixture_receipts": 2,
+    "original_preserved": true,
+    "receipt_states": [
+      "handling",
+      "correct_delivery",
+      "correct_delivery",
+      "correct_delivery",
+      "verified"
+    ]
+  },
+  "staff": 10,
+  "synthetic": true
+}

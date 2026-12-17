@@ -48,6 +48,13 @@ def _order(items, links, shared, expiring):
         if child in expiring:
             bucket["before_return"] = True
             bucket["priority"] = min(bucket["priority"], 2)
+    # A volunteer on a shared shortage has not taken each order as well.
+    # Open the urgent cue itself, keeping the group first on a tie.
+    for ref, bucket in buckets.items():
+        if ref in shared:
+            bucket["refs"].sort(
+                key=lambda r: min(by_ref[r]["priority"], 2 if r in expiring else 4)
+            )
     return sorted(buckets.values(), key=lambda x: x["priority"])
 
 

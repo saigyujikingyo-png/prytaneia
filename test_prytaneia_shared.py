@@ -31,6 +31,40 @@ class SharedFixture(HttpFixture):
         for order in (self.left, self.right):
             s.release(order, share=share)
 
+    def record_pair(self):
+        a, s = self.a, self.shop
+        doc = a.create("warehouse", "inputs", "stock", self.nonce())["doc"]
+        topic = "stock.available"
+        policy = dict(id="lot", watch=[topic, "location"], ignore=["notes"])
+        value = units("10", review_required=False)
+
+        def publish(previous, location, note):
+            fields = {topic: value, "location": location, "notes": note}
+            body = encode(
+                {"format": "prytaneia.record.v1", "id": "lot", "fields": fields}
+            ).encode()
+            v = a.draft(
+                "warehouse", doc, io.BytesIO(body), previous, "manual", self.nonce()
+            )["draft"]
+            a.review("warehouse", doc, v, self.nonce())
+            return a.publish("warehouse", doc, v, previous, self.nonce())["version"]
+
+        head = publish(None, "dock-a", "test")
+        supply = dict(
+            source=doc,
+            actor="warehouse",
+            version=head,
+            topic=topic,
+            record=policy,
+            event=0,
+        )
+        s.update(supply, value)
+        first = s.order(supply)
+        second = s.order(supply, seller="sales-b")
+        s.release(first)
+        s.release(second)
+        return first, second, publish, head
+
     def alerts(self, user="lead"):
         return [i for i in self.a.briefing(user)["items"] if "shared" in i]
 
@@ -254,36 +288,7 @@ class CurrentView(SharedFixture):
 
     def test_irrelevant_office_git_version_keeps_the_same_alert_and_handoff(self):
         a, s = self.a, self.shop
-        doc = a.create("warehouse", "inputs", "stock", self.nonce())["doc"]
-        topic = "stock.available"
-        policy = dict(id="lot", watch=[topic, "location"], ignore=["notes"])
-        value = units("10", review_required=False)
-
-        def publish(previous, location, note):
-            fields = {topic: value, "location": location, "notes": note}
-            body = encode(
-                {"format": "prytaneia.record.v1", "id": "lot", "fields": fields}
-            ).encode()
-            v = a.draft(
-                "warehouse", doc, io.BytesIO(body), previous, "manual", self.nonce()
-            )["draft"]
-            a.review("warehouse", doc, v, self.nonce())
-            return a.publish("warehouse", doc, v, previous, self.nonce())["version"]
-
-        head = publish(None, "dock-a", "test")
-        supply = dict(
-            source=doc,
-            actor="warehouse",
-            version=head,
-            topic=topic,
-            record=policy,
-            event=0,
-        )
-        s.update(supply, value)
-        first = s.order(supply)
-        second = s.order(supply, seller="sales-b")
-        s.release(first)
-        s.release(second)
+        first, _, publish, head = self.record_pair()
         w = a.workspace_put("sales-a", "notes", b"submitted", 300, self.nonce())["item"]
         draft = a.workspace_draft("sales-a", w, first["doc"], None, self.nonce())[
             "draft"

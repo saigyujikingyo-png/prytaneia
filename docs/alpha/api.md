@@ -202,7 +202,7 @@ Recipients may see `coordinate`, `await_inputs`, `prepare`, `await_draft`, `revi
 
 The optional [comparison policy](operations.md#order-comparisons-in-schema-8) applies only to existing recipients with read and either edit or publish on the target. Each check also requires membership in its routing team. Joining a routing team never grants access to a case, a file or a source. It does not hide fields already released through `basis.get`.
 
-- `handover` and `briefing` can include `comparison` with the registered identifier and `coordinate` or `check_inputs`. Both have priority 2, after receipt checks and corrections. The same case can still need unrelated inputs. The ordinary ERP conflict item has no `comparison`.
+- `handover` and `briefing` can include `comparison` with the registered identifier and `coordinate` or `check_inputs`. These start at priority 2, after receipt checks and corrections. A voluntary [follow-up](#voluntary-follow-up) can lower the urgency of a `coordinate` pointer in the personal briefing. The same case can still need unrelated inputs. The ordinary ERP conflict item has no `comparison`.
 - `basis.get` includes a `checks` array only when at least one check applies to this caller. Each entry has `id`, `kind`, `need`, `supply` and `state`. Missing or inaccessible inputs give `waiting`. Valid, sufficient data give `aligned`. A `conflict` carries `days_late` (integer) or `shortfall` (decimal string) and `unit`. An `unverified` pair has a `reason` of `invalid_format`, `different_sku_or_unit`, `nonpositive_request` or `review_required`.
 - Use `comparison.get` with the caller's own `briefing` entry. The server checks the actor, personal mark, routing, document epoch, current source decisions and all required permissions again. It returns one entry and, for a confirmed conflict only, `values` keyed by the two slot names. A changed or resolved pair invalidates an old reference. Wrong references return 409 on a visible rule. A denied or absent route returns 404. A malformed reference returns 400. Discard any partial body.
 - Alerts are computed on a read, including a waiting briefing. They do not trigger an external send, place a hold or grant review authority. No alert can also mean that evidence is missing. The original target workflow remains authoritative.
@@ -224,6 +224,35 @@ A shared check is optional and requires [an installed pool](operations.md#shared
 A joint hint is available in `briefing.items` after considering all visible pages. The `coordinate` item carries `shared` (the check kind), `orders` (visible documents), an example `doc`, `purpose`, `priority`, `change` and the personal `ref`. POST `shared.get` with `{"ref":"<personal item ref>"}`. The current authorized result contains `scope="visible_releases"`, `purpose`, `kind`, `orders`, `distinct_demands` and `demands`. Each demand includes its own `orders` array of `doc` and `comparison` pairs. Stock returns `sku`, `unit`, `requested`, `available` and `shortfall` as strings, with `quantity` per demand. Date checks return `available_on`, with `needed_on` and `days_late` per affected demand.
 
 The actor needs the rights for each individual comparison and discover access on every included document. A missing, expired or foreign contribution cannot complete the join. A reference may fail with 404 after a shift mark, withdrawal, new evidence, membership change or loss of rights. Refresh the personal briefing. Do not treat absence as proof of stock or capacity. There is no reservation or automatic resolution.
+
+## Voluntary follow-up
+
+This applies only to a live `coordinate` item in a personal `briefing` with a `comparison` or `shared` key. The caller needs current comparison routing, document discovery, recipient membership, read and either edit or publish on every target in the selected item. A general ERP conflict, unverified input or missing release cannot be taken. There is no assignment by a supervisor and no user operation to certify resolution.
+
+| POST operation | Required JSON keys | Effect |
+| --- | --- | --- |
+| `followup.preview` | `ref` | Read the selected item and its current `pin`, `jobs`, `state`, `audience` and `handler_on_take`. Show the disclosure and ask the person to choose a review time. |
+| `followup.take` | `ref pin check_at nonce` | Volunteer on `open` or `due`. Returns a private `case`. Use a future Unix time in seconds strictly before the applicable permissions and both releases on every affected job expire. |
+| `followup.wait` | `ref pin doc slot nonce` | The current handler identifies one `need` or `supply` slot listed in the preview for that document. The handler can change which one they are waiting for. |
+| `followup.resume` | `ref pin nonce` | The current handler resumes work before the deadline. Wait and resume return the same `case`. Neither extends the deadline. |
+| `followup.release` | `case nonce` | Withdraw one's own commitment, even after losing access to the documents. Returns `released` with that ID. No work is completed or reassigned. |
+| `followup.mine` | none | Private newest-first page of up to 32 `case`, `check_at` and `state` entries. Send the returned `before` cursor on the next read until null. A lost route leaves only the owner's reference, time and `unavailable`. |
+| `followup.get` | `case` | Owner only, with fresh rights. Check the original comparison, current deliveries and current evidence. Losing the route or presenting someone else's ID yields 404. |
+
+Keep the personal `ref` for the same evidence until the view changes. A shift mark invalidates the link. A `pin` also binds the perspective, consent scope, prior take and every wait, resume or withdrawal. Refresh it on each new operation. On lost response retry the exact original request with the same nonce. A stale operation can receive 404 or 409. Refresh the current view before deciding what to do next. Replaying a receipt does not reinstate a past volunteer.
+
+A volunteer permits their identity to be displayed on expanded previews of this exact problem to eligible coordinators until release, loss of scope or the review time. The actor's `case` stays private. A wait can disclose still-current contact offers on that one input to its authorized audience. It grants no access and performs no send. It may have no eligible helper. Returning after a routing change does not reinstate old consent.
+
+While active, `briefing.items[].followup` includes only `state`, `mine`, `can_help`, `check_at` and a personal `revision`. The handler retains band 2 during `handling`. During `waiting` only coordinators who can also supply the selected input retain band 2. Other observers still have the item in band 4. The handler's own workday separately flags a check due before return. At `due` all eligible observers see band 2 again and anyone eligible may volunteer with fresh confirmation. Order-specific checks and all receipt, correction and review duties remain independent. The optional ranking input excludes the follow-up object.
+
+A private read distinguishes the following outcomes.
+
+- `handling`, `waiting` or `due` describe a continuing conflict on the original inputs. `changed` means the conflict still exists under different decisions. `scope_changed` means the active group has changed. Neither extends the old commitment to new work.
+- `unverified` includes missing approval, insufficient group evidence or an unconfirmed pair. `released` and `superseded` describe responsibility only.
+- After alignment, `check_receipt` takes precedence over `correct_delivery`. The former requires clarification of a delivery. The latter means an old local delivery still needs correction. `jobs[].delivery` reports individual outcomes, including `none` when there was no delivery. Urgent receipt work also stays in the ordinary handover during a conflict.
+- Only `verified` returns a `proof` digest. It identifies this case, current paired approvals and applicable local receipt digests. It proves only the comparison under current evidence and the applicable delivery checks. It never reserves stock, certifies physical fulfillment or authorizes a new release. Re-read after changes. Old proof digests do not grant access or guarantee a future outcome.
+
+See the [worked example](../prytaneia/followup.md) and [migration](operations.md#follow-up-in-schema-11).
 
 ## Explicit onward use
 
@@ -269,7 +298,7 @@ Receipt verification comes first, followed by delivery corrections, review failu
 `POST /api/workday.get` with `{}` returns the live personal plan. Supply an optional future Unix time in `return_at` for a read-only preview. For ongoing preparation, include `return_at` when sending `briefing.mark` with the exact viewed **briefing** revision and a new nonce. A later mark without it cancels preparation. A workday revision and a briefing revision serve different purposes.
 
 - `briefing` is the normal personal view, including `previous` and `current` activity. `reminders` adds the employee's current `review_release`, `check_expiry` and aggregated `check_intake` pointers when applicable. Use `basis.inspect` for the original steward, `basis.get` for recipients and `space.list` for private intake.
-- `agenda` is ordered by urgency. Each row contains `action`, `priority` and `refs`, with the primary pointer first. Resolve pointers against the returned briefing items and reminders. A shared late delivery may combine several comparisons. A branch request may combine only the ordinary review reminder for that same draft.
+- `agenda` is ordered by urgency. Each row contains `action`, `priority` and `refs`, with the primary pointer first. Resolve pointers against the returned briefing items and reminders. A shared late delivery may combine several comparisons. The most urgent reference opens first, with the shared item first on ties. A branch request may combine only the ordinary review reminder for that same draft.
 - `before_return` lists the particular refs due by the specified time, including expiring review invitations. Affected rows carry `before_return=true` and are promoted at most to band 2. Receipt checks and corrections stay first. `first` is the leading actionable ref, or null when only waits remain.
 - `revision` covers the personal plan. `return_at` reports the explicit preview or the stored mark, possibly already past. The API always rechecks authorization. Discard truncated replies and refetch after conflicts. Preparation never acknowledges work, extends a release or sends a message.
 

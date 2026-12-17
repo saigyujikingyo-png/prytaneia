@@ -1,0 +1,440 @@
+{
+  "desks": 10,
+  "model": "off",
+  "p95_http_ns": 36157333,
+  "p95_per_stage_ns": {
+    "handling": 36774159,
+    "open": 31630166,
+    "released": 36647800,
+    "resumed": 31954483,
+    "waiting": 38642997
+  },
+  "p95_round_ns": 52656457,
+  "reads": 200,
+  "samples": [
+    {
+      "ns": {
+        "alternate": 14822265,
+        "buyer": 31950943,
+        "export": 31630166,
+        "finance": 25529069,
+        "lead": 16842960,
+        "maker": 31723655,
+        "observer": 25010932,
+        "sales-a": 23730002,
+        "sales-b": 30623643,
+        "warehouse": 30834512
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 47036817,
+      "stage": "open"
+    },
+    {
+      "ns": {
+        "alternate": 20933122,
+        "buyer": 21113540,
+        "export": 9305594,
+        "finance": 22911748,
+        "lead": 30352845,
+        "maker": 25821577,
+        "observer": 12955969,
+        "sales-a": 27656744,
+        "sales-b": 26090925,
+        "warehouse": 17172578
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 2,
+        "warehouse": 4
+      },
+      "round_ns": 45204619,
+      "stage": "handling"
+    },
+    {
+      "ns": {
+        "alternate": 12313673,
+        "buyer": 3803273,
+        "export": 16352664,
+        "finance": 29805198,
+        "lead": 33166404,
+        "maker": 24437056,
+        "observer": 4892575,
+        "sales-a": 23192665,
+        "sales-b": 23109637,
+        "warehouse": 29786139
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 4,
+        "warehouse": 2
+      },
+      "round_ns": 48189938,
+      "stage": "waiting"
+    },
+    {
+      "ns": {
+        "alternate": 16891810,
+        "buyer": 15700138,
+        "export": 21115490,
+        "finance": 26905520,
+        "lead": 23706862,
+        "maker": 32414681,
+        "observer": 6952901,
+        "sales-a": 25878246,
+        "sales-b": 27766354,
+        "warehouse": 30634713
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 2,
+        "warehouse": 4
+      },
+      "round_ns": 49277390,
+      "stage": "resumed"
+    },
+    {
+      "ns": {
+        "alternate": 12005554,
+        "buyer": 2161175,
+        "export": 24272818,
+        "finance": 28060871,
+        "lead": 22487760,
+        "maker": 23604203,
+        "observer": 18045542,
+        "sales-a": 26610391,
+        "sales-b": 26975849,
+        "warehouse": 15290102
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 41604955,
+      "stage": "released"
+    },
+    {
+      "ns": {
+        "alternate": 25431910,
+        "buyer": 27614514,
+        "export": 26931069,
+        "finance": 18206670,
+        "lead": 26776481,
+        "maker": 12022874,
+        "observer": 21338479,
+        "sales-a": 7169399,
+        "sales-b": 3734613,
+        "warehouse": 28580677
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 33794360,
+      "stage": "open"
+    },
+    {
+      "ns": {
+        "alternate": 19941459,
+        "buyer": 9555072,
+        "export": 26986629,
+        "finance": 20184817,
+        "lead": 20142637,
+        "maker": 24979382,
+        "observer": 26050996,
+        "sales-a": 5565141,
+        "sales-b": 7642036,
+        "warehouse": 25564998
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 4,
+        "warehouse": 4
+      },
+      "round_ns": 43899429,
+      "stage": "handling"
+    },
+    {
+      "ns": {
+        "alternate": 39827368,
+        "buyer": 18858296,
+        "export": 38642997,
+        "finance": 30041067,
+        "lead": 31179809,
+        "maker": 32757258,
+        "observer": 7521506,
+        "sales-a": 25109902,
+        "sales-b": 30513284,
+        "warehouse": 38785765
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 4,
+        "warehouse": 2
+      },
+      "round_ns": 57319833,
+      "stage": "waiting"
+    },
+    {
+      "ns": {
+        "alternate": 15855958,
+        "buyer": 8836737,
+        "export": 26258683,
+        "finance": 19763780,
+        "lead": 24779554,
+        "maker": 25026862,
+        "observer": 9738271,
+        "sales-a": 8581589,
+        "sales-b": 23573473,
+        "warehouse": 22129743
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 4,
+        "warehouse": 4
+      },
+      "round_ns": 41375687,
+      "stage": "resumed"
+    },
+    {
+      "ns": {
+        "alternate": 33610112,
+        "buyer": 38087910,
+        "export": 28679357,
+        "finance": 34893132,
+        "lead": 36647800,
+        "maker": 10022839,
+        "observer": 11945126,
+        "sales-a": 35477659,
+        "sales-b": 37064547,
+        "warehouse": 30761551
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 52069131,
+      "stage": "released"
+    },
+    {
+      "ns": {
+        "alternate": 5896288,
+        "buyer": 28057501,
+        "export": 8743838,
+        "finance": 28256450,
+        "lead": 25455480,
+        "maker": 14178890,
+        "observer": 29416661,
+        "sales-a": 24103099,
+        "sales-b": 25549678,
+        "warehouse": 24382777
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 41782314,
+      "stage": "open"
+    },
+    {
+      "ns": {
+        "alternate": 20251687,
+        "buyer": 18583978,
+        "export": 14544867,
+        "finance": 15594370,
+        "lead": 13386425,
+        "maker": 21574207,
+        "observer": 18164041,
+        "sales-a": 15465480,
+        "sales-b": 16073156,
+        "warehouse": 19808750
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 2,
+        "warehouse": 4
+      },
+      "round_ns": 34133488,
+      "stage": "handling"
+    },
+    {
+      "ns": {
+        "alternate": 20831913,
+        "buyer": 25798207,
+        "export": 26930819,
+        "finance": 17310167,
+        "lead": 17278307,
+        "maker": 28959565,
+        "observer": 22582040,
+        "sales-a": 25687208,
+        "sales-b": 30515673,
+        "warehouse": 22722439
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 4,
+        "warehouse": 2
+      },
+      "round_ns": 46396251,
+      "stage": "waiting"
+    },
+    {
+      "ns": {
+        "alternate": 25805467,
+        "buyer": 8328041,
+        "export": 23418294,
+        "finance": 32620319,
+        "lead": 30409574,
+        "maker": 31357388,
+        "observer": 31954483,
+        "sales-a": 22269942,
+        "sales-b": 25397100,
+        "warehouse": 22538030
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 2,
+        "warehouse": 4
+      },
+      "round_ns": 46600080,
+      "stage": "resumed"
+    },
+    {
+      "ns": {
+        "alternate": 28213020,
+        "buyer": 24817765,
+        "export": 25966286,
+        "finance": 22105084,
+        "lead": 28253110,
+        "maker": 19075035,
+        "observer": 31308598,
+        "sales-a": 11267780,
+        "sales-b": 16356194,
+        "warehouse": 27185007
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 38971524,
+      "stage": "released"
+    },
+    {
+      "ns": {
+        "alternate": 7468707,
+        "buyer": 18434839,
+        "export": 19171914,
+        "finance": 14958634,
+        "lead": 26475442,
+        "maker": 25814647,
+        "observer": 18151072,
+        "sales-a": 10870732,
+        "sales-b": 10256928,
+        "warehouse": 26099785
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 41080008,
+      "stage": "open"
+    },
+    {
+      "ns": {
+        "alternate": 36983217,
+        "buyer": 23695432,
+        "export": 36774159,
+        "finance": 10909913,
+        "lead": 29960568,
+        "maker": 24046240,
+        "observer": 39984266,
+        "sales-a": 36157333,
+        "sales-b": 28407369,
+        "warehouse": 36616070
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 4,
+        "warehouse": 4
+      },
+      "round_ns": 52656457,
+      "stage": "handling"
+    },
+    {
+      "ns": {
+        "alternate": 20803692,
+        "buyer": 32071053,
+        "export": 22250472,
+        "finance": 27833673,
+        "lead": 22272972,
+        "maker": 35681987,
+        "observer": 26650231,
+        "sales-a": 22978827,
+        "sales-b": 22815038,
+        "warehouse": 28965184
+      },
+      "priority": {
+        "alternate": 4,
+        "lead": 4,
+        "warehouse": 2
+      },
+      "round_ns": 48431347,
+      "stage": "waiting"
+    },
+    {
+      "ns": {
+        "alternate": 23842981,
+        "buyer": 13499214,
+        "export": 20776292,
+        "finance": 19286563,
+        "lead": 12248053,
+        "maker": 18340380,
+        "observer": 17083989,
+        "sales-a": 18508609,
+        "sales-b": 25316891,
+        "warehouse": 23468064
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 4,
+        "warehouse": 4
+      },
+      "round_ns": 39059573,
+      "stage": "resumed"
+    },
+    {
+      "ns": {
+        "alternate": 16688901,
+        "buyer": 14339598,
+        "export": 25162421,
+        "finance": 17697485,
+        "lead": 24716545,
+        "maker": 22699449,
+        "observer": 26250594,
+        "sales-a": 13583194,
+        "sales-b": 20384495,
+        "warehouse": 10674755
+      },
+      "priority": {
+        "alternate": 2,
+        "lead": 2,
+        "warehouse": 2
+      },
+      "round_ns": 39756228,
+      "stage": "released"
+    }
+  ],
+  "service_exits": [
+    0
+  ],
+  "synthetic": true
+}
