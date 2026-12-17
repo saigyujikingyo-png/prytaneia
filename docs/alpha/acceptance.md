@@ -45,7 +45,7 @@ These are protocol tests on synthetic inputs with the model disabled. The [paire
 | Approved copies versus live dependencies | 8 paired schedules, 12 attempts between a change and the human check. 12 obsolete packets delivered manually, zero with the guard. Both workflows replaced 24 versions. A new revision with the same date required three extra reviews in a separate control | [Schedule records](../prytaneia/commitments-samples.json). Local packet hashes and attachment bytes checked. A packet valid at submission may still need correction later |
 | Recheck only affected uses | PASS on 8 paired sets of changes. Prior approvals still required for all 24 materials per arm. On revision, strict handling required 24 rechecks, scoped handling required 16. Neither arm delivered an obsolete material | [Records](../prytaneia/revalidation-samples.json) and [failure cases](../../test_prytaneia_revalidation.py). Loopback only. The reported unit is one document under one change, irrespective of the number of people involved |
 | Settlement | PASS under local failure injection. Loss before sink reservation prevents submission. Receipt loss after invocation retains uncertainty | The delivery tests check the independent local receipt. An invoked operation is never silently retried |
-| Database upgrade | PASS from real schema 4 through 9 writers using synthetic records. Each case exercises rollback, upgrade, older writer refusal and v10 reopen. A v9 review in progress and a scheduled return survive. No employee acquires contact consent on upgrade. | [Upgrade instructions](operations.md#job-relationships-in-schema-10), [review recovery](../../test_prytaneia_reviews.py) and [contact recovery](../../test_prytaneia_contacts.py) |
+| Database upgrade | PASS from schema 4 through 10 writers using synthetic records. Each case exercises rollback, upgrade, older writer refusal and v11 reopen. A pending review, scheduled return and an explicit v10 contact choice survive. No volunteer or contact consent is inferred. | [Upgrade instructions](operations.md#follow-up-in-schema-11), [review recovery](../../test_prytaneia_reviews.py) and [contact recovery](../../test_prytaneia_contacts.py) |
 | Job relationships | PASS on 10 local principals and three service starts. A restricted steward can see one direct use and a separately authorized colleague can see a second. The consumer cannot read either source document. The previous delivery remains visible as a correction until the new local receipt. | [Flow tests](../../test_prytaneia_flow.py) and [observations](../prytaneia/dependency-map-samples.json) |
 | Publication impact | PASS on 16 independent factory instances. All 48 visible forecasts agree with the active bases, work cues and fixture deliveries. Of 24 jobs per arm, 24 need recheck under exact-version policy and 12 under predeclared field policy. No obsolete action succeeds. A hidden use is independently invalidated on a material edit. | [Cases](../prytaneia/impact-matrix-samples.json) and [procedure](../../qa_impact_matrix.py) |
 | Finding a colleague | PASS on opt-in names scoped to role, document, slot, entity and current permissions. Withdrawal before the first response byte suppresses the body. Unrelated changes retain identical views. Ten concurrent clients made 200 local reads over 20 contact changes. | [Contact tests](../../test_prytaneia_contacts.py), [timings](../prytaneia/dependency-map-load.json) and [limitations](../prytaneia/dependency-map.md) |
@@ -58,6 +58,17 @@ These are protocol tests on synthetic inputs with the model disabled. The [paire
 | Successive revisions | Ten concurrent readers at five checkpoints. At 100 note-only revisions all eight desks and the reviewer keep their briefings. One packaging change then affects exactly four desks | [Timings and query plans](../prytaneia/record-load-samples.json) and [loopback exercise](../../qa_record_load.py). The 50 requests at revision 100 had a local p95 of 14.97 ms in the revised run. No LAN or production SLA measured |
 | Failure handling | PASS for raced publication, missing receipt, incompatible source, expired authority, changes before dispatch, ambiguous output, loss of reply, and fenced backup restoration | [Local tests](../../test_prytaneia_records.py). Explicit opt-in applies to one direct use. Unregistered documents, ordinary manual decisions and forwarding stay strict |
 | Deployment | NOT_RUN | Real employee login, ERP event delivery and revocation, formal external effects, live communication, adoption, labor savings, model execution and hardware are outside these results |
+
+## Follow-up and rechecking
+
+| Check | Local result | Evidence |
+| --- | --- | --- |
+| Live coordination | Ten synthetic identities. Three see a shared shortage. Volunteering and then waiting change the priority for the relevant desks. Seven other views stay identical. The original comparison returns at full priority on a new shortage. | [Three process runs](../../qa_followup.py), [fixed output](../prytaneia/followup-samples.json) |
+| Receipt discipline | A lost receipt stays uncertain until authorized reconciliation. A new internal version cannot settle an earlier delivery. Two local fixture packets in the CLI scenario, with the original preserved. No external effect. | [Faults and office records](../../test_prytaneia_followup_edges.py) |
+| Identity and concurrency | One successful take in a four-request race. Stale claims, wrong actors, lost routes and invalid slots refused. Private promises recover after restart. A prior backup stays fenced. | [Business states](../../test_prytaneia_followup.py), [recovery checks](../../test_prytaneia_followup_edges.py) |
+| Ten simultaneous readers | 200 HTTP reads across 20 waves. Exact priorities, complete membership and unchanged unrelated work checked. No throughput or production target inferred. | [Raw timings](../prytaneia/followup-load.json), [method](../../bench_followup.py) |
+
+The [scope and limits](../prytaneia/followup.md) cover the synthetic cases above. Real inboxes, business data, employee productivity, target-host speed and candidate model inference remain `NOT_RUN`.
 
 ## Backend verification
 
@@ -79,6 +90,9 @@ python3 -SB qa_dependency_map.py --out "$R/map.json"
 cmp "$R/map.json" docs/prytaneia/dependency-map-samples.json
 python3 -SB qa_impact_matrix.py --out "$R/matrix.json"
 cmp "$R/matrix.json" docs/prytaneia/impact-matrix-samples.json
+python3 -SB qa_followup.py --out "$R/followup.json"
+cmp "$R/followup.json" docs/prytaneia/followup-samples.json
+python3 -SB bench_followup.py --out "$R/followup-load.json"
 python3 -SB bench_dependency_map.py --out "$R/map-load.json"
 python3 -SB qa_order_signals.py --out "$R/signals.json"
 cmp "$R/signals.json" docs/prytaneia/order-signals-samples.json
