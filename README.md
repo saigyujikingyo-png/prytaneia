@@ -2,7 +2,7 @@
 
 Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获授权的调用方提供文件版本、权限、审批、持续任务、确定性工具和收件回执。组织智能体 Hestia 按同一套规则服务员工和管理者。用户身份、私人工作区和可读范围分别核验。Galatea 的具身研究保持独立。
 
-[产品边界与历史地址](docs/prytaneia/README.md) · [产品原则与设计来源](docs/alpha/overview-zh.md#产品原则) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [验收矩阵](docs/alpha/acceptance.md)
+[产品边界与历史地址](docs/prytaneia/README.md) · [产品原则与设计来源](docs/alpha/overview-zh.md#产品原则) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [Hestia 主机实测](docs/prytaneia/target-host.md) · [验收矩阵](docs/alpha/acceptance.md)
 
 例如，销售通过 API 登记「采购确认交期后通知我」，断开连接后任务仍然有效。采购按正式版本确认交期，销售凭自己的权限取回带来源的回执。改期后新回执引用旧回执。撤回或失权后，再次读取会隐去旧内容。这个流程可以关闭推理运行。
 
@@ -48,6 +48,8 @@ mkdir -m 700 "$R/tmp"
 export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
 python3 -SB qa_backend.py --out "$R/backend.json"
 cat "$R/backend.json"
+python3 -SB qa_host.py --out "$R/inventory.json"
+python3 -SB qa_host_load.py --size-mib 4 --out "$R/overlap.json"
 python3 -SB qa_coordination.py --out "$R/cases.json"
 python3 -SB qa_continuity.py --out "$R/shift.json"
 python3 -SB qa_delegation.py --out "$R/roles.json"
@@ -73,7 +75,7 @@ python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。
 
-[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。企业目标为两张 RTX PRO 4000 Blackwell，Hestia 的候选改为 **Gemma 4 31B 或 Qwen 27B**。具体版本、量化和部署方式待验证。参见[模型候选、192 份办公输入与容量核算](docs/prytaneia/model-selection.md)。下文保留历史单卡实验。
+[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。[目标机演练](docs/prytaneia/target-host.md)已验证十个工位并行读取、双流阻塞时的撤权与交接，以及两张 RTX PRO 4000 Blackwell 之间的合成传输。Hestia 的候选为 **Gemma 4 31B 或 Qwen 27B**。具体版本、量化和部署方式待验证。参见[模型候选、192 份办公输入与容量核算](docs/prytaneia/model-selection.md)。下文保留历史单卡实验。
 
 ## 引擎里的办公分支
 

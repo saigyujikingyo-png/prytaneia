@@ -1,6 +1,11 @@
 """Inference adapters. All drafts stay private until Central commits an answer."""
+from contextlib import closing, contextmanager, nullcontext, suppress
+import errno
 import http.client
 import json
+import selectors
+import socket
+import threading
 import time
 from urllib.parse import urlsplit
 
@@ -44,8 +49,163 @@ class Extractive:
         return "\n".join(lines)
 
 
+class _LoopbackConnection(http.client.HTTPConnection):
+    """A committed withdrawal and each nonblocking prompt write have one order."""
+
+    def __init__(self, host, port, timeout, signal, current, deadline):
+        super().__init__(host, port, timeout=timeout)
+        self.signal = signal
+        self.current = current
+        self.deadline = deadline
+
+    def _remaining(self, limit):
+        if not self.current() or (self.signal is not None and self.signal.is_set()):
+            raise Obsolete("request no longer authorized")
+        left = min(limit, self.deadline) - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("model request time limit exceeded")
+        return left
+
+    def _writable(self, sock, limit):
+        # Wait outside the authority lock, even if the provider never reads.
+        with selectors.DefaultSelector() as poll:
+            poll.register(sock, selectors.EVENT_WRITE)
+            while not poll.select(min(0.1, self._remaining(limit))):
+                pass
+
+    def connect(self):
+        # Keep the original HTTP Host. Never give a resolver a chance to
+        # redirect localhost, or wait inside DNS during an office shutdown.
+        addresses = ("127.0.0.1", "::1") if self.host == "localhost" else (self.host,)
+        limit = time.monotonic() + self.timeout
+        for address in addresses:
+            self._remaining(limit)
+            family = socket.AF_INET6 if ":" in address else socket.AF_INET
+            sock = None
+            try:
+                sock = socket.socket(family, socket.SOCK_STREAM)
+                sock.setblocking(False)
+                code = sock.connect_ex((address, self.port))
+                if code in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EINTR):
+                    self._writable(sock, limit)
+                    code = sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+                if code:
+                    raise OSError(code, "cannot connect to loopback provider")
+                self._remaining(limit)
+                sock.settimeout(self.timeout)
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                self.sock = sock
+                return
+            except OSError as exc:
+                # A fallback is safe only before a request could be sent.
+                if address == addresses[-1] or exc.errno not in (
+                    errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL, errno.ECONNREFUSED
+                ):
+                    raise
+            finally:
+                if sock is not None and self.sock is not sock:
+                    sock.close()
+
+    def send(self, data):
+        # HTTPConnection.request sends headers and the encoded bytes separately.
+        # Recheck at each real write, even after a short write or backpressure.
+        sock = self.sock
+        if sock is None:
+            raise http.client.NotConnected()
+        gate = getattr(self.signal, "dispatch_lock", nullcontext())
+        limit = time.monotonic() + self.timeout
+        view = memoryview(data)
+        sock.setblocking(False)
+        try:
+            while view:
+                with gate:
+                    self._remaining(limit)
+                    try:
+                        sent = sock.send(view[:65536])
+                    except BlockingIOError:
+                        sent = None
+                if sent is None:
+                    self._writable(sock, limit)
+                elif not sent:
+                    raise ConnectionError("model socket closed during dispatch")
+                else:
+                    view = view[sent:]
+        finally:
+            sock.settimeout(self.timeout)
+
+
+@contextmanager
+def _response(conn, body, run, current, deadline):
+    """Keep one stalled HTTP stream interruptible through header and body reads."""
+    signal = run.get("_revoked")
+
+    def revoked():
+        return signal is not None and signal.is_set()
+
+    if revoked() or not current():
+        raise Obsolete("source version changed before request")
+    conn.connect()
+    if revoked() or not current():
+        raise Obsolete("source version changed during connect")
+
+    # http.client can detach a response from conn.sock at the end of headers.
+    # This descriptor stays attached to just that stream until the watcher exits.
+    with conn.sock.dup() as stream:
+        done = threading.Event()
+        stopped = None
+
+        def interrupt():
+            nonlocal stopped
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    stopped = TimeoutError("stream time limit exceeded")
+                    break
+                if done.wait(min(0.1, left)):
+                    return
+                try:
+                    if revoked() or not current():
+                        stopped = Obsolete("source version changed during stream")
+                        break
+                except Exception:
+                    stopped = Obsolete("cannot recheck current authority")
+                    break
+            with suppress(OSError):
+                stream.shutdown(socket.SHUT_RDWR)
+
+        watcher = threading.Thread(
+            target=interrupt, name="prytaneia-stream", daemon=True
+        )
+        watcher.start()
+        try:
+            try:
+                conn.request(
+                    "POST",
+                    "/v1/chat/completions",
+                    json.dumps(body).encode(),
+                    {"Content-Type": "application/json", "Accept": "text/event-stream"},
+                )
+                with conn.getresponse() as response:
+                    yield response
+            finally:
+                done.set()
+                watcher.join()
+        except Exception:
+            if stopped is not None:
+                raise stopped from None
+            raise
+        if stopped is not None:
+            raise stopped
+    if revoked() or not current():
+        raise Obsolete("source version changed before return")
+    if time.monotonic() >= deadline:
+        raise TimeoutError("stream time limit exceeded")
+
+
 class LocalChat:
     """Bare local OpenAI-compatible /v1/chat/completions, streamed over HTTP."""
+    uses_commit_signal = True
+
     def __init__(self, base, model, timeout=30, qwen_no_thinking=False, on_first_text=None):
         url = urlsplit(base)
         if (url.scheme != "http" or url.hostname not in {"localhost", "127.0.0.1", "::1"}
@@ -59,19 +219,16 @@ class LocalChat:
         self.name = "local-chat:" + model + (";qwen-no-thinking" if qwen_no_thinking else "")
 
     def generate(self, run, current):
-        conn = http.client.HTTPConnection(self.host, self.port, timeout=self.timeout)
         body = {"model": self.model, "messages": messages(run), "stream": True,
                 "temperature": 0, "max_tokens": 384}
         if self.qwen_no_thinking:
             body["chat_template_kwargs"] = {"enable_thinking": False}
         deadline = time.monotonic() + 3 * self.timeout
+        conn = _LoopbackConnection(
+            self.host, self.port, self.timeout, run.get("_revoked"), current, deadline
+        )
         pieces, size, finish = [], 0, None
-        try:
-            if not current():
-                raise Obsolete("source version changed before request")
-            conn.request("POST", "/v1/chat/completions", json.dumps(body).encode(),
-                         {"Content-Type": "application/json", "Accept": "text/event-stream"})
-            response = conn.getresponse()
+        with closing(conn), _response(conn, body, run, current, deadline) as response:
             if response.status != 200:
                 raise RuntimeError(f"Model service returned HTTP {response.status}")
             while True:
@@ -106,6 +263,9 @@ class LocalChat:
                         if size > 32000:
                             raise ValueError("model response is too long")
                         if part:
+                            # JSON permits escaped lone surrogates in a Python str.
+                            # Reject these before observation or publication.
+                            part.encode("utf-8")
                             if not pieces and self.on_first_text:
                                 if current():
                                     try: self.on_first_text(run, part)
@@ -113,5 +273,3 @@ class LocalChat:
                             pieces.append(part)
                     if choice.get("finish_reason") is not None:
                         finish = choice["finish_reason"]
-        finally:
-            conn.close()

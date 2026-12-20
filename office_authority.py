@@ -447,7 +447,7 @@ class Office(
             )
             self._finish_doc(run, answer, None)
             return None
-        signal = RevisionSignal()
+        signal = RevisionSignal(self.cv)
         self.native_claims[task] = (w["version"], signal)
         return dict(
             t,

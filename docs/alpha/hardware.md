@@ -4,6 +4,8 @@
 
 The deployment target is a Linux host with two RTX PRO 4000 Blackwell boards. Gemma 4 31B and Qwen 27B are candidates. Exact builds, quantization, backend and card placement remain open. The [candidate review](../prytaneia/model-selection.md) separates index sizes, logical cache estimates, actual tokenization and unmeasured runtime behavior. No candidate was loaded. Use `qa_model_candidates.py` for offline estimates and `qa_model_workload.py export` for a synthetic panel.
 
+The [target host check](../prytaneia/target-host.md) includes process memory limits, the two observed PCIe links, synthetic CUDA transfers in both directions and an independent ten-desk HTTP exercise. Use [the optional driver check](../../qa_gpu_pair.py) only on an authorized idle pair. The samples separate host staging and peer calls. Real model placement, collective communication and peak memory during inference remain unmeasured.
+
 All recipes below belong to their original experiments. The Qwen3 native page manager has a checkpoint-specific gate. The old Qwen4 launcher, tokenizer and layout checks cannot qualify any current candidate.
 
 ## Locked Qwen3 regression

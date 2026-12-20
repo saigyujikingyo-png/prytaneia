@@ -16,7 +16,7 @@ On a historical export of `c6e5f4a`, all **65 unit and integration tests passed*
 | Single-card Qwen3 regression | PASS on the pinned RTX PRO 4000 | [Actual GPU rows, arrays, traces and independent checker](../../benchmarks/alpha-v1/qwen3-gpu/README.md). Six physical pairs, four full-vocabulary comparisons, 15/15 private answers, six paired HTTP cases, 16 timing pairs and the historical prefix/kernel probes passed. The pressured revised request was faster in 8/8 pairs. Whole-scenario time did not improve consistently |
 | Candidate metadata | PASS on five public indexes and architecture configs. Static capacity and attention arithmetic only. | [Source pins](../../hardware/office-models.json) |
 | Candidate prompt transport | PASS on CPU for 192 synthetic requests per template, five configurations. A private loopback fixture verified a complete response followed by a truncated one without retry. | [Tokenizer results](../prytaneia/model-token-samples.json) and [protocol checks](../../test_prytaneia_candidates.py) |
-| Candidate inference | NOT_RUN | Gemma 4 31B and Qwen 27B. No live checkpoint, GPU request, model answer, concurrency result, private memory sharing or production decision. See [remaining tests](../prytaneia/model-selection.md). |
+| Candidate inference | NOT_RUN | Gemma 4 31B and Qwen 27B. No live candidate checkpoint, model answer, inference concurrency result, private memory sharing or production decision. See [remaining tests](../prytaneia/model-selection.md). |
 | A7. Historical Qwen4 on Spark | NOT_RUN for inference | One-GB10 smoke launcher, offline reviewed text path and pinned ARM image are supplied. No active Office allocation or model forward on GB10 was observed by the time of this report |
 | A7. Historical Qwen4 dual-board plan | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
 | Production release | NOT_RUN | No production traffic, external writes or company materials. Independent review, identity gateway, key storage, operational recovery and target capacity qualification are outstanding |
@@ -68,7 +68,20 @@ These are protocol tests on synthetic inputs with the model disabled. The [paire
 | Identity and concurrency | One successful take in a four-request race. Stale claims, wrong actors, lost routes and invalid slots refused. Private promises recover after restart. A prior backup stays fenced. | [Business states](../../test_prytaneia_followup.py), [recovery checks](../../test_prytaneia_followup_edges.py) |
 | Ten simultaneous readers | 200 HTTP reads across 20 waves. Exact priorities, complete membership and unchanged unrelated work checked. No throughput or production target inferred. | [Raw timings](../prytaneia/followup-load.json), [method](../../bench_followup.py) |
 
-The [scope and limits](../prytaneia/followup.md) cover the synthetic cases above. Real inboxes, business data, employee productivity, target-host speed and candidate model inference remain `NOT_RUN`.
+The [scope and limits](../prytaneia/followup.md) cover the synthetic cases above. Real inboxes, business data, employee productivity and candidate model inference remain `NOT_RUN`.
+
+## Hestia target host
+
+[Procedure and measurements](../prytaneia/target-host.md) and [sanitized synthetic samples](../prytaneia/host-samples.json) cover a separate Linux run. Schema 11 is unchanged.
+
+| Check | Observed | Remaining boundary |
+| --- | --- | --- |
+| [Revocation and malformed responses](../../test_prytaneia_interrupt.py) | PASS with stalled headers, partial bodies, rollback, trickled bytes and unencodable text | Server-side cancellation and memory reclamation require a real provider |
+| Transport edge cases | PASS. Revocation before request prevented delivery. After a 17-byte short write the unsent suffix was discarded. A synthetic disk sync failure prevented the entire batch from starting. The 320-connection exercise returned to its initial thread and file descriptor counts | No real model used. A process cannot retract bytes already accepted by the local OS |
+| [Parallel office work](../../qa_host_load.py) | PASS with two occupied slots and one paused 250 MiB upload. The next request finished after a revocation. The unrelated stream stayed live until cancelled. Restart preserved the four outcomes | Loopback, fixture replies, one bounded overlap trace |
+| [Model protocol](../../qa_model_loopback.py) | Four complete 192-input synthetic runs at requested widths 1, 4, 8 and 10. Injected failure left 1 unknown of 20 attempted and 172 unstarted | No inference, quality or model performance claim |
+| [Two GPUs](../../qa_gpu_pair.py) | First-run results retained with unchanged copier and GPU query. 252 full destination comparisons passed across three sizes and both directions, including 12 warmups | Copy API only. Physical route, collectives, model fit and sustained throughput unverified |
+| [Upgrade](../../qa_upgrade.py) and [recovery](../../qa_recovery.py) | Each original writer from v4 through v10 upgraded to v11 on the target host. Stale restore rejected | Synthetic stores. No production rollout or service-level objective |
 
 ## Backend verification
 
