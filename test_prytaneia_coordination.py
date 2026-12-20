@@ -274,23 +274,17 @@ class LinkedReleaseTests(CoordinationFixture):
                 fields.append(column)
             return sqlite3.SQLITE_OK
 
-        a.db.set_authorizer(observe)
-        try:
+        with self.observe_sql(observe):
             a.basis("editor", self.dest)
             a.handover("lead")
-        finally:
-            a.db.set_authorizer(None)
         self.assertNotIn("text", fields)
         self.ready()
-        a.db.set_authorizer(observe)
-        try:
+        with self.observe_sql(observe):
             a.handover("lead")
             a.handover("qa", include_released=True)
             self.assertNotIn("text", fields)
             a.basis("lead", self.dest)
             self.assertIn("text", fields)
-        finally:
-            a.db.set_authorizer(None)
 
     def test_second_actor_cannot_reuse_basis_or_make_a_release(self):
         a = self.app

@@ -2,8 +2,11 @@
 
 import http.client
 import json
+import sqlite3
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -29,6 +32,21 @@ class HttpFixture(Fixture):
 
         self.addCleanup(close)
 
+    @contextmanager
+    def observe_sql(self, callback):
+        """Temporarily record SQLite access on this fixture's private connection."""
+        db = self.app.db
+        db.set_authorizer(callback)
+        try:
+            yield
+        finally:
+            # Only Python 3.11+ accepts None to clear an authorizer. On 3.10
+            # discard the observer and leave the synthetic connection usable.
+            if sys.version_info >= (3, 11):
+                db.set_authorizer(None)
+            else:
+                db.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+
     def call(self, op, args, user="p0"):
         client = http.client.HTTPConnection(
             "127.0.0.1", self.server.server_port, timeout=4
@@ -50,6 +68,22 @@ class HttpFixture(Fixture):
 
 
 class SessionCommitTests(HttpFixture):
+    def test_sql_observer_leaves_next_statement_unobserved_after_exception(self):
+        events = []
+
+        def observe(code, *_):
+            events.append(code)
+            return sqlite3.SQLITE_OK
+
+        with self.assertRaisesRegex(RuntimeError, "early end"):
+            with self.observe_sql(observe):
+                self.app.db.execute("SELECT 17").fetchone()
+                raise RuntimeError("early end")
+        self.assertIn(sqlite3.SQLITE_SELECT, events)
+        events.clear()
+        self.assertEqual(self.app.db.execute("SELECT 18").fetchone()[0], 18)
+        self.assertEqual(events, [])
+
     def test_dead_session_at_commit_does_not_create_document_or_receipt(self):
         app = self.app
 
