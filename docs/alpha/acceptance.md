@@ -77,9 +77,10 @@ The [scope and limits](../prytaneia/followup.md) cover the synthetic cases above
 | Check | Observed | Remaining boundary |
 | --- | --- | --- |
 | [Revocation and malformed responses](../../test_prytaneia_interrupt.py) | PASS with stalled headers, partial bodies, rollback, trickled bytes and unencodable text | Server-side cancellation and memory reclamation require a real provider |
+| Transport edge cases | PASS. Revocation before request prevented delivery. After a 17-byte short write the unsent suffix was discarded. A synthetic disk sync failure prevented the entire batch from starting. The 320-connection exercise returned to its initial thread and file descriptor counts | No real model used. A process cannot retract bytes already accepted by the local OS |
 | [Parallel office work](../../qa_host_load.py) | PASS with two occupied slots and one paused 250 MiB upload. The next request finished after a revocation. The unrelated stream stayed live until cancelled. Restart preserved the four outcomes | Loopback, fixture replies, one bounded overlap trace |
 | [Model protocol](../../qa_model_loopback.py) | Four complete 192-input synthetic runs at requested widths 1, 4, 8 and 10. Injected failure left 1 unknown of 20 attempted and 172 unstarted | No inference, quality or model performance claim |
-| [Two GPUs](../../qa_gpu_pair.py) | 252 full destination comparisons passed across three sizes and both directions, including 12 warmups | Copy API only. Physical route, collectives, model fit and sustained throughput unverified |
+| [Two GPUs](../../qa_gpu_pair.py) | First-run results retained with unchanged copier and GPU query. 252 full destination comparisons passed across three sizes and both directions, including 12 warmups | Copy API only. Physical route, collectives, model fit and sustained throughput unverified |
 | [Upgrade](../../qa_upgrade.py) and [recovery](../../qa_recovery.py) | Each original writer from v4 through v10 upgraded to v11 on the target host. Stale restore rejected | Synthetic stores. No production rollout or service-level objective |
 
 ## Backend verification

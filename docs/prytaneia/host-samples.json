@@ -1,12 +1,12 @@
 {
   "cgroup_bytes": {
     "leaf": {
-      "current_bytes": 9232384,
+      "current_bytes": 8876032,
       "high_bytes": 3221225472,
       "max_bytes": 4294967296
     },
-    "observed_hard_headroom": 4285734912,
-    "observed_headroom": 3211993088
+    "observed_hard_headroom": 4286091264,
+    "observed_headroom": 3212349440
   },
   "coexistence": {
     "after_restart": {
@@ -31,18 +31,18 @@
     "gpu": "NOT_RUN",
     "model": "loopback fixture",
     "observer_clock_ns": {
-      "answer_seen": 415969619,
-      "cancel_start": 415971702,
-      "headers": 294821399,
-      "headers_eof": 395209955,
-      "normal": 402669043,
-      "partial": 295314730,
-      "partial_eof": 496022483,
-      "private_upload_paused": 299177964,
-      "private_upload_received": 1014932645,
-      "private_upload_resumed": 505975687,
-      "revoke_received": 345849954,
-      "revoke_start": 339820826
+      "answer_seen": 356713630,
+      "cancel_start": 356715584,
+      "headers": 234543841,
+      "headers_eof": 334747036,
+      "normal": 343836563,
+      "partial": 234855404,
+      "partial_eof": 435486759,
+      "private_upload_paused": 238531339,
+      "private_upload_received": 957697971,
+      "private_upload_resumed": 447443392,
+      "revoke_received": 284995343,
+      "revoke_start": 280660305
     },
     "private_file": {
       "bytes": 262144000,
@@ -56,102 +56,102 @@
     "synthetic": true,
     "while_stalled": [
       {
-        "connect_ns": 20609,
-        "ns": 1442975,
+        "connect_ns": 19536,
+        "ns": 1568417,
         "operation": "field.follow",
         "status": 200
       },
       {
-        "connect_ns": 18865,
-        "ns": 1936115,
+        "connect_ns": 73706,
+        "ns": 2652561,
         "operation": "field.set",
         "status": 200
       },
       {
-        "connect_ns": 21971,
-        "ns": 457835,
+        "connect_ns": 20508,
+        "ns": 545414,
         "operation": "inbox",
         "status": 200
       },
       {
-        "connect_ns": 18544,
-        "ns": 1760617,
+        "connect_ns": 36067,
+        "ns": 1981988,
         "operation": "create",
         "status": 200
       },
       {
-        "connect_ns": 19045,
-        "ns": 1935794,
+        "connect_ns": 70019,
+        "ns": 2040465,
         "operation": "draft",
         "status": 200
       },
       {
-        "connect_ns": 17002,
-        "ns": 1529937,
+        "connect_ns": 24385,
+        "ns": 1837792,
         "operation": "review",
         "status": 200
       },
       {
-        "connect_ns": 18484,
-        "ns": 1377512,
+        "connect_ns": 45905,
+        "ns": 1395598,
         "operation": "publish",
         "status": 200
       },
       {
-        "connect_ns": 41618,
-        "ns": 1254503,
+        "connect_ns": 36316,
+        "ns": 1302366,
         "operation": "workday.get",
         "status": 200
       },
       {
-        "connect_ns": 34234,
-        "ns": 1301110,
+        "connect_ns": 50984,
+        "ns": 1307506,
         "operation": "followup.preview",
         "status": 200
       },
       {
-        "connect_ns": 23805,
-        "ns": 7179386,
+        "connect_ns": 24034,
+        "ns": 7305063,
         "operation": "followup.take",
         "status": 200
       }
     ],
     "workday_reads_ns": {
       "after_restart": {
-        "alternate": 9479812,
-        "buyer": 9895699,
-        "export": 10427802,
-        "finance": 10249228,
-        "lead": 6362992,
-        "maker": 8319075,
-        "observer": 7643773,
-        "sales-a": 9995335,
-        "sales-b": 10334628,
-        "warehouse": 10260650
+        "alternate": 7725037,
+        "buyer": 8627738,
+        "export": 7961181,
+        "finance": 9009881,
+        "lead": 9058310,
+        "maker": 8826915,
+        "observer": 8352992,
+        "sales-a": 10409517,
+        "sales-b": 9847583,
+        "warehouse": 8907623
       },
       "both_busy": {
-        "alternate": 9576332,
-        "buyer": 9157841,
-        "export": 6119817,
-        "finance": 9745959,
-        "lead": 8475386,
-        "maker": 9147622,
-        "observer": 5416985,
-        "sales-a": 9054587,
-        "sales-b": 9337386,
-        "warehouse": 9470224
+        "alternate": 9625012,
+        "buyer": 9311605,
+        "export": 5374981,
+        "finance": 9547609,
+        "lead": 9239502,
+        "maker": 5253547,
+        "observer": 8943198,
+        "sales-a": 9751585,
+        "sales-b": 9186875,
+        "warehouse": 9278334
       },
       "one_volunteer": {
-        "alternate": 8460990,
-        "buyer": 8050693,
-        "export": 7581046,
-        "finance": 8629905,
-        "lead": 8834968,
-        "maker": 8718540,
-        "observer": 8591292,
-        "sales-a": 7838176,
-        "sales-b": 8527985,
-        "warehouse": 8253522
+        "alternate": 8009940,
+        "buyer": 7897092,
+        "export": 7165316,
+        "finance": 8353322,
+        "lead": 8144658,
+        "maker": 8162941,
+        "observer": 7070341,
+        "sales-a": 8138246,
+        "sales-b": 8183800,
+        "warehouse": 8023154
       }
     }
   },
@@ -160,7 +160,9 @@
       true,
       true
     ],
+    "copier_sha256": "f8aa41aa3d2e9cc51dc1c9fc18cd80470d95872862046631a5ca12fd2dfd30a3",
     "driver_route": "UNKNOWN",
+    "evidence_source_commit": "ca20363f8caa7bc2dd70e19a0baf06f015439c2a",
     "model": "RTX PRO 4000 Blackwell",
     "post_copy_link": [
       {
@@ -521,14 +523,14 @@
     ],
     "file_bytes": 262144000,
     "loopback_seconds_including_client_work": {
-      "concurrent": 1.85918,
-      "confirm_and_read_both_inboxes": 0.071199,
-      "download": 0.380568,
-      "draft": 0.566853,
-      "space.get": 0.445699,
-      "space.put": 0.527036
+      "concurrent": 1.819571,
+      "confirm_and_read_both_inboxes": 0.072011,
+      "download": 0.3681,
+      "draft": 0.635693,
+      "space.get": 0.44314,
+      "space.put": 0.512178
     },
-    "max_child_rss_kib": 42236,
+    "max_child_rss_kib": 40408,
     "oversize_prebody_rejections": 2,
     "payload_only_lower_bound_seconds_for_all_clients": {
       "10Gbps": 2.097152,
@@ -555,435 +557,435 @@
   "local_workday": {
     "desks": 10,
     "model": "off",
-    "p95_http_ns": 9351973,
+    "p95_http_ns": 9472776,
     "p95_per_stage_ns": {
-      "handling": 9044658,
-      "open": 11052224,
-      "released": 8122423,
-      "resumed": 9039699,
-      "waiting": 9371220
+      "handling": 9272106,
+      "open": 10901704,
+      "released": 7955926,
+      "resumed": 9078528,
+      "waiting": 9050486
     },
-    "p95_round_ns": 10509129,
+    "p95_round_ns": 10346078,
     "reads": 200,
     "samples": [
       {
         "ns": {
-          "alternate": 11368756,
-          "buyer": 10989347,
-          "export": 7593054,
-          "finance": 11052224,
-          "lead": 11151851,
-          "maker": 8841239,
-          "observer": 9933261,
-          "sales-a": 10883699,
-          "sales-b": 7091646,
-          "warehouse": 10718930
+          "alternate": 10644128,
+          "buyer": 10472662,
+          "export": 10179861,
+          "finance": 10801629,
+          "lead": 10907995,
+          "maker": 10547079,
+          "observer": 11143280,
+          "sales-a": 10659717,
+          "sales-b": 10901704,
+          "warehouse": 10630343
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 12760430,
+        "round_ns": 12297440,
         "stage": "open"
       },
       {
         "ns": {
-          "alternate": 8416744,
-          "buyer": 8161287,
-          "export": 7933921,
-          "finance": 7793589,
-          "lead": 6396686,
-          "maker": 8428736,
-          "observer": 5160684,
-          "sales-a": 6513774,
-          "sales-b": 6611848,
-          "warehouse": 7870863
+          "alternate": 7248520,
+          "buyer": 9171951,
+          "export": 9472776,
+          "finance": 9283578,
+          "lead": 9248412,
+          "maker": 8478050,
+          "observer": 5211810,
+          "sales-a": 9272106,
+          "sales-b": 8862400,
+          "warehouse": 8453876
         },
         "priority": {
           "alternate": 4,
           "lead": 2,
           "warehouse": 4
         },
-        "round_ns": 9370919,
+        "round_ns": 10346078,
         "stage": "handling"
       },
       {
         "ns": {
-          "alternate": 9081438,
-          "buyer": 9351973,
-          "export": 9264320,
-          "finance": 9077199,
-          "lead": 9341935,
-          "maker": 9073904,
-          "observer": 7991859,
-          "sales-a": 8946846,
-          "sales-b": 8704343,
-          "warehouse": 8794641
+          "alternate": 8904798,
+          "buyer": 8999322,
+          "export": 9050486,
+          "finance": 8963757,
+          "lead": 9388971,
+          "maker": 7916063,
+          "observer": 3804012,
+          "sales-a": 8982300,
+          "sales-b": 9301801,
+          "warehouse": 4977809
         },
         "priority": {
           "alternate": 4,
           "lead": 4,
           "warehouse": 2
         },
-        "round_ns": 10137854,
+        "round_ns": 10180894,
         "stage": "waiting"
       },
       {
         "ns": {
-          "alternate": 7110431,
-          "buyer": 7143693,
-          "export": 6901721,
-          "finance": 9003211,
-          "lead": 7076046,
-          "maker": 8820710,
-          "observer": 7492666,
-          "sales-a": 8660701,
-          "sales-b": 8722967,
-          "warehouse": 8976722
+          "alternate": 8501022,
+          "buyer": 8871677,
+          "export": 8464605,
+          "finance": 8908915,
+          "lead": 6446390,
+          "maker": 8588494,
+          "observer": 6582060,
+          "sales-a": 8638476,
+          "sales-b": 8241243,
+          "warehouse": 8765120
         },
         "priority": {
           "alternate": 4,
           "lead": 2,
           "warehouse": 4
         },
-        "round_ns": 9822443,
+        "round_ns": 9667685,
         "stage": "resumed"
       },
       {
         "ns": {
-          "alternate": 7652855,
-          "buyer": 7175923,
-          "export": 5603893,
-          "finance": 7367832,
-          "lead": 7197614,
-          "maker": 7492305,
-          "observer": 5240232,
-          "sales-a": 6092076,
-          "sales-b": 7457400,
-          "warehouse": 5255341
+          "alternate": 5678572,
+          "buyer": 5983425,
+          "export": 7609096,
+          "finance": 7485768,
+          "lead": 4674459,
+          "maker": 5791962,
+          "observer": 5944232,
+          "sales-a": 7173532,
+          "sales-b": 7111257,
+          "warehouse": 7672453
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 8313351,
+        "round_ns": 8532591,
         "stage": "released"
       },
       {
         "ns": {
-          "alternate": 6114317,
-          "buyer": 7440538,
-          "export": 7381308,
-          "finance": 7478339,
-          "lead": 4499577,
-          "maker": 7071879,
-          "observer": 6188647,
-          "sales-a": 7639069,
-          "sales-b": 7186694,
-          "warehouse": 7079262
+          "alternate": 6808648,
+          "buyer": 6996835,
+          "export": 7061946,
+          "finance": 3526590,
+          "lead": 5391221,
+          "maker": 7358373,
+          "observer": 7033814,
+          "sales-a": 7172730,
+          "sales-b": 7202586,
+          "warehouse": 7109964
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 8354818,
+        "round_ns": 8136740,
         "stage": "open"
       },
       {
         "ns": {
-          "alternate": 8229013,
-          "buyer": 8535136,
-          "export": 5316375,
-          "finance": 8361881,
-          "lead": 8118597,
-          "maker": 8309053,
-          "observer": 4171423,
-          "sales-a": 7495341,
-          "sales-b": 8443625,
-          "warehouse": 8277073
+          "alternate": 8141989,
+          "buyer": 7956597,
+          "export": 7833610,
+          "finance": 8348952,
+          "lead": 8549321,
+          "maker": 5544765,
+          "observer": 5466541,
+          "sales-a": 4197920,
+          "sales-b": 5174963,
+          "warehouse": 8544322
         },
         "priority": {
           "alternate": 2,
           "lead": 4,
           "warehouse": 4
         },
-        "round_ns": 9412788,
+        "round_ns": 9394010,
         "stage": "handling"
       },
       {
         "ns": {
-          "alternate": 7883747,
-          "buyer": 8096515,
-          "export": 7917000,
-          "finance": 7814869,
-          "lead": 7555103,
-          "maker": 7656933,
-          "observer": 6519957,
-          "sales-a": 3744674,
-          "sales-b": 3610374,
-          "warehouse": 8061630
+          "alternate": 7923707,
+          "buyer": 8545164,
+          "export": 6414330,
+          "finance": 7675849,
+          "lead": 7943283,
+          "maker": 8881495,
+          "observer": 8638706,
+          "sales-a": 8511101,
+          "sales-b": 8595036,
+          "warehouse": 8775549
         },
         "priority": {
           "alternate": 4,
           "lead": 4,
           "warehouse": 2
         },
-        "round_ns": 8927700,
+        "round_ns": 9622713,
         "stage": "waiting"
       },
       {
         "ns": {
-          "alternate": 4725269,
-          "buyer": 8464854,
-          "export": 8590769,
-          "finance": 8930355,
-          "lead": 4971691,
-          "maker": 8892233,
-          "observer": 8352774,
-          "sales-a": 8758574,
-          "sales-b": 8680297,
-          "warehouse": 8700515
+          "alternate": 8613631,
+          "buyer": 9016664,
+          "export": 9078528,
+          "finance": 8967985,
+          "lead": 6761711,
+          "maker": 9201125,
+          "observer": 8541607,
+          "sales-a": 8972833,
+          "sales-b": 5965883,
+          "warehouse": 9122830
         },
         "priority": {
           "alternate": 2,
           "lead": 4,
           "warehouse": 4
         },
-        "round_ns": 9751872,
+        "round_ns": 9987146,
         "stage": "resumed"
       },
       {
         "ns": {
-          "alternate": 7419609,
-          "buyer": 7240644,
-          "export": 5505058,
-          "finance": 5544201,
-          "lead": 7436801,
-          "maker": 7375166,
-          "observer": 5470423,
-          "sales-a": 4033154,
-          "sales-b": 3982800,
-          "warehouse": 7605276
+          "alternate": 6928098,
+          "buyer": 7485307,
+          "export": 7441998,
+          "finance": 7735029,
+          "lead": 7496257,
+          "maker": 7646615,
+          "observer": 6790975,
+          "sales-a": 5534497,
+          "sales-b": 6725996,
+          "warehouse": 7445644
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 8410583,
+        "round_ns": 8478160,
         "stage": "released"
       },
       {
         "ns": {
-          "alternate": 7586070,
-          "buyer": 7462950,
-          "export": 7381217,
-          "finance": 7832631,
-          "lead": 7946204,
-          "maker": 8150596,
-          "observer": 7946294,
-          "sales-a": 7100813,
-          "sales-b": 7966662,
-          "warehouse": 7037925
+          "alternate": 6702192,
+          "buyer": 7006183,
+          "export": 7298192,
+          "finance": 7008207,
+          "lead": 6761461,
+          "maker": 7276351,
+          "observer": 6514035,
+          "sales-a": 7059752,
+          "sales-b": 7047069,
+          "warehouse": 7219016
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 8842771,
+        "round_ns": 8009445,
         "stage": "open"
       },
       {
         "ns": {
-          "alternate": 7844133,
-          "buyer": 8704973,
-          "export": 7631455,
-          "finance": 8592834,
-          "lead": 7892564,
-          "maker": 8684114,
-          "observer": 7997049,
-          "sales-a": 7565311,
-          "sales-b": 8395825,
-          "warehouse": 8460706
+          "alternate": 8007281,
+          "buyer": 8564790,
+          "export": 8785758,
+          "finance": 8585148,
+          "lead": 8506192,
+          "maker": 8717042,
+          "observer": 8583816,
+          "sales-a": 8591039,
+          "sales-b": 3703617,
+          "warehouse": 8307876
         },
         "priority": {
           "alternate": 4,
           "lead": 2,
           "warehouse": 4
         },
-        "round_ns": 9548371,
+        "round_ns": 9611231,
         "stage": "handling"
       },
       {
         "ns": {
-          "alternate": 9106945,
-          "buyer": 9459325,
-          "export": 9384294,
-          "finance": 7400623,
-          "lead": 9371220,
-          "maker": 9127042,
-          "observer": 7200529,
-          "sales-a": 4637775,
-          "sales-b": 9303844,
-          "warehouse": 8900008
+          "alternate": 7039114,
+          "buyer": 7684575,
+          "export": 7717075,
+          "finance": 8007010,
+          "lead": 7461103,
+          "maker": 7599578,
+          "observer": 7424685,
+          "sales-a": 7632789,
+          "sales-b": 7928395,
+          "warehouse": 7896266
         },
         "priority": {
           "alternate": 4,
           "lead": 4,
           "warehouse": 2
         },
-        "round_ns": 10509129,
+        "round_ns": 8710409,
         "stage": "waiting"
       },
       {
         "ns": {
-          "alternate": 8932549,
-          "buyer": 9101595,
-          "export": 8971532,
-          "finance": 9039699,
-          "lead": 8390395,
-          "maker": 8983594,
-          "observer": 8164312,
-          "sales-a": 8897373,
-          "sales-b": 8224264,
-          "warehouse": 9049968
+          "alternate": 5566625,
+          "buyer": 8539543,
+          "export": 8266039,
+          "finance": 8498057,
+          "lead": 8086717,
+          "maker": 7382017,
+          "observer": 5787193,
+          "sales-a": 7965184,
+          "sales-b": 7375354,
+          "warehouse": 8335567
         },
         "priority": {
           "alternate": 4,
           "lead": 2,
           "warehouse": 4
         },
-        "round_ns": 9999405,
+        "round_ns": 9455013,
         "stage": "resumed"
       },
       {
         "ns": {
-          "alternate": 7821541,
-          "buyer": 7869831,
-          "export": 7337746,
-          "finance": 7767660,
-          "lead": 7926277,
-          "maker": 8137792,
-          "observer": 7532069,
-          "sales-a": 7485592,
-          "sales-b": 7038346,
-          "warehouse": 5786625
+          "alternate": 7388178,
+          "buyer": 6995543,
+          "export": 7540580,
+          "finance": 7646555,
+          "lead": 4872945,
+          "maker": 7591173,
+          "observer": 7563322,
+          "sales-a": 7488614,
+          "sales-b": 7171248,
+          "warehouse": 7459510
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 8904006,
+        "round_ns": 8438628,
         "stage": "released"
       },
       {
         "ns": {
-          "alternate": 8163601,
-          "buyer": 8055298,
-          "export": 7923822,
-          "finance": 5175741,
-          "lead": 7812604,
-          "maker": 8307459,
-          "observer": 5155313,
-          "sales-a": 8060137,
-          "sales-b": 5938438,
-          "warehouse": 7915136
+          "alternate": 7356790,
+          "buyer": 7479357,
+          "export": 7747051,
+          "finance": 7821638,
+          "lead": 7514912,
+          "maker": 7695175,
+          "observer": 7035327,
+          "sales-a": 7053050,
+          "sales-b": 7298252,
+          "warehouse": 7631988
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 9069956,
+        "round_ns": 8562937,
         "stage": "open"
       },
       {
         "ns": {
-          "alternate": 9112185,
-          "buyer": 9044658,
-          "export": 8902523,
-          "finance": 4321173,
-          "lead": 8389894,
-          "maker": 8948409,
-          "observer": 8037014,
-          "sales-a": 8108888,
-          "sales-b": 8788068,
-          "warehouse": 9204338
+          "alternate": 6563596,
+          "buyer": 8389817,
+          "export": 8263524,
+          "finance": 4756751,
+          "lead": 8361385,
+          "maker": 8179088,
+          "observer": 6076286,
+          "sales-a": 7779690,
+          "sales-b": 8117174,
+          "warehouse": 7551410
         },
         "priority": {
           "alternate": 2,
           "lead": 4,
           "warehouse": 4
         },
-        "round_ns": 10022699,
+        "round_ns": 9178633,
         "stage": "handling"
       },
       {
         "ns": {
-          "alternate": 7546837,
-          "buyer": 9195891,
-          "export": 8821010,
-          "finance": 8765206,
-          "lead": 8615926,
-          "maker": 7862277,
-          "observer": 8644680,
-          "sales-a": 8684795,
-          "sales-b": 3917468,
-          "warehouse": 8914165
+          "alternate": 7605029,
+          "buyer": 8092167,
+          "export": 7970754,
+          "finance": 8098679,
+          "lead": 7562730,
+          "maker": 7955285,
+          "observer": 6072540,
+          "sales-a": 6902842,
+          "sales-b": 7433973,
+          "warehouse": 7625366
         },
         "priority": {
           "alternate": 4,
           "lead": 4,
           "warehouse": 2
         },
-        "round_ns": 9953128,
+        "round_ns": 8962114,
         "stage": "waiting"
       },
       {
         "ns": {
-          "alternate": 7201210,
-          "buyer": 8120971,
-          "export": 8132833,
-          "finance": 7882485,
-          "lead": 8006246,
-          "maker": 7539955,
-          "observer": 8355499,
-          "sales-a": 7964468,
-          "sales-b": 8253108,
-          "warehouse": 8124227
+          "alternate": 8400176,
+          "buyer": 8666268,
+          "export": 8343763,
+          "finance": 7768891,
+          "lead": 8533292,
+          "maker": 7694774,
+          "observer": 8357818,
+          "sales-a": 8376232,
+          "sales-b": 7291069,
+          "warehouse": 8150756
         },
         "priority": {
           "alternate": 2,
           "lead": 4,
           "warehouse": 4
         },
-        "round_ns": 8989255,
+        "round_ns": 9516868,
         "stage": "resumed"
       },
       {
         "ns": {
-          "alternate": 7755267,
-          "buyer": 8218584,
-          "export": 7973055,
-          "finance": 7677972,
-          "lead": 8121411,
-          "maker": 8122423,
-          "observer": 7408889,
-          "sales-a": 8054146,
-          "sales-b": 6124136,
-          "warehouse": 6776957
+          "alternate": 8043207,
+          "buyer": 7955926,
+          "export": 7766287,
+          "finance": 7395842,
+          "lead": 5978276,
+          "maker": 7715402,
+          "observer": 3463243,
+          "sales-a": 7970594,
+          "sales-b": 7773650,
+          "warehouse": 7860079
         },
         "priority": {
           "alternate": 2,
           "lead": 2,
           "warehouse": 2
         },
-        "round_ns": 9016556,
+        "round_ns": 8986869,
         "stage": "released"
       }
     ],
@@ -1042,22 +1044,22 @@
       }
     ]
   },
-  "python_sources_sha256": "e8677df29a0907cbe4a258a25dec64431f84fc41d72995e3ae900f8a44ae7bb0",
+  "python_sources_sha256": "7cc84c147f4b375f6a491bd19f4e7e3f33f1a6b05822057fa70545b2eeeb9d6c",
   "record_updates": {
     "briefings": [
       {
         "changed": [],
         "ns": {
-          "desk0": 4988687,
-          "desk1": 9007671,
-          "desk2": 8567358,
-          "desk3": 9925949,
-          "desk4": 9277236,
-          "desk5": 9718731,
-          "desk6": 9087510,
-          "desk7": 8881225,
-          "lead": 9634644,
-          "planner": 6125112
+          "desk0": 9131846,
+          "desk1": 9122439,
+          "desk2": 5083936,
+          "desk3": 9754392,
+          "desk4": 9265472,
+          "desk5": 9225719,
+          "desk6": 8134531,
+          "desk7": 9337775,
+          "lead": 9538535,
+          "planner": 7707535
         },
         "repeat": 0,
         "revision": 0
@@ -1065,16 +1067,16 @@
       {
         "changed": [],
         "ns": {
-          "desk0": 7060100,
-          "desk1": 8593847,
-          "desk2": 8093452,
-          "desk3": 7849636,
-          "desk4": 8308444,
-          "desk5": 8474014,
-          "desk6": 8211082,
-          "desk7": 8105044,
-          "lead": 8492999,
-          "planner": 5441083
+          "desk0": 8663063,
+          "desk1": 8515191,
+          "desk2": 6022513,
+          "desk3": 8112170,
+          "desk4": 8714848,
+          "desk5": 8438200,
+          "desk6": 6123881,
+          "desk7": 5239092,
+          "lead": 8892696,
+          "planner": 5302299
         },
         "repeat": 1,
         "revision": 0
@@ -1082,16 +1084,16 @@
       {
         "changed": [],
         "ns": {
-          "desk0": 9233744,
-          "desk1": 7951947,
-          "desk2": 8988766,
-          "desk3": 8578359,
-          "desk4": 3952861,
-          "desk5": 9014093,
-          "desk6": 9180364,
-          "desk7": 9079435,
-          "lead": 8631338,
-          "planner": 8422598
+          "desk0": 8270651,
+          "desk1": 8270691,
+          "desk2": 6891533,
+          "desk3": 8242339,
+          "desk4": 8878380,
+          "desk5": 7841692,
+          "desk6": 8142445,
+          "desk7": 7757367,
+          "lead": 8333957,
+          "planner": 6193308
         },
         "repeat": 2,
         "revision": 0
@@ -1099,16 +1101,16 @@
       {
         "changed": [],
         "ns": {
-          "desk0": 8360923,
-          "desk1": 8252790,
-          "desk2": 7227944,
-          "desk3": 8294838,
-          "desk4": 8043930,
-          "desk5": 7500815,
-          "desk6": 8492959,
-          "desk7": 4811656,
-          "lead": 8623162,
-          "planner": 7685009
+          "desk0": 8144349,
+          "desk1": 7420566,
+          "desk2": 7876636,
+          "desk3": 8580171,
+          "desk4": 6714828,
+          "desk5": 8276361,
+          "desk6": 8621087,
+          "desk7": 8423292,
+          "lead": 8113181,
+          "planner": 6177700
         },
         "repeat": 3,
         "revision": 0
@@ -1116,16 +1118,16 @@
       {
         "changed": [],
         "ns": {
-          "desk0": 6120844,
-          "desk1": 8352106,
-          "desk2": 5995119,
-          "desk3": 8284689,
-          "desk4": 4155018,
-          "desk5": 5010568,
-          "desk6": 8045312,
-          "desk7": 8634845,
-          "lead": 8770598,
-          "planner": 6317632
+          "desk0": 8522465,
+          "desk1": 8678252,
+          "desk2": 6656600,
+          "desk3": 8159527,
+          "desk4": 8193640,
+          "desk5": 7793193,
+          "desk6": 7141684,
+          "desk7": 8219036,
+          "lead": 7876767,
+          "planner": 3979384
         },
         "repeat": 4,
         "revision": 0
@@ -1135,16 +1137,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 10457533,
-          "desk1": 9559484,
-          "desk2": 10359129,
-          "desk3": 10145099,
-          "desk4": 7058698,
-          "desk5": 10226641,
-          "desk6": 10609186,
-          "desk7": 7388504,
-          "lead": 10239976,
-          "planner": 10044160
+          "desk0": 10274004,
+          "desk1": 11043401,
+          "desk2": 7467968,
+          "desk3": 6449503,
+          "desk4": 10181254,
+          "desk5": 6152347,
+          "desk6": 6405142,
+          "desk7": 10107448,
+          "lead": 10858410,
+          "planner": 6940597
         },
         "repeat": 0,
         "revision": 10
@@ -1154,16 +1156,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 8352447,
-          "desk1": 8608606,
-          "desk2": 9693865,
-          "desk3": 9084707,
-          "desk4": 6470158,
-          "desk5": 6082713,
-          "desk6": 9544326,
-          "desk7": 8844316,
-          "lead": 9424050,
-          "planner": 6175587
+          "desk0": 7562022,
+          "desk1": 9374659,
+          "desk2": 9202021,
+          "desk3": 7904362,
+          "desk4": 8939387,
+          "desk5": 8971507,
+          "desk6": 9241063,
+          "desk7": 8782529,
+          "lead": 8142280,
+          "planner": 9490011
         },
         "repeat": 1,
         "revision": 10
@@ -1173,16 +1175,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 9443327,
-          "desk1": 8748838,
-          "desk2": 9361644,
-          "desk3": 9830611,
-          "desk4": 8491497,
-          "desk5": 9424241,
-          "desk6": 9250596,
-          "desk7": 9547151,
-          "lead": 9756943,
-          "planner": 8570445
+          "desk0": 9341447,
+          "desk1": 7283018,
+          "desk2": 8972318,
+          "desk3": 8889366,
+          "desk4": 9779323,
+          "desk5": 9661006,
+          "desk6": 8229291,
+          "desk7": 9303448,
+          "lead": 8713872,
+          "planner": 9560010
         },
         "repeat": 2,
         "revision": 10
@@ -1192,16 +1194,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 8776019,
-          "desk1": 8766501,
-          "desk2": 8763054,
-          "desk3": 9098212,
-          "desk4": 9184492,
-          "desk5": 9415124,
-          "desk6": 9221371,
-          "desk7": 9355002,
-          "lead": 8403582,
-          "planner": 6975372
+          "desk0": 9236083,
+          "desk1": 8884046,
+          "desk2": 9057255,
+          "desk3": 8425321,
+          "desk4": 8733168,
+          "desk5": 7558044,
+          "desk6": 8094142,
+          "desk7": 5063932,
+          "lead": 9103559,
+          "planner": 9188777
         },
         "repeat": 3,
         "revision": 10
@@ -1211,16 +1213,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 9011099,
-          "desk1": 8899731,
-          "desk2": 8674769,
-          "desk3": 8520020,
-          "desk4": 8914698,
-          "desk5": 8922002,
-          "desk6": 8437897,
-          "desk7": 8249014,
-          "lead": 8626129,
-          "planner": 3786450
+          "desk0": 8556593,
+          "desk1": 7968420,
+          "desk2": 8458803,
+          "desk3": 8296644,
+          "desk4": 8115511,
+          "desk5": 5754734,
+          "desk6": 8202911,
+          "desk7": 8367855,
+          "lead": 4728716,
+          "planner": 8401938
         },
         "repeat": 4,
         "revision": 10
@@ -1230,16 +1232,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 11410429,
-          "desk1": 11681216,
-          "desk2": 11541284,
-          "desk3": 10770863,
-          "desk4": 9844280,
-          "desk5": 12190989,
-          "desk6": 11657952,
-          "desk7": 11555000,
-          "lead": 6367168,
-          "planner": 11832028
+          "desk0": 6978123,
+          "desk1": 10242390,
+          "desk2": 11525936,
+          "desk3": 11869188,
+          "desk4": 11521237,
+          "desk5": 11786806,
+          "desk6": 7206754,
+          "desk7": 11352937,
+          "lead": 11846175,
+          "planner": 11692222
         },
         "repeat": 0,
         "revision": 50
@@ -1249,16 +1251,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 10171993,
-          "desk1": 10692968,
-          "desk2": 10496811,
-          "desk3": 10333705,
-          "desk4": 6765232,
-          "desk5": 10195026,
-          "desk6": 10220023,
-          "desk7": 10486812,
-          "lead": 8381074,
-          "planner": 9916174
+          "desk0": 10198108,
+          "desk1": 8967990,
+          "desk2": 8808106,
+          "desk3": 9208834,
+          "desk4": 9797850,
+          "desk5": 9070479,
+          "desk6": 8885889,
+          "desk7": 6076801,
+          "lead": 9493399,
+          "planner": 8073452
         },
         "repeat": 1,
         "revision": 50
@@ -1268,16 +1270,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 8127289,
-          "desk1": 9714888,
-          "desk2": 8674072,
-          "desk3": 10267361,
-          "desk4": 9622295,
-          "desk5": 9826827,
-          "desk6": 10000162,
-          "desk7": 10025459,
-          "lead": 9777856,
-          "planner": 9794246
+          "desk0": 9802309,
+          "desk1": 9645870,
+          "desk2": 5638133,
+          "desk3": 9807528,
+          "desk4": 9935353,
+          "desk5": 8765066,
+          "desk6": 9602009,
+          "desk7": 10070844,
+          "lead": 5384305,
+          "planner": 10119674
         },
         "repeat": 2,
         "revision": 50
@@ -1287,16 +1289,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 9052840,
-          "desk1": 9323115,
-          "desk2": 9861382,
-          "desk3": 10131467,
-          "desk4": 10252112,
-          "desk5": 10581509,
-          "desk6": 10418664,
-          "desk7": 7869888,
-          "lead": 10248055,
-          "planner": 8428422
+          "desk0": 9812638,
+          "desk1": 9890240,
+          "desk2": 9622237,
+          "desk3": 6506794,
+          "desk4": 8751121,
+          "desk5": 10101159,
+          "desk6": 9888787,
+          "desk7": 10070864,
+          "lead": 10400060,
+          "planner": 9583815
         },
         "repeat": 3,
         "revision": 50
@@ -1306,16 +1308,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 9059864,
-          "desk1": 9818572,
-          "desk2": 10662741,
-          "desk3": 10546844,
-          "desk4": 8476553,
-          "desk5": 10397776,
-          "desk6": 8171001,
-          "desk7": 9609401,
-          "lead": 9353994,
-          "planner": 4838990
+          "desk0": 10062879,
+          "desk1": 9945132,
+          "desk2": 9904878,
+          "desk3": 8758334,
+          "desk4": 9392754,
+          "desk5": 9704308,
+          "desk6": 9639428,
+          "desk7": 10602222,
+          "lead": 7989948,
+          "planner": 6354894
         },
         "repeat": 4,
         "revision": 50
@@ -1325,16 +1327,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 11049139,
-          "desk1": 12147833,
-          "desk2": 12962047,
-          "desk3": 13090076,
-          "desk4": 13264742,
-          "desk5": 9991179,
-          "desk6": 13409423,
-          "desk7": 11903676,
-          "lead": 12888469,
-          "planner": 13043249
+          "desk0": 14870148,
+          "desk1": 12339758,
+          "desk2": 14197637,
+          "desk3": 14453008,
+          "desk4": 13320307,
+          "desk5": 12861300,
+          "desk6": 14875087,
+          "desk7": 14396974,
+          "lead": 13116692,
+          "planner": 8937938
         },
         "repeat": 0,
         "revision": 100
@@ -1344,16 +1346,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 12222002,
-          "desk1": 11393583,
-          "desk2": 12851169,
-          "desk3": 12154165,
-          "desk4": 10732225,
-          "desk5": 12662997,
-          "desk6": 11705696,
-          "desk7": 12568811,
-          "lead": 10392280,
-          "planner": 5299713
+          "desk0": 12366586,
+          "desk1": 12229644,
+          "desk2": 11321117,
+          "desk3": 12312057,
+          "desk4": 12654098,
+          "desk5": 12382125,
+          "desk6": 11124494,
+          "desk7": 12474586,
+          "lead": 12118338,
+          "planner": 5804504
         },
         "repeat": 1,
         "revision": 100
@@ -1363,16 +1365,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 12835951,
-          "desk1": 9190211,
-          "desk2": 12625908,
-          "desk3": 9280880,
-          "desk4": 10047174,
-          "desk5": 12059809,
-          "desk6": 12368457,
-          "desk7": 9075706,
-          "lead": 7425820,
-          "planner": 12877568
+          "desk0": 11895327,
+          "desk1": 11963873,
+          "desk2": 11443183,
+          "desk3": 12202865,
+          "desk4": 10844808,
+          "desk5": 7362560,
+          "desk6": 12111166,
+          "desk7": 11705266,
+          "lead": 7476641,
+          "planner": 12393236
         },
         "repeat": 2,
         "revision": 100
@@ -1382,16 +1384,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 10856588,
-          "desk1": 11873029,
-          "desk2": 10837412,
-          "desk3": 11244644,
-          "desk4": 11277065,
-          "desk5": 10025583,
-          "desk6": 9819889,
-          "desk7": 11773252,
-          "lead": 11611570,
-          "planner": 11179362
+          "desk0": 11678888,
+          "desk1": 12180694,
+          "desk2": 12102880,
+          "desk3": 12037069,
+          "desk4": 11638823,
+          "desk5": 11457048,
+          "desk6": 10694440,
+          "desk7": 11307702,
+          "lead": 9878034,
+          "planner": 7850251
         },
         "repeat": 3,
         "revision": 100
@@ -1401,16 +1403,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 11984027,
-          "desk1": 12057153,
-          "desk2": 12148164,
-          "desk3": 11961024,
-          "desk4": 11572246,
-          "desk5": 11858262,
-          "desk6": 12340835,
-          "desk7": 11217073,
-          "lead": 10699173,
-          "planner": 10157790
+          "desk0": 12070530,
+          "desk1": 12539176,
+          "desk2": 6650396,
+          "desk3": 12812469,
+          "desk4": 12342142,
+          "desk5": 11845715,
+          "desk6": 12289916,
+          "desk7": 12507407,
+          "lead": 12566976,
+          "planner": 10702445
         },
         "repeat": 4,
         "revision": 100
@@ -1425,16 +1427,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 10584078,
-          "desk1": 12332208,
-          "desk2": 12170215,
-          "desk3": 11806965,
-          "desk4": 9614755,
-          "desk5": 11738097,
-          "desk6": 11442244,
-          "desk7": 12407820,
-          "lead": 11880664,
-          "planner": 12012591
+          "desk0": 13742607,
+          "desk1": 13905237,
+          "desk2": 11904365,
+          "desk3": 13243476,
+          "desk4": 13406337,
+          "desk5": 5644509,
+          "desk6": 13393092,
+          "desk7": 9895716,
+          "lead": 13555171,
+          "planner": 14116077
         },
         "repeat": 0,
         "revision": 101
@@ -1449,16 +1451,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 11476258,
-          "desk1": 11855868,
-          "desk2": 11414842,
-          "desk3": 11573610,
-          "desk4": 12207876,
-          "desk5": 6445527,
-          "desk6": 12235397,
-          "desk7": 11497607,
-          "lead": 11855116,
-          "planner": 9831540
+          "desk0": 10724026,
+          "desk1": 11188823,
+          "desk2": 9997144,
+          "desk3": 5581533,
+          "desk4": 11281294,
+          "desk5": 10906252,
+          "desk6": 11083629,
+          "desk7": 11465494,
+          "lead": 11500208,
+          "planner": 5405318
         },
         "repeat": 1,
         "revision": 101
@@ -1473,16 +1475,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 12947269,
-          "desk1": 13323233,
-          "desk2": 13308224,
-          "desk3": 13244455,
-          "desk4": 11446531,
-          "desk5": 13735794,
-          "desk6": 12793632,
-          "desk7": 13108931,
-          "lead": 13155318,
-          "planner": 12305588
+          "desk0": 10664886,
+          "desk1": 10571704,
+          "desk2": 10316192,
+          "desk3": 10931258,
+          "desk4": 10556566,
+          "desk5": 10469596,
+          "desk6": 9410581,
+          "desk7": 8996707,
+          "lead": 10677499,
+          "planner": 10436355
         },
         "repeat": 2,
         "revision": 101
@@ -1497,16 +1499,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 10160766,
-          "desk1": 9924093,
-          "desk2": 10653719,
-          "desk3": 11060580,
-          "desk4": 9908364,
-          "desk5": 10612281,
-          "desk6": 10877046,
-          "desk7": 10973026,
-          "lead": 7093770,
-          "planner": 8814298
+          "desk0": 10591240,
+          "desk1": 10649838,
+          "desk2": 5554483,
+          "desk3": 11065606,
+          "desk4": 10951535,
+          "desk5": 10129057,
+          "desk6": 11072478,
+          "desk7": 10772946,
+          "lead": 8369629,
+          "planner": 10693208
         },
         "repeat": 3,
         "revision": 101
@@ -1521,16 +1523,16 @@
           "planner"
         ],
         "ns": {
-          "desk0": 7697749,
-          "desk1": 9738086,
-          "desk2": 10155417,
-          "desk3": 10071550,
-          "desk4": 9921499,
-          "desk5": 8846177,
-          "desk6": 10216110,
-          "desk7": 9024842,
-          "lead": 9853412,
-          "planner": 9990348
+          "desk0": 11316620,
+          "desk1": 10767877,
+          "desk2": 10867761,
+          "desk3": 9247901,
+          "desk4": 10729225,
+          "desk5": 11115108,
+          "desk6": 11006818,
+          "desk7": 10058718,
+          "lead": 9866092,
+          "planner": 9792537
         },
         "repeat": 4,
         "revision": 101
@@ -1544,434 +1546,890 @@
     "fixture_only": true,
     "model": "off",
     "p95_briefing_ns": {
-      "0": 9634644,
-      "10": 10359129,
-      "100": 13090076,
-      "101": 13308224,
-      "50": 11681216
+      "0": 9337775,
+      "10": 10274004,
+      "100": 14453008,
+      "101": 13742607,
+      "50": 11786806
     },
-    "p95_note_publish_ns": 4627405,
+    "p95_note_publish_ns": 4569534,
     "publish": [
       {
-        "ns": 2746916,
+        "ns": 3008326,
         "revision": 1
       },
       {
-        "ns": 3247051,
+        "ns": 3142344,
         "revision": 2
       },
       {
-        "ns": 3170297,
+        "ns": 2853121,
         "revision": 3
       },
       {
-        "ns": 2939446,
+        "ns": 3165156,
         "revision": 4
       },
       {
-        "ns": 3267098,
+        "ns": 3589507,
         "revision": 5
       },
       {
-        "ns": 3413382,
+        "ns": 2852250,
         "revision": 6
       },
       {
-        "ns": 3392733,
+        "ns": 2655289,
         "revision": 7
       },
       {
-        "ns": 3385049,
+        "ns": 3315463,
         "revision": 8
       },
       {
-        "ns": 2939797,
+        "ns": 3412251,
         "revision": 9
       },
       {
-        "ns": 2828679,
+        "ns": 2898677,
         "revision": 10
       },
       {
-        "ns": 3324345,
+        "ns": 3344207,
         "revision": 11
       },
       {
-        "ns": 2903219,
+        "ns": 2821916,
         "revision": 12
       },
       {
-        "ns": 2968611,
+        "ns": 2955271,
         "revision": 13
       },
       {
-        "ns": 3384358,
+        "ns": 3489114,
         "revision": 14
       },
       {
-        "ns": 2972518,
+        "ns": 2949561,
         "revision": 15
       },
       {
-        "ns": 3614889,
+        "ns": 3329160,
         "revision": 16
       },
       {
-        "ns": 3480417,
+        "ns": 3421561,
         "revision": 17
       },
       {
-        "ns": 3396832,
+        "ns": 2883460,
         "revision": 18
       },
       {
-        "ns": 3635327,
+        "ns": 3749354,
         "revision": 19
       },
       {
-        "ns": 3510464,
+        "ns": 3598077,
         "revision": 20
       },
       {
-        "ns": 3343331,
+        "ns": 3583930,
         "revision": 21
       },
       {
-        "ns": 3546571,
+        "ns": 4285282,
         "revision": 22
       },
       {
-        "ns": 2982978,
+        "ns": 2993613,
         "revision": 23
       },
       {
-        "ns": 3535892,
+        "ns": 3523420,
         "revision": 24
       },
       {
-        "ns": 3773516,
+        "ns": 3808405,
         "revision": 25
       },
       {
-        "ns": 3337551,
+        "ns": 3128963,
         "revision": 26
       },
       {
-        "ns": 2959193,
+        "ns": 2951417,
         "revision": 27
       },
       {
-        "ns": 3628165,
+        "ns": 3598568,
         "revision": 28
       },
       {
-        "ns": 3622825,
+        "ns": 3551152,
         "revision": 29
       },
       {
-        "ns": 3532305,
+        "ns": 3569045,
         "revision": 30
       },
       {
-        "ns": 3728262,
+        "ns": 3527468,
         "revision": 31
       },
       {
-        "ns": 3652750,
+        "ns": 3605391,
         "revision": 32
       },
       {
-        "ns": 3091712,
+        "ns": 3155643,
         "revision": 33
       },
       {
-        "ns": 3748270,
+        "ns": 3607397,
         "revision": 34
       },
       {
-        "ns": 3161452,
+        "ns": 3322552,
         "revision": 35
       },
       {
-        "ns": 4308186,
+        "ns": 3927166,
         "revision": 36
       },
       {
-        "ns": 3686664,
+        "ns": 4192385,
         "revision": 37
       },
       {
-        "ns": 3712693,
+        "ns": 4278644,
         "revision": 38
       },
       {
-        "ns": 4673440,
+        "ns": 3868028,
         "revision": 39
       },
       {
-        "ns": 3502931,
+        "ns": 3443806,
         "revision": 40
       },
       {
-        "ns": 3373678,
+        "ns": 4042199,
         "revision": 41
       },
       {
-        "ns": 4101800,
+        "ns": 3655667,
         "revision": 42
       },
       {
-        "ns": 3276948,
+        "ns": 3507224,
         "revision": 43
       },
       {
-        "ns": 3650236,
+        "ns": 3900358,
         "revision": 44
       },
       {
-        "ns": 3769028,
+        "ns": 3806024,
         "revision": 45
       },
       {
-        "ns": 3920221,
+        "ns": 3896120,
         "revision": 46
       },
       {
-        "ns": 3849820,
+        "ns": 4032362,
         "revision": 47
       },
       {
-        "ns": 4414736,
+        "ns": 4217173,
         "revision": 48
       },
       {
-        "ns": 3576278,
+        "ns": 3774247,
         "revision": 49
       },
       {
-        "ns": 3643915,
+        "ns": 3625322,
         "revision": 50
       },
       {
-        "ns": 3830203,
+        "ns": 3944541,
         "revision": 51
       },
       {
-        "ns": 4612155,
+        "ns": 4020351,
         "revision": 52
       },
       {
-        "ns": 4158727,
+        "ns": 3937759,
         "revision": 53
       },
       {
-        "ns": 3736178,
+        "ns": 4092625,
         "revision": 54
       },
       {
-        "ns": 3914020,
+        "ns": 3640041,
         "revision": 55
       },
       {
-        "ns": 4214081,
+        "ns": 4308694,
         "revision": 56
       },
       {
-        "ns": 3833710,
+        "ns": 3985127,
         "revision": 57
       },
       {
-        "ns": 3952041,
+        "ns": 3926008,
         "revision": 58
       },
       {
-        "ns": 3839761,
+        "ns": 3977544,
         "revision": 59
       },
       {
-        "ns": 4208291,
+        "ns": 3733904,
         "revision": 60
       },
       {
-        "ns": 3752538,
+        "ns": 4159660,
         "revision": 61
       },
       {
-        "ns": 4095510,
+        "ns": 3880546,
         "revision": 62
       },
       {
-        "ns": 3790680,
+        "ns": 4139092,
         "revision": 63
       },
       {
-        "ns": 4307757,
+        "ns": 3792634,
         "revision": 64
       },
       {
-        "ns": 4182723,
+        "ns": 4354239,
         "revision": 65
       },
       {
-        "ns": 4299501,
+        "ns": 4414812,
         "revision": 66
       },
       {
-        "ns": 3697535,
+        "ns": 4173036,
         "revision": 67
       },
       {
-        "ns": 4204413,
+        "ns": 4201969,
         "revision": 68
       },
       {
-        "ns": 3902348,
+        "ns": 3853277,
         "revision": 69
       },
       {
-        "ns": 4627405,
+        "ns": 4305140,
         "revision": 70
       },
       {
-        "ns": 3896327,
+        "ns": 3706557,
         "revision": 71
       },
       {
-        "ns": 4070794,
+        "ns": 4232526,
         "revision": 72
       },
       {
-        "ns": 4121809,
+        "ns": 4117785,
         "revision": 73
       },
       {
-        "ns": 4180970,
+        "ns": 4331840,
         "revision": 74
       },
       {
-        "ns": 4027874,
+        "ns": 4234902,
         "revision": 75
       },
       {
-        "ns": 4446487,
+        "ns": 4350065,
         "revision": 76
       },
       {
-        "ns": 4138200,
+        "ns": 4286677,
         "revision": 77
       },
       {
-        "ns": 3870710,
+        "ns": 4016159,
         "revision": 78
       },
       {
-        "ns": 4294392,
+        "ns": 4621295,
         "revision": 79
       },
       {
-        "ns": 4101753,
+        "ns": 3925752,
         "revision": 80
       },
       {
-        "ns": 4028636,
+        "ns": 3971738,
         "revision": 81
       },
       {
-        "ns": 4346259,
+        "ns": 4086841,
         "revision": 82
       },
       {
-        "ns": 4894725,
+        "ns": 4353392,
         "revision": 83
       },
       {
-        "ns": 4032343,
+        "ns": 3984121,
         "revision": 84
       },
       {
-        "ns": 4264587,
+        "ns": 4384560,
         "revision": 85
       },
       {
-        "ns": 4112182,
+        "ns": 4015660,
         "revision": 86
       },
       {
-        "ns": 4617987,
+        "ns": 4772125,
         "revision": 87
       },
       {
-        "ns": 4117923,
+        "ns": 4105165,
         "revision": 88
       },
       {
-        "ns": 4339346,
+        "ns": 4127887,
         "revision": 89
       },
       {
-        "ns": 4418395,
+        "ns": 4208115,
         "revision": 90
       },
       {
-        "ns": 4251422,
+        "ns": 4457756,
         "revision": 91
       },
       {
-        "ns": 4497382,
+        "ns": 5297787,
         "revision": 92
       },
       {
-        "ns": 4845374,
+        "ns": 5224832,
         "revision": 93
       },
       {
-        "ns": 4117432,
+        "ns": 3902853,
         "revision": 94
       },
       {
-        "ns": 4352933,
+        "ns": 4444733,
         "revision": 95
       },
       {
-        "ns": 4240602,
+        "ns": 4433012,
         "revision": 96
       },
       {
-        "ns": 4365846,
+        "ns": 4173804,
         "revision": 97
       },
       {
-        "ns": 4190869,
+        "ns": 4569534,
         "revision": 98
       },
       {
-        "ns": 4764161,
+        "ns": 5016710,
         "revision": 99
       },
       {
-        "ns": 4643747,
+        "ns": 4059092,
         "revision": 100
       },
       {
-        "ns": 4484278,
+        "ns": 4627512,
         "revision": 101
       }
     ],
     "users": 10
   },
   "restore": {
-    "backup_ns": 3660561,
+    "backup_ns": 3687839,
     "checkpoint": 7,
     "object_bytes": 131072,
     "objects": 1,
-    "restore_to_verified_read_ns": 6638867,
+    "restore_to_verified_read_ns": 6658393,
     "result": "PASS",
     "revoked_read_denied": true,
     "stale_restore_fenced": true
   },
   "source_count": 129,
   "synthetic": true,
-  "tests": 621,
+  "tests": 631,
+  "transport_checks": {
+    "ascii_locale_tests": 6,
+    "revocation": {
+      "mount_root": {
+        "expected_GiB": 1,
+        "reported_headroom_GiB": 1
+      },
+      "named_lookups": 0,
+      "post_revoke": {
+        "peer_reads": 0,
+        "published": 0
+      },
+      "signal_free": {
+        "observed_exception": "Obsolete",
+        "wait_ns": 100428424
+      }
+    },
+    "synthetic_socket_stress": {
+      "after": [
+        4,
+        1,
+        0
+      ],
+      "batches": [
+        {
+          "batch": 0,
+          "first_cut_ns": [
+            95319809,
+            95733930,
+            95862547
+          ],
+          "second_cut_ns": [
+            187465,
+            512783,
+            674902
+          ]
+        },
+        {
+          "batch": 1,
+          "first_cut_ns": [
+            98187213,
+            96976215,
+            97146899
+          ],
+          "second_cut_ns": [
+            99945759,
+            99334755,
+            99198364
+          ]
+        },
+        {
+          "batch": 2,
+          "first_cut_ns": [
+            96613928,
+            96197783,
+            96066581
+          ],
+          "second_cut_ns": [
+            100593799,
+            593101,
+            100660381
+          ]
+        },
+        {
+          "batch": 3,
+          "first_cut_ns": [
+            96642771,
+            96931522,
+            96972938
+          ],
+          "second_cut_ns": [
+            100604828,
+            100366710,
+            935221
+          ]
+        },
+        {
+          "batch": 4,
+          "first_cut_ns": [
+            96229311,
+            96620040,
+            96105623
+          ],
+          "second_cut_ns": [
+            531278,
+            99409131,
+            337181
+          ]
+        },
+        {
+          "batch": 5,
+          "first_cut_ns": [
+            96567922,
+            96664941,
+            96791684
+          ],
+          "second_cut_ns": [
+            99575912,
+            527832,
+            100760211
+          ]
+        },
+        {
+          "batch": 6,
+          "first_cut_ns": [
+            96631503,
+            97698306,
+            96675875
+          ],
+          "second_cut_ns": [
+            265348,
+            99749214,
+            99718758
+          ]
+        },
+        {
+          "batch": 7,
+          "first_cut_ns": [
+            95890726,
+            95799929,
+            96344972
+          ],
+          "second_cut_ns": [
+            139046,
+            459636,
+            1362086
+          ]
+        },
+        {
+          "batch": 8,
+          "first_cut_ns": [
+            97161666,
+            97409301,
+            96458442
+          ],
+          "second_cut_ns": [
+            99972842,
+            100012365,
+            99128138
+          ]
+        },
+        {
+          "batch": 9,
+          "first_cut_ns": [
+            96354516,
+            96271583,
+            97207606
+          ],
+          "second_cut_ns": [
+            100724368,
+            100753972,
+            100689904
+          ]
+        },
+        {
+          "batch": 10,
+          "first_cut_ns": [
+            96390526,
+            96918117,
+            98189506
+          ],
+          "second_cut_ns": [
+            99009666,
+            99143072,
+            99455226
+          ]
+        },
+        {
+          "batch": 11,
+          "first_cut_ns": [
+            96595050,
+            97192419,
+            96656132
+          ],
+          "second_cut_ns": [
+            121704,
+            511552,
+            95166
+          ]
+        },
+        {
+          "batch": 12,
+          "first_cut_ns": [
+            96472848,
+            97040983,
+            96794019
+          ],
+          "second_cut_ns": [
+            100502667,
+            99944861,
+            100254200
+          ]
+        },
+        {
+          "batch": 13,
+          "first_cut_ns": [
+            97733316,
+            96286203,
+            97854489
+          ],
+          "second_cut_ns": [
+            98504690,
+            98389178,
+            99557948
+          ]
+        },
+        {
+          "batch": 14,
+          "first_cut_ns": [
+            96571259,
+            96540723,
+            96638984
+          ],
+          "second_cut_ns": [
+            100733558,
+            99893963,
+            100296103
+          ]
+        },
+        {
+          "batch": 15,
+          "first_cut_ns": [
+            96878585,
+            96594863,
+            96485071
+          ],
+          "second_cut_ns": [
+            552406,
+            99628534,
+            585878
+          ]
+        },
+        {
+          "batch": 16,
+          "first_cut_ns": [
+            95479131,
+            96813206,
+            96029003
+          ],
+          "second_cut_ns": [
+            99537812,
+            99935844,
+            485934
+          ]
+        },
+        {
+          "batch": 17,
+          "first_cut_ns": [
+            96151044,
+            96261417,
+            96664228
+          ],
+          "second_cut_ns": [
+            306003,
+            1345155,
+            100571465
+          ]
+        },
+        {
+          "batch": 18,
+          "first_cut_ns": [
+            96405396,
+            95829376,
+            96372636
+          ],
+          "second_cut_ns": [
+            100992957,
+            100292789,
+            100733880
+          ]
+        },
+        {
+          "batch": 19,
+          "first_cut_ns": [
+            96604237,
+            96473967,
+            97188752
+          ],
+          "second_cut_ns": [
+            92009,
+            100330721,
+            100408765
+          ]
+        },
+        {
+          "batch": 20,
+          "first_cut_ns": [
+            95452767,
+            96447077,
+            95593727
+          ],
+          "second_cut_ns": [
+            247065,
+            1043440,
+            614912
+          ]
+        },
+        {
+          "batch": 21,
+          "first_cut_ns": [
+            97817749,
+            97033906,
+            97181458
+          ],
+          "second_cut_ns": [
+            100491059,
+            100033568,
+            100305298
+          ]
+        },
+        {
+          "batch": 22,
+          "first_cut_ns": [
+            97019622,
+            96921171,
+            96313112
+          ],
+          "second_cut_ns": [
+            99801118,
+            71973,
+            282570
+          ]
+        },
+        {
+          "batch": 23,
+          "first_cut_ns": [
+            96360659,
+            96779159,
+            96835653
+          ],
+          "second_cut_ns": [
+            99711143,
+            100441617,
+            99785129
+          ]
+        },
+        {
+          "batch": 24,
+          "first_cut_ns": [
+            96581477,
+            96288778,
+            97226584
+          ],
+          "second_cut_ns": [
+            333714,
+            100427159,
+            100217003
+          ]
+        },
+        {
+          "batch": 25,
+          "first_cut_ns": [
+            96101523,
+            95700414,
+            96178995
+          ],
+          "second_cut_ns": [
+            85477,
+            100473916,
+            745311
+          ]
+        },
+        {
+          "batch": 26,
+          "first_cut_ns": [
+            96980944,
+            97033952,
+            97303899
+          ],
+          "second_cut_ns": [
+            99574379,
+            99796317,
+            375281
+          ]
+        },
+        {
+          "batch": 27,
+          "first_cut_ns": [
+            95886994,
+            96470497,
+            96691815
+          ],
+          "second_cut_ns": [
+            100116128,
+            99958457,
+            100055025
+          ]
+        },
+        {
+          "batch": 28,
+          "first_cut_ns": [
+            96603875,
+            96367109,
+            97168223
+          ],
+          "second_cut_ns": [
+            99585464,
+            333944,
+            100123945
+          ]
+        },
+        {
+          "batch": 29,
+          "first_cut_ns": [
+            97784858,
+            96629883,
+            96576915
+          ],
+          "second_cut_ns": [
+            99544588,
+            98976523,
+            99302993
+          ]
+        },
+        {
+          "batch": 30,
+          "first_cut_ns": [
+            97377827,
+            96986867,
+            96796537
+          ],
+          "second_cut_ns": [
+            99825262,
+            99753600,
+            100030209
+          ]
+        },
+        {
+          "batch": 31,
+          "first_cut_ns": [
+            96343856,
+            96126246,
+            97032483
+          ],
+          "second_cut_ns": [
+            99889308,
+            99650148,
+            99590368
+          ]
+        }
+      ],
+      "before": [
+        4,
+        1,
+        0
+      ],
+      "complete": 96,
+      "fixture": true,
+      "interrupted": 192,
+      "invalid": 32,
+      "requests": 320,
+      "sibling_intact": 96,
+      "source_python_sha256": "7cc84c147f4b375f6a491bd19f4e7e3f33f1a6b05822057fa70545b2eeeb9d6c",
+      "workers": 10
+    }
+  },
   "v11_from": [
     4,
     5,
