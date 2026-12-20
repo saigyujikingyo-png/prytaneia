@@ -1,0 +1,90 @@
+{
+  "git": {
+    "clean": 9261,
+    "combinations": 19683,
+    "conflicting": 10422,
+    "one_field_calls": 27,
+    "version": "git version 2.43.0"
+  },
+  "matched_final_orders": 6,
+  "observations": {
+    "review_all_first": {
+      "already_current": 6,
+      "conflict": 12,
+      "distinct_candidates": 66,
+      "new_reviews": 66,
+      "old_publications_blocked": 54,
+      "ready": 36,
+      "reopened_orders": 6,
+      "reviewed_changes_published": 36,
+      "reviews_superseded_before_publication": 30,
+      "stale_confirmations_blocked": 30,
+      "unreviewed_blocked": 66
+    },
+    "review_at_publication": {
+      "already_current": 6,
+      "conflict": 12,
+      "distinct_candidates": 36,
+      "new_reviews": 36,
+      "old_publications_blocked": 54,
+      "ready": 36,
+      "reopened_orders": 6,
+      "reviewed_changes_published": 36,
+      "reviews_superseded_before_publication": 0,
+      "stale_confirmations_blocked": 30,
+      "unreviewed_blocked": 36
+    }
+  },
+  "people": 10,
+  "scope": "synthetic HTTP loopback with inference off, rotated first publisher and alternating schedules",
+  "service_exits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "settings": {
+    "journal_mode": "delete",
+    "locking_mode": "exclusive",
+    "synchronous": 2
+  },
+  "sqlite": "3.45.1",
+  "successful_http": {
+    "review_all_first": {
+      "receipt_retry": {
+        "n": 66,
+        "p95_ms": 6.431142
+      },
+      "record.merge.create": {
+        "n": 66,
+        "p95_ms": 28.566826
+      },
+      "record.merge.plan": {
+        "n": 84,
+        "p95_ms": 16.755115
+      }
+    },
+    "review_at_publication": {
+      "receipt_retry": {
+        "n": 36,
+        "p95_ms": 1.772236
+      },
+      "record.merge.create": {
+        "n": 36,
+        "p95_ms": 17.992695
+      },
+      "record.merge.plan": {
+        "n": 84,
+        "p95_ms": 16.03467
+      }
+    }
+  }
+}

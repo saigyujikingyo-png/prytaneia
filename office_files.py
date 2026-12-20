@@ -493,6 +493,8 @@ class Files:
         source = scalar(source)
         if parent is not None:
             ident(parent)
+        if source.startswith("merge:"):
+            fail(400, "Merge origins are assigned by the service")
         if source.startswith("workspace:") != (source_check is not None):
             fail(400, "Workspace origins are assigned by the service")
         with self.cv:
