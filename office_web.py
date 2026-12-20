@@ -15,6 +15,7 @@ from pathlib import Path
 
 from central import Rejected, encode
 from office_authority import Office, Offline
+from office_models import PROFILES, ProfileChat
 import office_intake
 import office_drafts
 from office_erp import Observation, guard_observation, observe
@@ -84,6 +85,8 @@ ROUTES = {
     "requests": ("doc", ""),
     "decide": ("doc request approve nonce", ""),
     "watch": ("doc question selector pinned topics ttl budget nonce", ""),
+    "watch.switches": ("", ""),
+    "watch.switch": ("task pin nonce", ""),
     "cancel": ("task nonce", ""),
     "task": ("task", ""),
     "tasks": ("", ""),
@@ -149,6 +152,7 @@ READS = {
     "requests",
     "task",
     "tasks",
+    "watch.switches",
     "inbox",
     "inbox.page",
     "space.list",
@@ -366,6 +370,8 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         "requests": a.requests,
         "decide": a.decide,
         "watch": a.watch,
+        "watch.switches": a.watch_switches,
+        "watch.switch": a.switch_watch,
         "cancel": a.cancel,
         "task": a.report,
         "inbox": a.messages,
@@ -887,7 +893,7 @@ def main():
             r.add_argument("--port", type=int, default=8788)
             r.add_argument(
                 "--model",
-                choices=("reference", "off", "native", "http", "gemma"),
+                choices=("reference", "off", "native", "http", *PROFILES),
                 default="reference",
             )
             r.add_argument("--gateway-key", type=Path)
@@ -968,20 +974,22 @@ def main():
                 startup=150,
             )
         )
-    if getattr(args, "model", None) == "gemma":
-        from office_gemma import GemmaChat
-
+    if getattr(args, "model", None) in PROFILES:
         if not args.http_synthetic_only:
-            p.error("Gemma requires --http-synthetic-only and a synthetic store")
+            p.error(
+                "Local profiles require --http-synthetic-only and a synthetic store"
+            )
         if (
             args.served_model is not None
             or args.weights is not None
             or hasattr(args, "context")
             or hasattr(args, "output_budget")
         ):
-            p.error("Gemma uses a fixed model, revision and generation settings")
+            p.error(
+                "Local profiles use a fixed model, revision and generation settings"
+            )
         try:
-            engine = GemmaChat(args.base_url)
+            engine = ProfileChat(args.base_url, args.model)
         except ValueError as exc:
             p.error(str(exc))
     if getattr(args, "model", None) == "http":

@@ -17,7 +17,8 @@ from office_coordination import Coordination
 from office_fields import FIELD_ADAPTERS, Fields, shipment_alert, shipment_status
 from office_files import Files, fail, finite, scalar, sha
 from office_schema import VERSION, migrate, backup_legacy
-from office_storage import Objects, object_limit, private_dir
+from office_models import PROFILE_NAMES, ProfileChat
+from office_storage import DIGEST, Objects, object_limit, private_dir
 from office_tools import Tools
 
 
@@ -98,6 +99,20 @@ class Office(
                 "UPDATE proposals SET state='unknown' WHERE state='inflight'"
             )
 
+    def _latest_topic(self, doc, topic, *, metadata_only=False):
+        fields = "id" if metadata_only else "id,topic,author,text"
+        return self.one(
+            f"""SELECT {fields} FROM events WHERE subject=? AND topic=?
+                AND audience='office' ORDER BY id DESC LIMIT 1""",
+            (doc, topic),
+        )
+
+    @staticmethod
+    def _input_signature(v, ids):
+        if v is None or None in ids:
+            return "waiting"
+        return sha(encode([v, ids]).encode())
+
     def _signature(
         self, actor, doc, selector, pinned, topics, *, require=False, confirmer=None
     ):
@@ -125,10 +140,7 @@ class Office(
                 ):
                     return "waiting", v, []
             else:
-                r = self.one(
-                    "SELECT id,topic,author,text FROM events WHERE subject=? AND topic=? AND audience='office' ORDER BY id DESC LIMIT 1",
-                    (doc, topic),
-                )
+                r = self._latest_topic(doc, topic)
             if not r:
                 # Deterministic tools can still read the selected formal document.
                 # The missing fact prevents generation until the task wakes up.
@@ -138,11 +150,11 @@ class Office(
             return "waiting", None, []
         if selector == "shipment" and shipment_status(facts)[0] != "conflict":
             return "waiting", v, facts
-        return sha(encode([v, [f["id"] for f in facts]]).encode()), v, facts
+        return self._input_signature(v, [f["id"] for f in facts]), v, facts
 
     def _work_info(self, task):
         w = self.one(
-            """SELECT t.owner,t.state,t.version,t.subject,w.*,wc.author AS confirmer
+            """SELECT t.owner,t.state,t.version,t.subject,t.question,w.*,wc.author AS confirmer
             FROM work w JOIN tasks t ON w.task=t.id
             LEFT JOIN wait_confirmations wc ON wc.task=w.task WHERE w.task=?""",
             (task,),
@@ -294,56 +306,18 @@ class Office(
                 fail(409, "Exact tasks require a formal version")
 
             def save():
-                if (
-                    self.one(
-                        "SELECT count(*) FROM work JOIN tasks ON tasks.id=work.task WHERE state NOT IN ('closed','expired','exhausted')"
-                    )[0]
-                    >= 256
-                ):
-                    fail(429, "Active task budget reached")
-                sig, _, _ = self._signature(
-                    actor, doc, selector, pinned, topics, confirmer=confirmer
+                return self._open_watch(
+                    actor,
+                    doc,
+                    question,
+                    selector,
+                    pinned,
+                    topics,
+                    deadline=self.now() + ttl,
+                    budget=budget,
+                    operation=operation,
+                    confirmer=confirmer,
                 )
-                state = sig if sig in ("blocked", "waiting") else "queued"
-                project = self.one("SELECT project FROM docs WHERE id=?", (doc,))[0]
-                counts = self.one(
-                    """SELECT count(*) FILTER (WHERE t.owner=?),count(*) FILTER (WHERE t.subject=?)
-                    FROM tasks t JOIN work w ON t.id=w.task WHERE t.state NOT IN ('closed','expired','exhausted')""",
-                    (actor, project),
-                )
-                if counts[0] >= 32 or counts[1] >= 128:
-                    fail(429, "Personal or project task budget reached")
-                task = self.db.execute(
-                    "INSERT INTO tasks(owner,subject,question,wait_all,version,state) VALUES(?,?,?,1,1,?)",
-                    (actor, project, question, state),
-                ).lastrowid
-                self.db.executemany(
-                    "INSERT INTO interests VALUES(?,?)", [(task, t) for t in topics]
-                )
-                if confirmer is not None:
-                    self.db.execute(
-                        "INSERT INTO wait_confirmations VALUES(?,?,?)",
-                        (task, topics[0], confirmer),
-                    )
-                e = self.event(operation, doc, actor)
-                self.db.execute(
-                    "INSERT INTO work VALUES(?,?,?,?,?,?,?,?,?,?)",
-                    (
-                        task,
-                        selector,
-                        doc,
-                        pinned,
-                        self.now() + ttl,
-                        budget,
-                        FIELD_ADAPTERS.get(selector, self.engine.name),
-                        sig,
-                        state,
-                        e,
-                    ),
-                )
-                if field:
-                    self._dispatch_field(task)
-                return {"task": task}
 
             if selector == "shipment":
                 return self.remember(actor, operation, nonce, [doc, ttl, budget], save)
@@ -362,6 +336,211 @@ class Office(
                 [doc, question, selector, pinned, topics, ttl, budget],
                 save,
             )
+
+    def _open_watch(
+        self,
+        actor,
+        doc,
+        question,
+        selector,
+        pinned,
+        topics,
+        *,
+        deadline,
+        budget,
+        operation,
+        confirmer=None,
+        target=None,
+    ):
+        """Register under the caller's transaction, with an absolute deadline."""
+        field = selector in FIELD_ADAPTERS
+        engine = self.engine
+        adapter = FIELD_ADAPTERS.get(selector, engine.name)
+        if target is not None and (
+            adapter != target
+            or not isinstance(engine, ProfileChat)
+            or not engine.configured()
+        ):
+            fail(409, "Execution profile changed")
+        if (
+            self.one(
+                "SELECT count(*) FROM work JOIN tasks ON tasks.id=work.task WHERE state NOT IN ('closed','expired','exhausted')"
+            )[0]
+            >= 256
+        ):
+            fail(429, "Active task budget reached")
+        sig, _, _ = self._signature(
+            actor, doc, selector, pinned, topics, require=True, confirmer=confirmer
+        )
+        state = sig if sig in ("blocked", "waiting") else "queued"
+        project = self.one("SELECT project FROM docs WHERE id=?", (doc,))[0]
+        counts = self.one(
+            """SELECT count(*) FILTER (WHERE t.owner=?),count(*) FILTER (WHERE t.subject=?)
+            FROM tasks t JOIN work w ON t.id=w.task WHERE t.state NOT IN ('closed','expired','exhausted')""",
+            (actor, project),
+        )
+        if counts[0] >= 32 or counts[1] >= 128:
+            fail(429, "Personal or project task budget reached")
+        task = self.db.execute(
+            "INSERT INTO tasks(owner,subject,question,wait_all,version,state) VALUES(?,?,?,1,1,?)",
+            (actor, project, question, state),
+        ).lastrowid
+        self.db.executemany(
+            "INSERT INTO interests VALUES(?,?)", [(task, t) for t in topics]
+        )
+        if confirmer is not None:
+            self.db.execute(
+                "INSERT INTO wait_confirmations VALUES(?,?,?)",
+                (task, topics[0], confirmer),
+            )
+        e = self.event(operation, doc, actor)
+        self.db.execute(
+            "INSERT INTO work VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (
+                task,
+                selector,
+                doc,
+                pinned,
+                deadline,
+                budget,
+                adapter,
+                sig,
+                state,
+                e,
+            ),
+        )
+        if field:
+            self._dispatch_field(task)
+        return {"task": task}
+
+    def _attempt_usage(self, w):
+        if w["adapter"] not in PROFILE_NAMES:
+            return self.one("SELECT count(*) FROM attempts WHERE task=?", (w["task"],))[
+                0
+            ], False
+        # A process can die after dispatch. A grant withdrawal followed by
+        # restoration changes the revision counter even with identical inputs.
+        return self.one(
+            """SELECT count(*), max(a.version=? OR (o.sig=? AND a.state!='published'))
+               FROM attempts a LEFT JOIN observations o ON o.attempt=a.id
+               WHERE a.task=?""",
+            (w["version"], w["last_sig"], w["task"]),
+        )
+
+    def _switch_plan(self, w, topics):
+        """Bind the existing objective without loading document or event bodies."""
+        engine = self.engine
+        if (
+            not isinstance(engine, ProfileChat)
+            or not engine.configured()
+            or w["adapter"] not in PROFILE_NAMES
+            or w["selector"] not in ("exact", "latest")
+            or w["state"] not in ("blocked", "waiting")
+            or w["task"] in self.native_claims
+            or self.now() >= w["deadline"]
+        ):
+            return None
+        if w["state"] == "blocked":
+            # A switch back after a period with inference off also needs consent.
+            if w["reason"] not in ("adapter changed", "model disabled"):
+                return None
+        elif w["adapter"] == engine.name:
+            return None
+
+        doc, owner = w["doc"], w["owner"]
+        if not self.allowed(owner, doc, "read"):
+            return None
+        head, epoch = self.one("SELECT head,epoch FROM docs WHERE id=?", (doc,))
+        v = head if w["selector"] == "latest" else w["pinned"]
+        if v != head and not self.allowed(owner, doc, "history"):
+            return None
+
+        used, attempted = self._attempt_usage(w)
+        if used >= w["budget"] or attempted:
+            return None
+
+        # A missing prerequisite must not hide changes to the others.
+        refs = [self._latest_topic(doc, t, metadata_only=True) for t in topics]
+        ids = [r["id"] if r else None for r in refs]
+        signature = self._input_signature(v, ids)
+        ready = signature != "waiting"
+        if signature != w["last_sig"]:
+            return None
+        if ready:
+            # Closing a task invalidates dependent working copies. Do not
+            # silently strand a current item or a promoted draft.
+            basis = (w["task"], encode([w["version"], signature]))
+            if self.one(
+                "SELECT 1 FROM workspaces WHERE task=? AND source_signature=? AND expires>?",
+                (*basis, self.now()),
+            ) or self.one(
+                "SELECT 1 FROM draft_basis WHERE task=? AND source_signature=?", basis
+            ):
+                return None
+        view = dict(
+            task=w["task"],
+            revision=w["version"],
+            source=doc,
+            version=v,
+            selector=w["selector"],
+            topics=topics,
+            missing_topics=[
+                topic for topic, event in zip(topics, ids) if event is None
+            ],
+            ready=ready,
+            from_adapter=w["adapter"],
+            to_adapter=engine.name,
+            deadline=w["deadline"],
+            remaining=w["budget"] - used,
+        )
+        scope = ["watch.switch.v1", owner, w["question"], epoch, head, ids, view]
+        return dict(view, pin=sha(encode(scope).encode()))
+
+    def watch_switches(self, actor):
+        """Only this person's eligible generation tasks, bounded by the active cap."""
+        with self.cv:
+            rows = self.db.execute(
+                """SELECT t.id FROM tasks t JOIN work w ON t.id=w.task
+                   WHERE t.owner=? AND t.state IN ('blocked','waiting')
+                     AND w.selector IN ('exact','latest') ORDER BY t.id""",
+                (actor,),
+            ).fetchall()
+            return [
+                plan
+                for (task,) in rows
+                if (plan := self._switch_plan(*self._work_info(task))) is not None
+            ]
+
+    def switch_watch(self, actor, task, pin, nonce):
+        """Atomically replace one unattempted revision with the same user's watch."""
+        integer(task, 1)
+        if not isinstance(pin, str) or not DIGEST.fullmatch(pin):
+            fail(400, "Invalid switch preview")
+        with self.tx():
+            self._owned(actor, task)
+
+            def save():
+                w, topics = self._work_info(task)
+                plan = self._switch_plan(w, topics) if w else None
+                if not plan or plan["pin"] != pin:
+                    fail(409, "Switch unavailable or changed")
+                self._valid_until(w["deadline"])
+                self._close_watch(actor, w)
+                successor = self._open_watch(
+                    actor,
+                    w["doc"],
+                    w["question"],
+                    w["selector"],
+                    w["pinned"],
+                    topics,
+                    deadline=w["deadline"],
+                    budget=plan["remaining"],
+                    operation="watch.switch",
+                    target=plan["to_adapter"],
+                )
+                return dict(previous=task, **successor)
+
+            return self.remember(actor, "watch.switch", nonce, [task, pin], save)
 
     def fact(self, actor, doc, topic, text, expected, nonce):
         ident(topic)
@@ -409,7 +588,15 @@ class Office(
         if sig in ("blocked", "waiting"):
             self.db.execute("UPDATE tasks SET state=? WHERE id=?", (sig, task))
             return None
-        count = self.one("SELECT count(*) FROM attempts WHERE task=?", (task,))[0]
+        count, attempted = self._attempt_usage(w)
+        if attempted:
+            self.db.execute("UPDATE tasks SET state='review' WHERE id=?", (task,))
+            self.db.execute(
+                "UPDATE work SET reason='Previous attempt needs review' WHERE task=?",
+                (task,),
+            )
+            self.cv.notify_all()
+            return None
         field = w["selector"] in FIELD_ADAPTERS
         blocker = self._adapter_blocker(w)
         if count >= w["budget"] or blocker:
@@ -666,6 +853,16 @@ class Office(
             )
         return result
 
+    def _close_watch(self, actor, w):
+        task = w["task"]
+        self._withdraw_field(w, w["version"] + 1)
+        self.db.execute(
+            "UPDATE tasks SET state='closed',version=version+1 WHERE id=?",
+            (task,),
+        )
+        self.event("close", str(task), actor)
+        self._revoke_claim(task, "close")
+
     def cancel(self, actor, task, nonce):
         with self.tx():
             self._owned(actor, integer(task, 1))
@@ -674,13 +871,7 @@ class Office(
                 fail()
 
             def save():
-                self._withdraw_field(w, w["version"] + 1)
-                self.db.execute(
-                    "UPDATE tasks SET state='closed',version=version+1 WHERE id=?",
-                    (task,),
-                )
-                self.event("close", str(task), actor)
-                self._revoke_claim(task, "close")
+                self._close_watch(actor, w)
                 return {"closed": True}
 
             return self.remember(actor, "cancel", nonce, [task], save)

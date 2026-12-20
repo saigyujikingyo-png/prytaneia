@@ -22,7 +22,7 @@ from test_alpha_files import Fixture
 
 
 @contextmanager
-def provider(mode):
+def provider(mode, *, served=gemma.SERVED):
     seen = []
     arrived = threading.Event()
     closed = threading.Event()
@@ -43,7 +43,7 @@ def provider(mode):
                     closed.set()
                 self.close_connection = True
                 return
-            model = gemma.MODEL if mode == "old" else gemma.SERVED
+            model = gemma.MODEL if mode == "old" else served
             data = [dict(id=model)] * (2 if mode == "extra" else 1)
             body = encode(dict(data=data)).encode()
             if mode == "oversize":
@@ -61,12 +61,12 @@ def provider(mode):
             who = json.loads(request["messages"][1]["content"])["desk"]
             number = "23967" if who == "finance" else "81452"
             first = dict(
-                model=gemma.SERVED,
+                model=served,
                 id=who,
                 choices=[dict(index=0, delta=dict(content=number))],
             )
             last = dict(
-                model=gemma.SERVED,
+                model=served,
                 id=who,
                 choices=[dict(index=0, delta={}, finish_reason="stop")],
             )
