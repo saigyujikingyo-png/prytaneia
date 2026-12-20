@@ -9,7 +9,7 @@ import tempfile
 import time
 
 from central import encode
-from office_gemma import SERVED
+from office_models import GEMMA, PROFILES, profile
 from qa_backend import server, require
 from qa_followup import provision
 
@@ -20,14 +20,15 @@ CASES = (
 )
 
 
-def exercise(path, port):
+def exercise(path, port, *, key=GEMMA.key):
+    selected = profile(key)
     require(not path.exists(), "fresh synthetic store required")
     client, _, _ = provision(path)
     exits, jobs, answers = [], {}, {}
-    with server(path, exits, fixture_port=port, gemma=True) as api:
+    with server(path, exits, fixture_port=port, profile=selected.key) as api:
         client.port = api
         health = client.call("lead", "health")
-        backend = "gemma-tp2:" + SERVED
+        backend = selected.adapter
         require(
             health == {"backend": backend, "compute": {"status": "configured"}},
             "selected model",
@@ -50,7 +51,7 @@ def exercise(path, port):
                 pinned=None,
                 ttl=180,
                 budget=1,
-                nonce="gemma-" + actor,
+                nonce=selected.key + "-" + actor,
             )["task"]
             jobs[actor] = task, version, expected
 
@@ -113,17 +114,20 @@ def exercise(path, port):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--profile", choices=tuple(PROFILES), default=GEMMA.key)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     require(0 < args.port <= 65535, "invalid loopback port")
     args.out.mkdir(mode=0o700, exist_ok=False)
     (args.out / "intent.json").write_text(
-        encode(dict(model=SERVED, synthetic=True)) + "\n"
+        encode(dict(model=profile(args.profile).served, synthetic=True)) + "\n"
     )
     with tempfile.TemporaryDirectory() as work:
-        result = exercise(Path(work).resolve() / "authority", args.port)
+        result = exercise(
+            Path(work).resolve() / "authority", args.port, key=args.profile
+        )
     with (args.out / "result.json").open("x") as out:
         print(encode(result), file=out)
     require(

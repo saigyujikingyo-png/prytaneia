@@ -10,12 +10,13 @@ Normal replies and errors use JSON. An authorized `download` returns `applicatio
 | Inspect a version | `list`, `read` or `download`, `history`, `diff` | Each operation checks current rights. Unauthorized entries and counts remain hidden. |
 | Request access | `access`, then an authorized grantor uses `requests` and `decide` | An access request conveys no permission until granted. |
 | Follow a changing source | `watch`, `task`, `inbox`, optionally `cancel` | Central records the task's dependencies and validates its evidence again before delivery. |
+| Change a persistent watch to another reviewed local profile | [`watch.switches`, then `watch.switch`](#task-execution-and-replacement-workers) | Only the owner confirms one watch at a time. The old task closes and its successor is registered atomically. |
 | Flag an impossible shipment date | `shipment.follow`, `field.set`, `task`, `inbox` | Each authorized subscriber receives their own warning when the two confirmed dates conflict. |
 | Work in private | `space.put`, `space.list`, `space.get`, optionally `space.draft` | Copying a source-bound item into a draft rechecks its source under the draft transaction. |
 | Read a synthetic connector | `sync.status`, `sync` | Only members of its project can read an available source. Each person advances a separate local cursor. |
 | Propose a synthetic delivery | `propose`, `preview`, `approve`, `deliver`, `reconcile` | Approved bytes and source versions are checked at effect time. Uncertain delivery requires reconciliation. |
 
-For example, an authenticated client sends `POST /api/list` with `{"project":"atlas"}` using its actual project identifier. The response contains only document metadata that this principal can discover. Sending `POST /api/health` with `{}` returns the available compute mode. For `--model gemma`, `backend` is `gemma-tp2:` followed by the exact [model ID and revision](../prytaneia/gemma.md). `compute.status` is `configured`. This checks local configuration only. It makes no model request and provides no readiness or weight attestation. Per-tenant queue depth is withheld from employees. Keep session material out of URLs, command lines and logs.
+For example, an authenticated client sends `POST /api/list` with `{"project":"atlas"}` using its actual project identifier. The response contains only document metadata that this principal can discover. Sending `POST /api/health` with `{}` returns the available compute mode. For [reviewed local models](../prytaneia/model-switch.md), `backend` contains the profile key, `-tp2:` and the exact repository ID with its revision. `compute.status` is `configured`. This checks local configuration only. It makes no model request and provides no readiness or weight attestation. Per-tenant queue depth is withheld from employees. Keep session material out of URLs, command lines and logs.
 
 Read and download accept an omitted or null version to select the current head. A review, publication, restore, comparison or proposed delivery requires explicit version IDs. Empty strings, booleans and zero never select a version. For `watch`, supply a version for `exact` and JSON null for `latest`. Text limits count the full stored value, including leading and trailing spaces.
 
@@ -90,7 +91,22 @@ A changed task revision or lost authority rejects the whole result. Completed to
 
 The service pins the configured adapter name when a person registers a generation task. If the task becomes ready after a service restart with another adapter, the service stops before materializing its documents. A task registered with inference off stays manual. A task can use authorized deterministic reads without an available model. A task already answered can keep its still-current receipt. A later revision requiring a different adapter is blocked.
 
-Use `task` to check `state`, `adapter` and `reason`. For a deliberate change of mode, close the old task and register a new one with its own identity. The service does not submit the old prompt to the new backend. A different process serving the same declared profile is permitted. This check binds the configured adapter ID only. The operator must still verify any deployed model, template, runtime, endpoint and weight locks separately. Exact field subscriptions retain their deterministic adapter regardless of the configured model.
+Use `task` to check `state`, `adapter` and `reason`. A different process serving the same declared profile is permitted. The operator must verify the deployed model, template, runtime, endpoint and weight locks separately. Exact field subscriptions retain their deterministic adapter regardless of the configured model.
+
+### Owner-confirmed changes of a local model
+
+| Operation | Body | Successful result |
+| --- | --- | --- |
+| `watch.switches` | `{}` | Array of eligible watches belonging to this principal, in task order. Empty when inference is off. |
+| `watch.switch` | `{"task":7,"pin":"<64 lowercase hex characters from this preview>","nonce":"move-7"}` | For example, `{"previous":7,"task":15}`. Follow and poll the new task ID. |
+
+The preview contains `task`, `revision`, `source` (document ID), `version` (null if unpublished), `selector`, `topics`, `missing_topics`, `ready`, `from_adapter`, `to_adapter`, absolute `deadline`, `remaining` attempt count and `pin`. It carries no objective, event text or document bytes. Read the objective with `task`. Ready means the selected version and required facts exist. The worker still checks their authority, content, input size and endpoint.
+
+Only named local generation watches waiting on different profiles or blocked by an unavailable or changed adapter qualify. The latter includes resumption on the original profile after downtime. Current attempts, still-valid answers, personal work or derived drafts tied to this revision, review cases, expired tasks and exhausted budgets are excluded. The generic HTTP, reference, native and manual modes are outside this operation.
+
+The transaction checks ownership, current read and historical rights, source revision, document policy epoch, actual prerequisite IDs even when some are missing, deadline, remaining attempts and both profile identities. Current dependent work prevents closure. A stale confirmation gets 409. Another person's task gets 404. The successor preserves the objective, selector, prerequisite topics, remaining budget and original deadline. A lost acknowledgement can be retrieved with the same nonce and identical request. The durable receipt contains only the two task IDs.
+
+After an interrupted named-profile attempt, a queued task with the same revision or unchanged unresolved evidence goes to `review` before another dispatch. This includes a withdrawal and regrant of the same evidence. An authorized new revision with genuinely different inputs can proceed under the remaining budget. See the [cold-switch procedure and synthetic checks](../prytaneia/model-switch.md).
 
 ## Session and commit order
 

@@ -25,10 +25,10 @@ def require(condition, step):
 
 
 @contextmanager
-def server(data, exits, *, fixture_sink=False, fixture_port=None, gemma=False):
+def server(data, exits, *, fixture_sink=False, fixture_port=None, profile=None):
     args = [*ENTRY, "serve", "--data", str(data), "--port", "0"]
     if fixture_port is None:
-        require(not gemma, "Gemma requires a synthetic loopback port")
+        require(profile is None, "A profile requires a synthetic loopback port")
         args.extend(["--model", "off"])
     else:
         require(
@@ -38,13 +38,13 @@ def server(data, exits, *, fixture_sink=False, fixture_port=None, gemma=False):
         args.extend(
             [
                 "--model",
-                "gemma" if gemma else "http",
+                profile if profile is not None else "http",
                 "--base-url",
                 f"http://127.0.0.1:{fixture_port}/v1",
                 "--http-synthetic-only",
             ]
         )
-        if not gemma:
+        if profile is None:
             args.extend(["--served-model", "fixture"])
     if fixture_sink:
         args.append("--enable-local-effect-fixture")
