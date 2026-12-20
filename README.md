@@ -33,7 +33,7 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-followup-20261217 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-tp2-20261220 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 
@@ -75,7 +75,7 @@ python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。
 
-[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。[目标机演练](docs/prytaneia/target-host.md)已验证十个工位并行读取、双流阻塞时的撤权与交接，以及两张 RTX PRO 4000 Blackwell 之间的合成传输。Hestia 的候选为 **Gemma 4 31B 或 Qwen 27B**。具体版本、量化和部署方式待验证。参见[模型候选、192 份办公输入与容量核算](docs/prytaneia/model-selection.md)。下文保留历史单卡实验。
+[旧双身份命令行夹具](docs/demo.md) 仅用于合成协议测试。其端口不能用作企业员工身份。[目标机演练](docs/prytaneia/target-host.md)已验证十个工位并行读取、双流阻塞时的撤权与交接，以及两张 RTX PRO 4000 Blackwell 之间的合成传输。[双卡切分实验](docs/prytaneia/tp2-results.md)比较 Qwen3.8 27B 稠密版、Gemma 4 31B IT 和 Qwen4 35B A3B。用合成订单测量十人并发下的响应时间、缺证误填和撤权后交付。尚未设置生产默认模型。[下载版本与复核方法](docs/prytaneia/tp2-run.md)提供逐文件摘要和离线计分入口。下文保留历史单卡实验。
 
 ## 引擎里的办公分支
 

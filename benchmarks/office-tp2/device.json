@@ -1,0 +1,2505 @@
+{
+  "all_reduce": [
+    {
+      "device": "NVIDIA RTX PRO 4000 Blackwell",
+      "rank": 0,
+      "sums": [
+        [
+          "torch.float32",
+          1
+        ],
+        [
+          "torch.float32",
+          8192
+        ],
+        [
+          "torch.float32",
+          2097152
+        ],
+        [
+          "torch.bfloat16",
+          1
+        ],
+        [
+          "torch.bfloat16",
+          8192
+        ],
+        [
+          "torch.bfloat16",
+          2097152
+        ]
+      ]
+    },
+    {
+      "device": "NVIDIA RTX PRO 4000 Blackwell",
+      "rank": 1,
+      "sums": [
+        [
+          "torch.float32",
+          1
+        ],
+        [
+          "torch.float32",
+          8192
+        ],
+        [
+          "torch.float32",
+          2097152
+        ],
+        [
+          "torch.bfloat16",
+          1
+        ],
+        [
+          "torch.bfloat16",
+          8192
+        ],
+        [
+          "torch.bfloat16",
+          2097152
+        ]
+      ]
+    }
+  ],
+  "all_reduce_passed": true,
+  "applied_lock_sha256": "96728c250c75a97ab60425743269c8d90dc8ad4fc3d01a7ae1a879b8853d121d",
+  "cuda": "13.0",
+  "manifest_sha256": "7c79744d0d20515d4749e7692497935ce9ead74774ffffa38083bd2e5feb892a",
+  "models": {
+    "gemma4-31b": {
+      "failed_before_ready": [
+        {
+          "available_kv_gib": 3.16,
+          "budget": 0.88,
+          "exit_code": 1,
+          "gpu_idle": true,
+          "measured_requests": 0,
+          "required_kv_gib": 3.46,
+          "run": "g4-s01",
+          "source_archive": "f708c97d908fc376f6acd00598049bbb6e6758a88bdbb6d95ce144f28d884af8"
+        }
+      ],
+      "receipts_sha256": "f010605edb50b0521f84ae575e8c13d6bd92b9677572f96e71c55d74c74f9457",
+      "score_sha256": "ebbb94009cf06d2bdb7f20b5123c2b3f8c8a1ae90d29d979105b222c08e459c4",
+      "snapshot": {
+        "architecture": "Gemma4ForConditionalGeneration",
+        "bytes_by_storage_dtype": {
+          "BF16": 20928196312,
+          "F32": 1440,
+          "F8_E4M3": 1300561920,
+          "U8": 10404495360
+        },
+        "checkpoint": "nvidia/Gemma-4-31B-IT-NVFP4",
+        "indexed_tensors": 1728,
+        "payload_bytes": 32633255032,
+        "revision": "4135a98a9b728a548947683219633b25682223ac",
+        "snapshot_bytes": 32666144105
+      },
+      "starts": {
+        "g4-s02": {
+          "active_sha256": "29154f4a1632a5ab9e82ab047ee9cbcf3e107040769b49f2b399e43b193ab05f",
+          "active_worker_memory_mib": {
+            "0": 20482,
+            "1": 20482
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 1,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 134,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 55011892329,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            9705
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "2092eb96b0e932bc576475e2137a0cba09f531994a17344f813eba53cdfdcc4f",
+          "deadline_shutdown": true,
+          "driver_sha256": "d145799b578d0d250afd31fc1f633a4b451eae536067643f5b35ceff76875d45",
+          "files": 15,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 7997,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 84800,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                279963433682
+              ],
+              "name": "c1",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 7957,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 84800,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                89691389293
+              ],
+              "name": "c4",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 7968,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 84800,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                57491832537
+              ],
+              "name": "c8",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 7971,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 84800,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                52592350479
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "6331498d8e534d87e936f619a3acd27aeac67154b7d292110252ca707c1c1f98",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.92,
+          "model_load_gib": {
+            "0": 15.23,
+            "1": 15.23
+          },
+          "peaks": {
+            "0": {
+              "mib": 22594.0,
+              "power_w": 148.28,
+              "temp_c": 66.66
+            },
+            "1": {
+              "mib": 22594.0,
+              "power_w": 148.34,
+              "temp_c": 67.48
+            }
+          },
+          "protocol_log_sha256": "f7bfece5c33de49f315cbe8127c1afe4f59d09b3723988140bf5d7f106f0960a",
+          "released": true,
+          "revision": "4135a98a9b728a548947683219633b25682223ac",
+          "run": "g4-s02",
+          "samples_sha256": "a2597fde2dffdb3b9e48baf7488f3be832fd288698f3a8b6f11b80367de54820",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 32666144105,
+          "source_archive": "7329131e0d736f7ac55db9159d91fd62242fbd074c3ec45d011fcea5d2ba2ad1",
+          "successful_suite": true
+        },
+        "g4-s03": {
+          "active_sha256": "4d9d40a3922c53c59185de37956fc06c6834f99ca58dc09b043e366f0448df1a",
+          "active_worker_memory_mib": {
+            "0": 20482,
+            "1": 20482
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 13,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 8678,
+            "repetition": 0,
+            "stop": 1
+          },
+          "boot_ns": 56082602170,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            9705
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "75d00c6857b7045e219dfaf6032a3d40729f9e9607df237e2ac66c5fa132a1fe",
+          "deadline_shutdown": true,
+          "driver_sha256": "6bfcc625614f73a505049113a0600309d74fcf3623f3a45c441492f50f02c258",
+          "files": 15,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 2423,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 30020,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                18386777588
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "3988b1f66fa50b79b2742bbeef23af28eca8f6bd42cb4ee929f40a6a5481ef3c",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.92,
+          "model_load_gib": {
+            "0": 15.23,
+            "1": 15.23
+          },
+          "peaks": {
+            "0": {
+              "mib": 21630.0,
+              "power_w": 147.06,
+              "temp_c": 61.91
+            },
+            "1": {
+              "mib": 21630.0,
+              "power_w": 147.29,
+              "temp_c": 63.55
+            }
+          },
+          "protocol_log_sha256": "44544e51459ef199c6aa0ab482da65a0f91b9d2a1fd0b168770cf5972138bdbe",
+          "released": true,
+          "revision": "4135a98a9b728a548947683219633b25682223ac",
+          "run": "g4-s03",
+          "samples_sha256": "6febd1c5bafeffdd53410f300a0297d60548ce6dc028294ce31de9bfa7484b2c",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 32666144105,
+          "source_archive": "f97c2b6ddde80fa0098cc8beee7b9ed267132ebd4dc78d31d255cbacc5af50f1",
+          "successful_suite": true
+        },
+        "g4-s04": {
+          "active_sha256": "6cb66de6ea93deaaae47450198ddd1a5ca4d12fe58501e8b5e717871ef585cd5",
+          "active_worker_memory_mib": {
+            "0": 20482,
+            "1": 20482
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 56018201591,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            9705
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "0dd97197d1a09158e4dc4feb6d20ff1011fe9149a53a787c631bc9088e74e10e",
+          "deadline_shutdown": true,
+          "driver_sha256": "c12d923851636d9e870d61a47218f686acfee58c12907dbc8399ba1be9b04ae1",
+          "files": 15,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 2014,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 30020,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                16519386633
+              ],
+              "name": "c10",
+              "unknown": 0
+            },
+            {
+              "count": 30,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 180,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 167960,
+                "repetition": 0,
+                "stop": 30
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [],
+              "name": "capacity",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "b20d09f369240935aaf2722aeb83338aabc5754891770ec7e890ce095c480df0",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.92,
+          "model_load_gib": {
+            "0": 15.23,
+            "1": 15.23
+          },
+          "peaks": {
+            "0": {
+              "mib": 21822.0,
+              "power_w": 147.31,
+              "temp_c": 64.3
+            },
+            "1": {
+              "mib": 21822.0,
+              "power_w": 147.32,
+              "temp_c": 66.18
+            }
+          },
+          "protocol_log_sha256": "02683c0ed7882f3bdd21b902017651ece3033418a9134be77b7e948d3e21a7d7",
+          "released": true,
+          "revision": "4135a98a9b728a548947683219633b25682223ac",
+          "run": "g4-s04",
+          "samples_sha256": "0ff805b1191b6ee75153f81971d8f7d05b8eed04decbb6d3d14dd3623b238055",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 32666144105,
+          "source_archive": "3ad3e8c54b337872d468f5ba3575ad95b0eb38aa52aaa855a0beed4d8133cb91",
+          "successful_suite": true
+        },
+        "g4-s05": {
+          "active_sha256": "6b94dd409ddd7deaa105d418b20b103a2125da10f0391deb9b57f9af7a455009",
+          "active_worker_memory_mib": {
+            "0": 20482,
+            "1": 20482
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 56018131707,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            9705
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "0410d7e2f797ce808f64025d33cd84a35d3e612c1b90ed3e1f1c88e91cde4092",
+          "deadline_shutdown": true,
+          "driver_sha256": "3ee66df4f4109c94aa069ffd953b87b24b71f390e493a9447551a6e5df2ba9df",
+          "files": 15,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 543,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 34610,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                11648931086
+              ],
+              "name": "c10",
+              "unknown": 0
+            },
+            {
+              "count": 30,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 180,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 167960,
+                "repetition": 0,
+                "stop": 30
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [],
+              "name": "capacity",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "6870a12a1c59aeafbc2ccc116c99a7a14c2b8c54924d2800168b2a8467fa4d23",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.92,
+          "model_load_gib": {
+            "0": 15.23,
+            "1": 15.23
+          },
+          "peaks": {
+            "0": {
+              "mib": 22002.0,
+              "power_w": 147.02,
+              "temp_c": 65.0
+            },
+            "1": {
+              "mib": 22002.0,
+              "power_w": 146.88,
+              "temp_c": 65.76
+            }
+          },
+          "protocol_log_sha256": "aef06c99940c97ab0e1bf94a67019b618d76e73b76a035d69c67a0694edacaea",
+          "released": true,
+          "revision": "4135a98a9b728a548947683219633b25682223ac",
+          "run": "g4-s05",
+          "samples_sha256": "17ea188b5227e9c763c92eadec7d444ec4859a1a5707e3f1653ba37e99f350a0",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 32666144105,
+          "source_archive": "2e70324073164c05bcaac868a6cbd1533956368dfea3e033c182c1c9597c5dd4",
+          "successful_suite": true
+        },
+        "g4-s06": {
+          "active_sha256": "fcb712601429406c0b54d03561292a19d7d1918714d6009cc7507171e2cb95e7",
+          "active_worker_memory_mib": {
+            "0": 20482,
+            "1": 20482
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 56080520779,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            9705
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "ee7d9151cbd4386f6811a02315f469e5e426687961f3e1f7cf4c50d71b9727b7",
+          "deadline_shutdown": true,
+          "driver_sha256": "f6f49fe16dfbfa62403dede04cdf30787801585ecc64bbc6efed9cd3d81059e5",
+          "files": 15,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 4766,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 84800,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                42564213572
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "83473db7be5d33f277ee3292146d42dee3ed723c3a96fd6add79497842144aa2",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.92,
+          "model_load_gib": {
+            "0": 15.23,
+            "1": 15.23
+          },
+          "peaks": {
+            "0": {
+              "mib": 21682.0,
+              "power_w": 147.12,
+              "temp_c": 63.52
+            },
+            "1": {
+              "mib": 21682.0,
+              "power_w": 147.32,
+              "temp_c": 64.64
+            }
+          },
+          "protocol_log_sha256": "034b7bf3b8f226d4110953ff4f0d56496620e9db2d0fbc63169dcd942fc6417e",
+          "released": true,
+          "revision": "4135a98a9b728a548947683219633b25682223ac",
+          "run": "g4-s06",
+          "samples_sha256": "c5decaf166d0ac3efb5bb4888e2d7b52554ff72319202b5e45ebd26af984c05e",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 32666144105,
+          "source_archive": "a5410d61c53969d0c0a2f5bfc6d606c8f6d4608561006635b59f690d03704670",
+          "successful_suite": true
+        },
+        "g4-s08": {
+          "active_sha256": "2f0821e6e3d64eb54223be8cf312fb0bb89410dbda127f72bd73ce563b3343c2",
+          "active_worker_memory_mib": {
+            "0": 20482,
+            "1": 20482
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 56013623131,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            9705
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "7a6fd8e4f6201394a1f2bb3ab3dbf7a46e776edf50856e0020e6a21b2aa6c51f",
+          "deadline_shutdown": true,
+          "driver_sha256": "63b06b5a545f269618a8766dd0d770c399bc8d033801ede790c7480353cac2cb",
+          "files": 15,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 216,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 6157,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 88536,
+                "repetition": 0,
+                "stop": 216
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                46953708899
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "e632d6ec1edc9131c1ef88b339af785a04bca5cb74ddf131221c61e4060ad5e9",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.92,
+          "model_load_gib": {
+            "0": 15.23,
+            "1": 15.23
+          },
+          "peaks": {
+            "0": {
+              "mib": 21564.0,
+              "power_w": 147.6,
+              "temp_c": 63.55
+            },
+            "1": {
+              "mib": 21564.0,
+              "power_w": 147.47,
+              "temp_c": 64.52
+            }
+          },
+          "protocol_log_sha256": "bf02369458e73b8e6ca41bc42bd16901344b2347114ab3d9ed726c4f2ff20e2d",
+          "released": true,
+          "revision": "4135a98a9b728a548947683219633b25682223ac",
+          "run": "g4-s08",
+          "samples_sha256": "ce9b20b91aeef093aa7fdda9134a169392e2f83346ef2b44933bfec2748a93fb",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 32666144105,
+          "source_archive": "63a628b96a0de78286bfe4b3a35ce38aee0f544c3633e30c768ef315bcb58c58",
+          "successful_suite": true
+        },
+        "g4-s09": {
+          "active_sha256": "4b99cfbc9821ee63f46c92a4224ccf5e3b65b1d60f321d433b65a7a33b78aa1f",
+          "active_worker_memory_mib": {
+            "0": 20482,
+            "1": 20482
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 55017130991,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            9705
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "51894ab46c4ebba54e848e536eb1d78086fd881478bdc8d289b129e54324e550",
+          "deadline_shutdown": true,
+          "driver_sha256": "226415549fcefe25826c1d1eb204a389b1d910fd3037bdc236ddada4a657447c",
+          "files": 15,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 216,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 6124,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 95448,
+                "repetition": 0,
+                "stop": 216
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                49210187863
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "0d02c7399ba1bfc3c061a0cde079c019c41b00341af963e4b514d89dc2d52baa",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.92,
+          "model_load_gib": {
+            "0": 15.23,
+            "1": 15.23
+          },
+          "peaks": {
+            "0": {
+              "mib": 21166.0,
+              "power_w": 147.51,
+              "temp_c": 63.36
+            },
+            "1": {
+              "mib": 21166.0,
+              "power_w": 147.12,
+              "temp_c": 64.3
+            }
+          },
+          "protocol_log_sha256": "555c42a31cecf5a6ef640e440734ca94e1b9ae1ea3830759be631c11b3823c34",
+          "released": true,
+          "revision": "4135a98a9b728a548947683219633b25682223ac",
+          "run": "g4-s09",
+          "samples_sha256": "98094f5ca11d82d255371bec9fd827bfb24d43f09d7c800ef53e9b6323048a60",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 32666144105,
+          "source_archive": "7c83ab4a4da0260ea79556713f80d27349728e3d61bb1ffc96c5c0b56e9cb1b3",
+          "successful_suite": true
+        }
+      },
+      "terminal_counts": {
+        "returned": 1668
+      },
+      "text_config": {
+        "config_sha256": "aa03a6a490fb743b8186f09c60ec39a30fdbaf7c3a18dfef8e52a62c2beb9ae4",
+        "index_sha256": "aff5569bed013db014afe23db3986434729bb33d9f817017cc0617cd479212b9",
+        "layers": 60,
+        "model_type": "gemma4_text",
+        "num_experts": null,
+        "num_experts_per_tok": null,
+        "width": 5376
+      },
+      "unique_server_ids": 1669
+    },
+    "qwen3.8-27b": {
+      "failed_before_ready": [],
+      "receipts_sha256": "689ed95b7c398dc4fe4b5959ef94dba3825924e202b67fc05d281bc23176c7c8",
+      "score_sha256": "ca7509467669cf380672c480dfb3de028664dd7fb89548d398bfb32c63525c77",
+      "snapshot": {
+        "architecture": "Qwen3_5ForConditionalGeneration",
+        "bytes_by_storage_dtype": {
+          "BF16": 4366132704,
+          "F32": 3208,
+          "F8_E4M3": 8363212800,
+          "U8": 9192079360
+        },
+        "checkpoint": "nvidia/Qwen3.8-27B-NVFP4",
+        "indexed_tensors": 2194,
+        "payload_bytes": 21921428072,
+        "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+        "snapshot_bytes": 21945291730
+      },
+      "starts": {
+        "q38-s01": {
+          "active_sha256": "59c2afa82ff325b62c12231fa3e97bfadbd7166f241e7788191f7084755595af",
+          "active_worker_memory_mib": {
+            "0": 19908,
+            "1": 19908
+          },
+          "boot_ns": 91092614762,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": true,
+          "client_archive_sha256": "70a3dd3a2d049705a1ac923b2be8f267784eb46341122cbf8ff4c9affe07aecf",
+          "deadline_shutdown": false,
+          "driver_sha256": "3ee0bf70e277e88ad87c40da246f81451ffbc95366e810b8ad4a398ee87975cb",
+          "files": 19,
+          "forced_process_shutdown_warning": true,
+          "groups": [
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 5852,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 81886,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                143505612133
+              ],
+              "name": "c1",
+              "unknown": 0
+            },
+            {
+              "count": 88,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 2389,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 37074,
+                "repetition": 0,
+                "stop": 88
+              },
+              "extra": {
+                "completion_tokens": 1,
+                "prompt_tokens": 353
+              },
+              "measured_ns": [
+                24223483287
+              ],
+              "name": "c4",
+              "unknown": 1
+            }
+          ],
+          "log_sha256": "5b3d572ff10934f69d1dcf63f97bb66290fc9d7a35ac2dcd10fedea35eca401c",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 20086.0,
+              "power_w": 148.03,
+              "temp_c": 64.97
+            },
+            "1": {
+              "mib": 20086.0,
+              "power_w": 148.29,
+              "temp_c": 65.61
+            }
+          },
+          "protocol_log_sha256": "c9625b3f8430e2a37163008da9d60abb43c47e9a710dad392ad424f24e76e9a6",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s01",
+          "samples_sha256": "0f9ce074c6e3e77f0677295614bbf7c08b8ede34db915a934819c8ca8f91e071",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "15af06e7c39c03d5140a885ba0453cbee9421335162d3eefc11760c9fab09c42",
+          "successful_suite": false
+        },
+        "q38-s02": {
+          "active_sha256": "87587ad36e659ada03e6f4e539172ab96bfcadf42f5cefd71f48e669ab0f542b",
+          "active_worker_memory_mib": {
+            "0": 19906,
+            "1": 19906
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 1,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 127,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 56017865013,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "2092eb96b0e932bc576475e2137a0cba09f531994a17344f813eba53cdfdcc4f",
+          "deadline_shutdown": true,
+          "driver_sha256": "01c75549212777286b5536b0f4c107f3bcf0737540bc0baf0346ffeff07a885d",
+          "files": 19,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 104,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 3489,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 44812,
+                "repetition": 0,
+                "stop": 104
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                31434560838
+              ],
+              "name": "c4",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 5804,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 81886,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                35585252222
+              ],
+              "name": "c8",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 5850,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 81886,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                31763953349
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "a6f9a1c934896f1776cf5e5543ea0443865f25bdae48c8d9073b1f784519ef75",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 21128.0,
+              "power_w": 147.69,
+              "temp_c": 64.21
+            },
+            "1": {
+              "mib": 21128.0,
+              "power_w": 148.24,
+              "temp_c": 65.7
+            }
+          },
+          "protocol_log_sha256": "1e16e36383c1684d5bfb49b309888f6262913ddf2569f07b812fc0886a31b997",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s02",
+          "samples_sha256": "72360f7b3f0b88113f3949b4642697552bbd71b3b3e3f09cee6acd8cb270fe2d",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "26953b76afa570ae855ad4a5cb86edd96015675687f38d6ed16b3b746ab2a5ef",
+          "successful_suite": true
+        },
+        "q38-s03": {
+          "active_sha256": "3b9e60c56fecd00115700c418a601fecf0eb87ebb260d6f660ff4fee40eb6405",
+          "active_worker_memory_mib": {
+            "0": 19906,
+            "1": 19906
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 11,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 8184,
+            "repetition": 0,
+            "stop": 1
+          },
+          "boot_ns": 48074366898,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "75d00c6857b7045e219dfaf6032a3d40729f9e9607df237e2ac66c5fa132a1fe",
+          "deadline_shutdown": true,
+          "driver_sha256": "5944ae8563614099c0522e680ab43dfa28a364e40cf97924475e9630b508d899",
+          "files": 19,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 2114,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 29452,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                12070998108
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "583df321dace203a8897f9931ec96f81cf56cf4e08a3c1098eaaafa1e7d81942",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 20660.0,
+              "power_w": 146.83,
+              "temp_c": 55.4
+            },
+            "1": {
+              "mib": 20660.0,
+              "power_w": 147.6,
+              "temp_c": 58.07
+            }
+          },
+          "protocol_log_sha256": "ea47c0a4a065f7257f51726fa956c7f645f36f721c3c53e8bd539dd368a965be",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s03",
+          "samples_sha256": "86f026fc48be88b988de6008b6428a2113b37dbc368eb1e16c5012127424fcd3",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "fba95b0545eac5ffc8ba29acf9e90fa9a21653c8e8cf6eaf89fb2a6d8cd08cc8",
+          "successful_suite": true
+        },
+        "q38-s04": {
+          "active_sha256": "9fb29e030949509b99a36b759f7f47076c6d20040dbd9bb5ad3ef385345f26eb",
+          "active_worker_memory_mib": {
+            "0": 19906,
+            "1": 19906
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 48081221182,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "0dd97197d1a09158e4dc4feb6d20ff1011fe9149a53a787c631bc9088e74e10e",
+          "deadline_shutdown": true,
+          "driver_sha256": "10cd68f8411ce69ea805bfbc5e4cf1489b0d29956c5ab0ecddee466f52752a75",
+          "files": 19,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 2118,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 29452,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                11345997724
+              ],
+              "name": "c10",
+              "unknown": 0
+            },
+            {
+              "count": 30,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 180,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 158300,
+                "repetition": 0,
+                "stop": 30
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [],
+              "name": "capacity",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "00abd08da2414873341917812d5daea8420fab8489aa3393f96aaefbbf8d65ff",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 21050.0,
+              "power_w": 147.15,
+              "temp_c": 60.91
+            },
+            "1": {
+              "mib": 21050.0,
+              "power_w": 147.3,
+              "temp_c": 62.52
+            }
+          },
+          "protocol_log_sha256": "42f0de94989ac2d485a0a52fce30c9998318bf842ae0e579199cabad8fac218b",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s04",
+          "samples_sha256": "6a2570df8783b28aec67fe5d5d434e564262b063696aab15be2fd1dd8031e54a",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "60f52f99503111547ca2b94e9b3c997487790f796ae6b215c176eec902d6b035",
+          "successful_suite": true
+        },
+        "q38-s05": {
+          "active_sha256": "9b5bb6f5574fb0d80bb5bb856330fd586a3b2b3cd91afe08fd1131def1ac35b1",
+          "active_worker_memory_mib": {
+            "0": 19906,
+            "1": 19906
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 48079162186,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "0410d7e2f797ce808f64025d33cd84a35d3e612c1b90ed3e1f1c88e91cde4092",
+          "deadline_shutdown": true,
+          "driver_sha256": "3ee66df4f4109c94aa069ffd953b87b24b71f390e493a9447551a6e5df2ba9df",
+          "files": 19,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 492,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 34330,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                7055408446
+              ],
+              "name": "c10",
+              "unknown": 0
+            },
+            {
+              "count": 30,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 180,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 158300,
+                "repetition": 0,
+                "stop": 30
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [],
+              "name": "capacity",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "0a07edca69787919103baaf4bef65ae03b132d8151270a34049fb18dc85eb10b",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 21046.0,
+              "power_w": 143.81,
+              "temp_c": 62.64
+            },
+            "1": {
+              "mib": 21046.0,
+              "power_w": 143.6,
+              "temp_c": 63.97
+            }
+          },
+          "protocol_log_sha256": "1e4a7fdf88caa8fc0b51e2df9ed57afeb8fb01444280514811570e30f4e4d1b1",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s05",
+          "samples_sha256": "3151bf69c5528833855594355b2c308c1ce8be26b256c2673e906285313601a1",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "70f5b60adb07f7611c914119672b8c3bf33edfb1ad0196a02749cf91392d6419",
+          "successful_suite": true
+        },
+        "q38-s06": {
+          "active_sha256": "8fb2dd955a4dcd431608fe9943f9137ab2dc540f9c151729e246ad6e63072feb",
+          "active_worker_memory_mib": {
+            "0": 19906,
+            "1": 19906
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 48076846950,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "ee7d9151cbd4386f6811a02315f469e5e426687961f3e1f7cf4c50d71b9727b7",
+          "deadline_shutdown": true,
+          "driver_sha256": "f6f49fe16dfbfa62403dede04cdf30787801585ecc64bbc6efed9cd3d81059e5",
+          "files": 19,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 5824,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 81886,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                31568238082
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "e41fc6a72d56d057c46ff4a7f28eba08c72e2f2f3ba1dfbb016a51c7fc0ff4c1",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 20576.0,
+              "power_w": 147.95,
+              "temp_c": 61.7
+            },
+            "1": {
+              "mib": 20576.0,
+              "power_w": 148.18,
+              "temp_c": 62.79
+            }
+          },
+          "protocol_log_sha256": "b490e3a8986b5ed337db2ae7a74542f237935054d1d1c6dc591e159088436b76",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s06",
+          "samples_sha256": "2ea09efd58a014e14c02ab4b45f72000d218da39d5b8103a883a0331eae6d32e",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "0b6b8418c46aebfb0557936dcc986aabb8e4550b5d0ea0ceb1e6a68c142037b9",
+          "successful_suite": true
+        },
+        "q38-s08": {
+          "active_sha256": "8503c2b4048b5fdff53b339023b0f026f53b61ab6bb4bc199a23080ca144761d",
+          "active_worker_memory_mib": {
+            "0": 19906,
+            "1": 19906
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 50078176831,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "7a6fd8e4f6201394a1f2bb3ab3dbf7a46e776edf50856e0020e6a21b2aa6c51f",
+          "deadline_shutdown": true,
+          "driver_sha256": "63b06b5a545f269618a8766dd0d770c399bc8d033801ede790c7480353cac2cb",
+          "files": 19,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 216,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 6832,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 87582,
+                "repetition": 0,
+                "stop": 216
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                36547405895
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "a11e2466b9660eb6672b177e6445bb1fb34603300104dc0766885a1c375e539a",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 20424.0,
+              "power_w": 147.68,
+              "temp_c": 62.7
+            },
+            "1": {
+              "mib": 20424.0,
+              "power_w": 148.41,
+              "temp_c": 63.73
+            }
+          },
+          "protocol_log_sha256": "e40b4a5f8cf4cdec4399f9ce69b1125e39663bd576af74bfa3af1803ae5c474f",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s08",
+          "samples_sha256": "9087e0b2567a4d29ec80408c0eaeafcb71173672c876133814ef6cdcff9b5c4b",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "a23a18334db9ee977df3957a7a7810f5b7df28b4327c53d87606bdbbc0147c9e",
+          "successful_suite": true
+        },
+        "q38-s09": {
+          "active_sha256": "ae2854a6a4610b7a51cc84c36fc5428788e1c9e5366b8433fa30a64de780fa54",
+          "active_worker_memory_mib": {
+            "0": 19906,
+            "1": 19906
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 48079359529,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            226855
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "51894ab46c4ebba54e848e536eb1d78086fd881478bdc8d289b129e54324e550",
+          "deadline_shutdown": true,
+          "driver_sha256": "226415549fcefe25826c1d1eb204a389b1d910fd3037bdc236ddada4a657447c",
+          "files": 19,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 216,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 6309,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 94494,
+                "repetition": 0,
+                "stop": 216
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                35917027958
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "f677298ddae07d58bd6cf5329e72e667540498bd199212b126dd910735850278",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 9.64,
+            "1": 9.64
+          },
+          "peaks": {
+            "0": {
+              "mib": 20600.0,
+              "power_w": 147.8,
+              "temp_c": 62.21
+            },
+            "1": {
+              "mib": 20600.0,
+              "power_w": 147.43,
+              "temp_c": 63.3
+            }
+          },
+          "protocol_log_sha256": "78a4a53d567f630427dfb3862e0385823dff3ac55d30f8ca530cebb1cc8e0954",
+          "released": true,
+          "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+          "run": "q38-s09",
+          "samples_sha256": "5e001ae7e1060e4dfd221e11c5e06bc4b43f19e9c31db418380c73bb628eb9b5",
+          "server_errors": 0,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 21945291730,
+          "source_archive": "1ff04a5e5d0d9c187ab1a84096547f447a930364306c8f40d6c086c9a546d9ce",
+          "successful_suite": true
+        }
+      },
+      "terminal_counts": {
+        "returned": 1667,
+        "unknown": 1
+      },
+      "text_config": {
+        "config_sha256": "71fa01bb64de20971045cd82a82c0ebb25a54e1b0a3f09ef23cf5479e9c54df8",
+        "expert_or_router_keys": 0,
+        "index_sha256": "7aa103a2582b7d26631988de33dea19e8a308ee9c239e8e14feb374af30905e2",
+        "layers": 64,
+        "mlp_projection_weights": 192,
+        "model_type": "qwen3_5_text",
+        "num_experts": null,
+        "num_experts_per_tok": null,
+        "width": 5120
+      },
+      "unique_server_ids": 1668
+    },
+    "qwen4-35b-a3b": {
+      "failed_before_ready": [],
+      "receipts_sha256": "28c9b773850f50a190ddc461d8bc6af49b30abdbee28cf26b752998e894752b4",
+      "score_sha256": "b77687214eeb565d6361837fab71dd453f0fce15706bf9c134e0925083c33de8",
+      "snapshot": {
+        "architecture": "Qwen4MoeForConditionalGeneration",
+        "bytes_by_storage_dtype": {
+          "BF16": 8261096672,
+          "F32": 245764,
+          "F8_E4M3": 22493724672,
+          "I64": 280,
+          "U8": 16106127360
+        },
+        "checkpoint": "nvidia/Qwen4-35B-A3B-NVFP4",
+        "indexed_tensors": 124267,
+        "payload_bytes": 46861194748,
+        "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+        "snapshot_bytes": 46920554475
+      },
+      "starts": {
+        "q4-s02": {
+          "active_sha256": "f400fecc985a5d42ce1d4f693e429ba6bfa16aec96deeac68d0c940849f879c5",
+          "active_worker_memory_mib": {
+            "0": 19262,
+            "1": 19262
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 1,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 138,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 97097958351,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            344694
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "2092eb96b0e932bc576475e2137a0cba09f531994a17344f813eba53cdfdcc4f",
+          "deadline_shutdown": true,
+          "driver_sha256": "01c75549212777286b5536b0f4c107f3bcf0737540bc0baf0346ffeff07a885d",
+          "files": 27,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 15155,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 83998,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                482107918834
+              ],
+              "name": "c1",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 18346,
+                "length": 1,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 83998,
+                "repetition": 0,
+                "stop": 191
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                241667955588
+              ],
+              "name": "c4",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 19488,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 83998,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                173717930670
+              ],
+              "name": "c8",
+              "unknown": 0
+            },
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 18916,
+                "length": 1,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 83998,
+                "repetition": 0,
+                "stop": 191
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                161137153794
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "host_memory": {
+            "first_available": 93481484,
+            "last_available": 93550840,
+            "min_available": 65747044,
+            "period_seconds": 2,
+            "samples": 597,
+            "scope": "system /proc/meminfo KiB",
+            "sha256": "4b957b2d1e628813f61ba65c3bb8ce6dffbe9f5f970ab88b6b42287870cf998f",
+            "swap_free_max": 8381180,
+            "swap_free_min": 8381180
+          },
+          "log_sha256": "46144b3d5527e95d6bb0d9595b5dbb334ca8b8fd8c9fc51772a2c6320996b613",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 11.6,
+            "1": 11.6
+          },
+          "peaks": {
+            "0": {
+              "mib": 20480.0,
+              "power_w": 131.23,
+              "temp_c": 56.1
+            },
+            "1": {
+              "mib": 20480.0,
+              "power_w": 131.49,
+              "temp_c": 58.16
+            }
+          },
+          "ple_embedding": {
+            "disk_offload": false,
+            "lines_sha256": [
+              "b1d82336996dfb8a2737743644879e7c5004cf3fa537de77c233dbfacfc3cadf",
+              "8fc2d1daa5b859d57c6a6d3d08c1fbdb89c22f0c2f2a9374c5c5338a630dadd6"
+            ],
+            "pinned": true,
+            "weight_device": "cpu",
+            "weight_dtype": "float8_e4m3fn",
+            "worker_ranks": [
+              0,
+              1
+            ]
+          },
+          "protocol_log_sha256": "9877c893177f2ba1d6be5dad353b2413538234fd30bef7399863b2b0960cae03",
+          "released": true,
+          "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+          "run": "q4-s02",
+          "samples_sha256": "7eadeb41cceb2973e40556c71965f7a5aa3db39c50e30c5d82e5d305355e5007",
+          "server_errors": 4,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 46920554475,
+          "source_archive": "82eba0a872da9fc13eb76532a30c189258593323cea61d50ed81480e438b1dc2",
+          "successful_suite": true,
+          "tokenizer_config_probe_errors": 4
+        },
+        "q4-s03": {
+          "active_sha256": "6a624c6e6b250fdc935830095dc81ecc11b94f841486a649e8ca24ea0036f468",
+          "active_worker_memory_mib": {
+            "0": 19266,
+            "1": 19266
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 16,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 8220,
+            "repetition": 0,
+            "stop": 1
+          },
+          "boot_ns": 70082355805,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            344694
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "75d00c6857b7045e219dfaf6032a3d40729f9e9607df237e2ac66c5fa132a1fe",
+          "deadline_shutdown": true,
+          "driver_sha256": "5944ae8563614099c0522e680ab43dfa28a364e40cf97924475e9630b508d899",
+          "files": 27,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 9007,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 30244,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                54538023425
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "b95f4c255ba268511b8c5abd0303b086c5fe6f52ad649051368c74558d55c1ad",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 11.6,
+            "1": 11.6
+          },
+          "peaks": {
+            "0": {
+              "mib": 20484.0,
+              "power_w": 133.93,
+              "temp_c": 56.01
+            },
+            "1": {
+              "mib": 20484.0,
+              "power_w": 133.31,
+              "temp_c": 57.28
+            }
+          },
+          "ple_embedding": {
+            "disk_offload": false,
+            "lines_sha256": [
+              "69750e4f2e35e35ff7d675a7de69e2042382a9f1a0bde8a3999124ae8e64649e",
+              "0db6b586bf95d3535eb12b0a0189660695fd4332b5c72eda4b373cd59c630e77"
+            ],
+            "pinned": true,
+            "weight_device": "cpu",
+            "weight_dtype": "float8_e4m3fn",
+            "worker_ranks": [
+              0,
+              1
+            ]
+          },
+          "protocol_log_sha256": "4a0619e01f64f14480b0233775ef809be86b013836854b0fab0b140ee5e1755c",
+          "released": true,
+          "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+          "run": "q4-s03",
+          "samples_sha256": "ce622c1f3e7498051c21eaa0ef7335abe2b21788a579961e1fcfc74df0efb20d",
+          "server_errors": 4,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 46920554475,
+          "source_archive": "f6bb3fa8852a4f3870d2113a3d2e0e22e7495e89b32bd6ac3b4e92aa06b3a5f0",
+          "successful_suite": true,
+          "tokenizer_config_probe_errors": 4
+        },
+        "q4-s04": {
+          "active_sha256": "59d1e1bd87d42b6497946ca5b9e7c2f31f96a955a49f25f394c888779a95cc9e",
+          "active_worker_memory_mib": {
+            "0": 19262,
+            "1": 19266
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 71087882357,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            344694
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "0dd97197d1a09158e4dc4feb6d20ff1011fe9149a53a787c631bc9088e74e10e",
+          "deadline_shutdown": true,
+          "driver_sha256": "10cd68f8411ce69ea805bfbc5e4cf1489b0d29956c5ab0ecddee466f52752a75",
+          "files": 27,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 1993,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 30244,
+                "repetition": 0,
+                "stop": 72
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                10892827369
+              ],
+              "name": "c10",
+              "unknown": 0
+            },
+            {
+              "count": 30,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 180,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 158630,
+                "repetition": 0,
+                "stop": 30
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [],
+              "name": "capacity",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "9f1facc15c82f71e6842a4fc10d2774f940be0e940186c81ab68c167719fa9bb",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 11.6,
+            "1": 11.6
+          },
+          "peaks": {
+            "0": {
+              "mib": 20914.0,
+              "power_w": 146.57,
+              "temp_c": 60.46
+            },
+            "1": {
+              "mib": 20918.0,
+              "power_w": 147.28,
+              "temp_c": 61.73
+            }
+          },
+          "ple_embedding": {
+            "disk_offload": false,
+            "lines_sha256": [
+              "13646263277b5d54193f5a31b8be64b94b0c4a2fd0354c15cf28456a55611cff",
+              "3a336b3d43c7391426b7fa8e952005c34630cf48b348f679c5c66e574138bea2"
+            ],
+            "pinned": true,
+            "weight_device": "cpu",
+            "weight_dtype": "float8_e4m3fn",
+            "worker_ranks": [
+              0,
+              1
+            ]
+          },
+          "protocol_log_sha256": "4033b9062070989bea80995a82b8b7a17ebf7dffafbb041bf037714c8a4e50e7",
+          "released": true,
+          "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+          "run": "q4-s04",
+          "samples_sha256": "81e818df78e17f181bc14b7f9c10f4b540dd4098bdfff395e6ad685665eae6a9",
+          "server_errors": 4,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 46920554475,
+          "source_archive": "2cd4437b580845db079a0069eadbecffc8cd6db8e78c2d62b7cb7505f85bfebd",
+          "successful_suite": true,
+          "tokenizer_config_probe_errors": 4
+        },
+        "q4-s05": {
+          "active_sha256": "86ffb1d7f8e05606ec3ce26ab6cefdcd0237e452f27fa97bbd6f181110473b87",
+          "active_worker_memory_mib": {
+            "0": 19262,
+            "1": 19262
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 70047614964,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            344694
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "0410d7e2f797ce808f64025d33cd84a35d3e612c1b90ed3e1f1c88e91cde4092",
+          "deadline_shutdown": true,
+          "driver_sha256": "3ee66df4f4109c94aa069ffd953b87b24b71f390e493a9447551a6e5df2ba9df",
+          "files": 27,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 72,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 15990,
+                "length": 4,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 35122,
+                "repetition": 0,
+                "stop": 68
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                85940003848
+              ],
+              "name": "c10",
+              "unknown": 0
+            },
+            {
+              "count": 30,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 180,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 158630,
+                "repetition": 0,
+                "stop": 30
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [],
+              "name": "capacity",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "1d56c03ea814936d0604ee854d02710326467b83ded1091778c02e4e12a606f7",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 11.6,
+            "1": 11.6
+          },
+          "peaks": {
+            "0": {
+              "mib": 20862.0,
+              "power_w": 146.68,
+              "temp_c": 60.76
+            },
+            "1": {
+              "mib": 20862.0,
+              "power_w": 147.46,
+              "temp_c": 62.61
+            }
+          },
+          "ple_embedding": {
+            "disk_offload": false,
+            "lines_sha256": [
+              "12f09888b6a4f93f103380e266585dffdc25f106fe4df6be7c6aa29b25d4f164",
+              "af55698c1ea1f0443b855eb14a4d5e4aa706560a1524cc5dc8ae08a7903b4fde"
+            ],
+            "pinned": true,
+            "weight_device": "cpu",
+            "weight_dtype": "float8_e4m3fn",
+            "worker_ranks": [
+              0,
+              1
+            ]
+          },
+          "protocol_log_sha256": "a4df27a1c611dc95403d4c9f6f5ea4b46801d053de3164f1be2de68305843ed2",
+          "released": true,
+          "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+          "run": "q4-s05",
+          "samples_sha256": "78b2db8e477d94a25398e7f7895cd1f0d99ac56bfd1f8f34a6f81d95974e0a02",
+          "server_errors": 4,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 46920554475,
+          "source_archive": "271aa4309e54d06d35f54e3904608a641d8094d02a7a12401cab4b55b9231e79",
+          "successful_suite": true,
+          "tokenizer_config_probe_errors": 4
+        },
+        "q4-s06": {
+          "active_sha256": "1839f4d1d1a00b757d166aec94a554cfa6ffa8bebe27676fbe3b9be7b9560c48",
+          "active_worker_memory_mib": {
+            "0": 19262,
+            "1": 19266
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 69087623550,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            344694
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "ee7d9151cbd4386f6811a02315f469e5e426687961f3e1f7cf4c50d71b9727b7",
+          "deadline_shutdown": true,
+          "driver_sha256": "f6f49fe16dfbfa62403dede04cdf30787801585ecc64bbc6efed9cd3d81059e5",
+          "files": 27,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 192,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 4104,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 83998,
+                "repetition": 0,
+                "stop": 192
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                26895095386
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "2b1a79f9100c01f1c1baa78f9df7460484d876cf95234147e8e5f919e82c1bac",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 11.6,
+            "1": 11.6
+          },
+          "peaks": {
+            "0": {
+              "mib": 20480.0,
+              "power_w": 132.87,
+              "temp_c": 55.98
+            },
+            "1": {
+              "mib": 20484.0,
+              "power_w": 133.17,
+              "temp_c": 58.25
+            }
+          },
+          "ple_embedding": {
+            "disk_offload": false,
+            "lines_sha256": [
+              "a98760b0f5bba90455d35a1b4c8a7d607223a061c9c61699dcb91e061a45f5fa",
+              "029b23a407d2ee7d385eb688d50258c65d38f447eae6b70c6706c3a72ece74f4"
+            ],
+            "pinned": true,
+            "weight_device": "cpu",
+            "weight_dtype": "float8_e4m3fn",
+            "worker_ranks": [
+              0,
+              1
+            ]
+          },
+          "protocol_log_sha256": "f9ae3f793e14a00eeb49e1f859d469d249c9b560e934fc509e0b8062168eaae2",
+          "released": true,
+          "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+          "run": "q4-s06",
+          "samples_sha256": "a0aca1d8442110808b0ed9c1e051bc9b85303ae4834d5313e632dddf3e22938a",
+          "server_errors": 4,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 46920554475,
+          "source_archive": "32037df66c398a72b7ef229a548fa076dd1cca159f512c8084508dd52cbe6d83",
+          "successful_suite": true,
+          "tokenizer_config_probe_errors": 4
+        },
+        "q4-s08": {
+          "active_sha256": "17c47dd004e75bf24ec620c07098b35e5c02063d581e7bf33b4493a40c29a680",
+          "active_worker_memory_mib": {
+            "0": 19262,
+            "1": 19262
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 70089406559,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            344694
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "7a6fd8e4f6201394a1f2bb3ab3dbf7a46e776edf50856e0020e6a21b2aa6c51f",
+          "deadline_shutdown": true,
+          "driver_sha256": "63b06b5a545f269618a8766dd0d770c399bc8d033801ede790c7480353cac2cb",
+          "files": 27,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 216,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 6529,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 89958,
+                "repetition": 0,
+                "stop": 216
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                32833473422
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "ff4a5072bc703c58d4e99a416c14b0ef9a69780fdad943a3aaede102a541469b",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 11.6,
+            "1": 11.6
+          },
+          "peaks": {
+            "0": {
+              "mib": 20480.0,
+              "power_w": 131.99,
+              "temp_c": 56.1
+            },
+            "1": {
+              "mib": 20480.0,
+              "power_w": 133.68,
+              "temp_c": 57.16
+            }
+          },
+          "ple_embedding": {
+            "disk_offload": false,
+            "lines_sha256": [
+              "4179faef03c7bc029914ef990e26c3fc9e486b30631bc579fcb0087b7a3701b1",
+              "2e2e9834c910cee85601cd227043ef54fef4d3f6f01aa9cb318e81a47250e73d"
+            ],
+            "pinned": true,
+            "weight_device": "cpu",
+            "weight_dtype": "float8_e4m3fn",
+            "worker_ranks": [
+              0,
+              1
+            ]
+          },
+          "protocol_log_sha256": "0a7686a62b292373d5b2f3cc4569ad3d3e081d7f45912a73313b4f0778497c30",
+          "released": true,
+          "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+          "run": "q4-s08",
+          "samples_sha256": "c0995a716680eaad9119734766c1dc5fd91a180ad47ca4068ae6674aab8bc255",
+          "server_errors": 4,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 46920554475,
+          "source_archive": "a16b8e4eb432e7a070b7ddb6395a3b99b44f543e0c75a7730921103367e8c50b",
+          "successful_suite": true,
+          "tokenizer_config_probe_errors": 4
+        },
+        "q4-s09": {
+          "active_sha256": "8355c30fbcbbccb46bdfa27acef60df7a006be59491321c6f90467de83940f12",
+          "active_worker_memory_mib": {
+            "0": 19262,
+            "1": 19262
+          },
+          "after": {
+            "abort": 0,
+            "error": 0,
+            "generation_tokens_total": 0,
+            "length": 0,
+            "num_preemptions_total": 0,
+            "prompt_tokens_total": 0,
+            "repetition": 0,
+            "stop": 0
+          },
+          "boot_ns": 69022911463,
+          "busy_gpus": [
+            0,
+            1
+          ],
+          "cache_estimate": [
+            344694
+          ],
+          "cleanup_tracker_warning": false,
+          "client_archive_sha256": "51894ab46c4ebba54e848e536eb1d78086fd881478bdc8d289b129e54324e550",
+          "deadline_shutdown": true,
+          "driver_sha256": "226415549fcefe25826c1d1eb204a389b1d910fd3037bdc236ddada4a657447c",
+          "files": 27,
+          "forced_process_shutdown_warning": false,
+          "groups": [
+            {
+              "count": 216,
+              "counts": {
+                "abort": 0,
+                "error": 0,
+                "generation_tokens_total": 6147,
+                "length": 0,
+                "num_preemptions_total": 0,
+                "prompt_tokens_total": 96870,
+                "repetition": 0,
+                "stop": 216
+              },
+              "extra": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0
+              },
+              "measured_ns": [
+                32764291682
+              ],
+              "name": "c10",
+              "unknown": 0
+            }
+          ],
+          "log_sha256": "e5a13cf23414fb6876c329e86484de4fe41fe4cf12d84b39648e0c7ab1ede912",
+          "matching_rank_process_count": 2,
+          "memory_budget_fraction": 0.88,
+          "model_load_gib": {
+            "0": 11.6,
+            "1": 11.6
+          },
+          "peaks": {
+            "0": {
+              "mib": 20598.0,
+              "power_w": 131.8,
+              "temp_c": 55.8
+            },
+            "1": {
+              "mib": 20598.0,
+              "power_w": 133.34,
+              "temp_c": 57.25
+            }
+          },
+          "ple_embedding": {
+            "disk_offload": false,
+            "lines_sha256": [
+              "46156f3a2074947455e5e40a22540cdaa2b7f0cc8928bd185c33e94e388ae1d9",
+              "6c0e09b3e90b3492b4410bb93a9babf35fdc48274937805a5f00543eab642f3a"
+            ],
+            "pinned": true,
+            "weight_device": "cpu",
+            "weight_dtype": "float8_e4m3fn",
+            "worker_ranks": [
+              0,
+              1
+            ]
+          },
+          "protocol_log_sha256": "b825217bafdfe8a60ee4632145d3813640d16c1aa9528a81a01a8caf5bf39055",
+          "released": true,
+          "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+          "run": "q4-s09",
+          "samples_sha256": "77388425ee462ad5c0f2ffc4ce8f40e8dca113c216e98ebd2279d26d60c95f2e",
+          "server_errors": 4,
+          "shutdown_wait": 0,
+          "snapshot_bytes": 46920554475,
+          "source_archive": "85d8f2a506df05395ca31f7db044ea497fe823ac585df9a1a316308625a0a1a4",
+          "successful_suite": true,
+          "tokenizer_config_probe_errors": 4
+        }
+      },
+      "terminal_counts": {
+        "no_answer": 6,
+        "returned": 1662
+      },
+      "text_config": {
+        "config_sha256": "1066b73057d266cc59c722ba2c0372f79c9928e9a0b95d15c91bdf78e9ad4e79",
+        "index_sha256": "9e6f00c4c192b22d7afefff639fd8cbe6d55d4f8d7585aad53f8759778c01b52",
+        "layers": 40,
+        "model_type": "qwen4_moe_text",
+        "num_experts": 256,
+        "num_experts_per_tok": 8,
+        "width": 2048
+      },
+      "unique_server_ids": 1669
+    }
+  },
+  "nccl": "2.30.7",
+  "platform_wheels_sha256": "71f277984343b9b4df9ddce2a2d9610f5097fedb0b945540cbdfe48146a1f3ec",
+  "precision": "NVFP4 checkpoints, BF16 activations and KV cache",
+  "reader_wheels_sha256": "0d171d2e26095a9ea0ae9e12fcd15e6f7402446ca361cfca511f3da9b744c582",
+  "sample_interval_ms": 500,
+  "start_labels": {
+    "s01": "first attempt",
+    "s02": "short",
+    "s03": "notes and delivery",
+    "s04": "typed notes and ten slots",
+    "s05": "option IDs and two slots",
+    "s06": "structured short",
+    "s08": "views",
+    "s09": "clarified"
+  },
+  "synthetic": true,
+  "system": {
+    "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+    "cuda": [
+      {
+        "compute": "12.0",
+        "driver": "620.73.04",
+        "index": "0",
+        "name": "NVIDIA RTX PRO 4000 Blackwell",
+        "pci_generation_max": "5",
+        "pci_width_max": "16",
+        "total_mib": "24467"
+      },
+      {
+        "compute": "12.0",
+        "driver": "620.73.04",
+        "index": "1",
+        "name": "NVIDIA RTX PRO 4000 Blackwell",
+        "pci_generation_max": "5",
+        "pci_width_max": "16",
+        "total_mib": "24467"
+      }
+    ],
+    "os": "Ubuntu 24.04.5 LTS",
+    "physical_os_memory_kib": 96460112
+  },
+  "tensor_parallel_size": 2,
+  "torch": "2.14.0+cu130",
+  "transformers": "5.27.1",
+  "vllm": "0.36.0rc1.dev428+g632a43f68"
+}

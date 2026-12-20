@@ -776,13 +776,10 @@ class MetadataOnly(Orders):
                     reads.append(column)
                 return sqlite3.SQLITE_OK
 
-            self.app.db.set_authorizer(observe)
-            try:
+            with self.observe_sql(observe):
                 for person in ("editor", "lead", "qa"):
                     self.app.briefing(person)
                     self.app.handover(person, include_released=True)
-            finally:
-                self.app.db.set_authorizer(None)
             self.assertNotIn("text", reads)
 
         self.set_input("product", "111")

@@ -2,10 +2,14 @@
 
 import http.client
 import json
+import sqlite3
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from central import Rejected
 from office_tools import LocalFixtureSink
@@ -29,6 +33,26 @@ class HttpFixture(Fixture):
 
         self.addCleanup(close)
 
+    @contextmanager
+    def observe_sql(self, callback):
+        """Temporarily record SQLite access on this fixture's private connection."""
+        # A concurrent SQLite authorizer can hold SQLite's mutex and need the
+        # GIL while set_authorizer waits for that mutex. Serialize both changes
+        # with the workers, but let them acquire the lock inside the test body.
+        app = self.app
+        with app.cv:
+            app.db.set_authorizer(callback)
+        try:
+            yield
+        finally:
+            # Only Python 3.11+ accepts None to clear an authorizer. On 3.10
+            # discard the observer and leave the synthetic connection usable.
+            with app.cv:
+                if sys.version_info >= (3, 11):
+                    app.db.set_authorizer(None)
+                else:
+                    app.db.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+
     def call(self, op, args, user="p0"):
         client = http.client.HTTPConnection(
             "127.0.0.1", self.server.server_port, timeout=4
@@ -50,6 +74,34 @@ class HttpFixture(Fixture):
 
 
 class SessionCommitTests(HttpFixture):
+    def test_sql_observer_locks_both_changes_and_releases_for_worker_queries(self):
+        # Probe the lock contract without blocking the test runner on a regression.
+        lock = threading.Lock()
+        phases = []
+        db = Mock()
+        db.set_authorizer.side_effect = lambda _: phases.append(lock.locked())
+        fixture = SimpleNamespace(app=SimpleNamespace(db=db, cv=lock))
+        with HttpFixture.observe_sql(fixture, lambda *_: sqlite3.SQLITE_OK):
+            phases.append(lock.locked())
+        self.assertEqual(phases, [True, False, True])
+
+    def test_sql_observer_leaves_next_statement_unobserved_after_exception(self):
+        events = []
+
+        def observe(code, *_):
+            events.append(code)
+            return sqlite3.SQLITE_OK
+
+        with self.app.cv:
+            with self.assertRaisesRegex(RuntimeError, "early end"):
+                with self.observe_sql(observe):
+                    self.app.db.execute("SELECT 17").fetchone()
+                    raise RuntimeError("early end")
+            self.assertIn(sqlite3.SQLITE_SELECT, events)
+            events.clear()
+            self.assertEqual(self.app.db.execute("SELECT 18").fetchone()[0], 18)
+            self.assertEqual(events, [])
+
     def test_dead_session_at_commit_does_not_create_document_or_receipt(self):
         app = self.app
 

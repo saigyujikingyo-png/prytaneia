@@ -128,16 +128,13 @@ class FixtureCursor(HttpFixture):
 
         a = self.app
         with a.cv:
-            a.db.set_authorizer(check)
-            try:
+            with self.observe_sql(check):
                 self.assertEqual(a.sync_status("p1", "erp")["cursor"], 0)
                 self.assertRaises(Rejected, a.sync, "p9", "erp", 0)
                 self.assertRaises(Rejected, a.sync, "p1", "erp", 2)
                 self.assertEqual(accesses, [])
                 self.assertEqual(a.sync("p1", "erp", 0)["value"], "draft A")
                 self.assertIn("value", accesses)
-            finally:
-                a.db.set_authorizer(None)
 
     def test_racing_clients_advance_only_their_exact_cursor(self):
         with ThreadPoolExecutor(2) as pool:
