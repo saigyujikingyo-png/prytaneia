@@ -1,0 +1,24 @@
+{
+  "after_expiry": {
+    "files": 2,
+    "first": 503,
+    "new_id": 200,
+    "reconcile": 409,
+    "same_id": 409,
+    "states": [
+      "delivered",
+      "unknown"
+    ]
+  },
+  "while_live": {
+    "files": 2,
+    "first": 503,
+    "new_id": 200,
+    "reconcile": 200,
+    "same_id": 409,
+    "states": [
+      "delivered",
+      "delivered"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "actual_wecom_delivery": "NOT_RUN",
+  "lost_ack": {
+    "current_ack_completed_new_request": true,
+    "distinct_request_ids": 2,
+    "frames_after_manual_retry": 2,
+    "frames_before_manual_retry": 1,
+    "old_ack_completed_new_request": false,
+    "same_body": true
+  },
+  "positive_control": {
+    "acks": 1,
+    "frames": 1
+  },
+  "scope": "in-memory transport, fresh manager on manual retry, synthetic ACKs",
+  "sdk_revision": "6bcb59a9a636c566f4c6ea5268b228e3def1611a"
+}

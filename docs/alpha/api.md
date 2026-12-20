@@ -236,6 +236,12 @@ The optional [comparison policy](operations.md#order-comparisons-in-schema-8) ap
 - Use `comparison.get` with the caller's own `briefing` entry. The server checks the actor, personal mark, routing, document epoch, current source decisions and all required permissions again. It returns one entry and, for a confirmed conflict only, `values` keyed by the two slot names. A changed or resolved pair invalidates an old reference. Wrong references return 409 on a visible rule. A denied or absent route returns 404. A malformed reference returns 400. Discard any partial body.
 - Alerts are computed on a read, including a waiting briefing. They do not trigger an external send, place a hold or grant review authority. No alert can also mean that evidence is missing. The original target workflow remains authoritative.
 
+### Ordinary local notices
+
+For documents outside managed release plans, the authenticated delivery fixture reserves a notice by original actor, document, formal version, destination, purpose and exact payload. A second approved proposal matching an in-flight, unknown or delivered notice returns 409 from `deliver`, even with another nonce or expiry. The reservation and dispatch intent share the same SQLite transaction. A proven `not_submitted` outcome does not reserve the notice. This rule does not compare text semantically or merge different employees' proposals.
+
+Keep the original proposal ID. A fresh approval cannot resolve a missing receipt. Only an unknown outcome may be reconciled. The original actor needs current read, download, edit and publish permissions before receipt lookup and at settlement. Ordinary notices require an unexpired proposal and the original version still at the head. The separate managed delivery checks below retain their full scope. See the [local notice and SDK rehearsals](../prytaneia/notification-receipts.md).
+
 ### Review, publication and settlement
 
 1. Read `basis.get` and the intended candidate. For a managed target, pass the exact returned digest in the additional `basis` field of `review`. The branch state moves from `unreviewed` to `reviewed`. A superseded proof produces `recheck`. A fresh confirmation, even with the same value, has a new identity. Use a new draft for a new review. The original review remains recorded.
