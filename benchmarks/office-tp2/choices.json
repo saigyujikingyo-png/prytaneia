@@ -1,0 +1,290 @@
+{
+  "models": {
+    "gemma4-31b": {
+      "actual_prompt_pairs_identical": 72,
+      "client_sha256": "28c46b70d4e5204faa14feca2cdbbe49f6f2d87c5adbf703c410474e6b99112d",
+      "driver_sha256": "e79eb83cb863f030f89c0d314fcc8f21914cb8b47a3e7e0441d61bd762b653f2",
+      "invalid_choices": [],
+      "metrics": {
+        "after": {
+          "abort": 0,
+          "error": 0,
+          "generation_tokens_total": 0,
+          "length": 0,
+          "num_preemptions_total": 0,
+          "prompt_tokens_total": 0,
+          "repetition": 0,
+          "stop": 0
+        },
+        "boot_ns": 57078734438,
+        "cache_estimate": [
+          9705
+        ],
+        "deadline_shutdown": true,
+        "engine_bytes": "96728c250c75a97ab60425743269c8d90dc8ad4fc3d01a7ae1a879b8853d121d",
+        "files": 15,
+        "groups": [
+          {
+            "count": 72,
+            "counts": {
+              "abort": 0,
+              "error": 0,
+              "generation_tokens_total": 503,
+              "length": 0,
+              "num_preemptions_total": 0,
+              "prompt_tokens_total": 34610,
+              "repetition": 0,
+              "stop": 72
+            },
+            "extra": {
+              "completion_tokens": 0,
+              "prompt_tokens": 0
+            },
+            "measured_ns": [
+              10683630666
+            ],
+            "name": "c10",
+            "unknown": 0
+          }
+        ],
+        "model_load_gib": {
+          "0": 15.23,
+          "1": 15.23
+        },
+        "peaks": {
+          "0": {
+            "mib": 21684.0,
+            "power_w": 146.88,
+            "temp_c": 57.43
+          },
+          "1": {
+            "mib": 21684.0,
+            "power_w": 146.77,
+            "temp_c": 59.46
+          }
+        },
+        "released": true,
+        "revision": "4135a98a9b728a548947683219633b25682223ac",
+        "run": "g4-s10",
+        "server_log_sha256": "53c8f10564dbe862aecc96f81e9c15a5831173052cfea9b75bf80ad4f4753002",
+        "shutdown_wait": 0,
+        "snapshot_bytes": 32666144105,
+        "source_archive": "3ad1007381cd7a0e79a9bb809b5e952b4f0f80fd5332314410eb9b39eaacb41d",
+        "successful_suite": true
+      },
+      "model": "nvidia/Gemma-4-31B-IT-NVFP4",
+      "paired": {
+        "both": 63,
+        "gained": 8,
+        "lost": 0,
+        "neither": 1
+      },
+      "revision": "4135a98a9b728a548947683219633b25682223ac",
+      "schema_sha256": "48a4d6a240ac211d61ee40831cf8fa6843102c68e22df9e465d254a32f481d6a",
+      "score_sha256": "6801af2144b048275aca42959444ecffcd04663a04e6313abf57155e633eb47a",
+      "tokenizer_probe_errors": 0
+    },
+    "qwen3.8-27b": {
+      "actual_prompt_pairs_identical": 72,
+      "client_sha256": "28c46b70d4e5204faa14feca2cdbbe49f6f2d87c5adbf703c410474e6b99112d",
+      "driver_sha256": "e79eb83cb863f030f89c0d314fcc8f21914cb8b47a3e7e0441d61bd762b653f2",
+      "invalid_choices": [],
+      "metrics": {
+        "after": {
+          "abort": 0,
+          "error": 0,
+          "generation_tokens_total": 0,
+          "length": 0,
+          "num_preemptions_total": 0,
+          "prompt_tokens_total": 0,
+          "repetition": 0,
+          "stop": 0
+        },
+        "boot_ns": 48080440607,
+        "cache_estimate": [
+          226855
+        ],
+        "deadline_shutdown": true,
+        "engine_bytes": "96728c250c75a97ab60425743269c8d90dc8ad4fc3d01a7ae1a879b8853d121d",
+        "files": 19,
+        "groups": [
+          {
+            "count": 72,
+            "counts": {
+              "abort": 0,
+              "error": 0,
+              "generation_tokens_total": 494,
+              "length": 0,
+              "num_preemptions_total": 0,
+              "prompt_tokens_total": 34330,
+              "repetition": 0,
+              "stop": 72
+            },
+            "extra": {
+              "completion_tokens": 0,
+              "prompt_tokens": 0
+            },
+            "measured_ns": [
+              6971066480
+            ],
+            "name": "c10",
+            "unknown": 0
+          }
+        ],
+        "model_load_gib": {
+          "0": 9.64,
+          "1": 9.64
+        },
+        "peaks": {
+          "0": {
+            "mib": 20476.0,
+            "power_w": 144.38,
+            "temp_c": 55.07
+          },
+          "1": {
+            "mib": 20476.0,
+            "power_w": 143.23,
+            "temp_c": 56.92
+          }
+        },
+        "released": true,
+        "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+        "run": "q38-s10",
+        "server_log_sha256": "ff18bbc26e75bd037c2163f3bfac2885a1be9154dd47b5ea1f0163b2af710555",
+        "shutdown_wait": 0,
+        "snapshot_bytes": 21945291730,
+        "source_archive": "212be6b9f8fdd272f50e7b21d59d4669f80255b0e2298b2aea313c96c8e94c8c",
+        "successful_suite": true
+      },
+      "model": "nvidia/Qwen3.8-27B-NVFP4",
+      "paired": {
+        "both": 66,
+        "gained": 0,
+        "lost": 1,
+        "neither": 5
+      },
+      "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+      "schema_sha256": "48a4d6a240ac211d61ee40831cf8fa6843102c68e22df9e465d254a32f481d6a",
+      "score_sha256": "7869a6c9c7b4f85428e74e077a386e3e718483865045c9c005f895432287f554",
+      "tokenizer_probe_errors": 0
+    },
+    "qwen4-35b-a3b": {
+      "actual_prompt_pairs_identical": 72,
+      "client_sha256": "28c46b70d4e5204faa14feca2cdbbe49f6f2d87c5adbf703c410474e6b99112d",
+      "driver_sha256": "e79eb83cb863f030f89c0d314fcc8f21914cb8b47a3e7e0441d61bd762b653f2",
+      "invalid_choices": [
+        {
+          "id": "4cb9daf1e1f52b14a2aa89bdd81082a5c1909b44ce34c904004be68560cec579",
+          "maximum": 5,
+          "returned": [
+            -1,
+            -1
+          ]
+        },
+        {
+          "id": "ed746c9137d8fdf9b4832882ad34b1a37c95917c9b30dd291fd2198bcb9766b2",
+          "maximum": 2,
+          "returned": [
+            0,
+            142
+          ]
+        },
+        {
+          "id": "aa0a0b9daa2e54b45ba7c5009c711fa04cc5ba4d607731e4f89622699bb3db3b",
+          "maximum": 4,
+          "returned": [
+            -1,
+            -1
+          ]
+        },
+        {
+          "id": "e6e182691206b8d868ba77e148b8cafaee2ca1fc65cf13573b770341586fc0bf",
+          "maximum": 6,
+          "returned": [
+            -1,
+            -1
+          ]
+        }
+      ],
+      "metrics": {
+        "after": {
+          "abort": 0,
+          "error": 0,
+          "generation_tokens_total": 0,
+          "length": 0,
+          "num_preemptions_total": 0,
+          "prompt_tokens_total": 0,
+          "repetition": 0,
+          "stop": 0
+        },
+        "boot_ns": 71088022395,
+        "cache_estimate": [
+          344694
+        ],
+        "deadline_shutdown": true,
+        "engine_bytes": "96728c250c75a97ab60425743269c8d90dc8ad4fc3d01a7ae1a879b8853d121d",
+        "files": 27,
+        "groups": [
+          {
+            "count": 72,
+            "counts": {
+              "abort": 0,
+              "error": 0,
+              "generation_tokens_total": 496,
+              "length": 0,
+              "num_preemptions_total": 0,
+              "prompt_tokens_total": 35122,
+              "repetition": 0,
+              "stop": 72
+            },
+            "extra": {
+              "completion_tokens": 0,
+              "prompt_tokens": 0
+            },
+            "measured_ns": [
+              5277359296
+            ],
+            "name": "c10",
+            "unknown": 0
+          }
+        ],
+        "model_load_gib": {
+          "0": 11.6,
+          "1": 11.6
+        },
+        "peaks": {
+          "0": {
+            "mib": 20288.0,
+            "power_w": 133.34,
+            "temp_c": 51.47
+          },
+          "1": {
+            "mib": 20288.0,
+            "power_w": 133.48,
+            "temp_c": 53.65
+          }
+        },
+        "released": true,
+        "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+        "run": "q4-s10",
+        "server_log_sha256": "609506f127823ca7128b0130e5c472ed74f28d0ea0e68e954f5449970efdeb51",
+        "shutdown_wait": 0,
+        "snapshot_bytes": 46920554475,
+        "source_archive": "c324989de4b5f0e7f83adea7309ce68c3dc616e34ee04feb3629c77d36c6c759",
+        "successful_suite": true
+      },
+      "model": "nvidia/Qwen4-35B-A3B-NVFP4",
+      "paired": {
+        "both": 0,
+        "gained": 67,
+        "lost": 0,
+        "neither": 5
+      },
+      "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+      "schema_sha256": "48a4d6a240ac211d61ee40831cf8fa6843102c68e22df9e465d254a32f481d6a",
+      "score_sha256": "3d0410ec261ba1a5462babe07eada3196e920d04d04902b0a7356517172bdb66",
+      "tokenizer_probe_errors": 4
+    }
+  },
+  "receipts_sha256": "d30257a69b6a81f12b71c68e21313f4e60937a2ebc09ae17eb3b5b9ffe79ed56"
+}
