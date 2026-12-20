@@ -32,12 +32,14 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 **两人同时改一份订单，怎样保留双方的工作？** [Office Git 三方核对](docs/prytaneia/record-merge.md)可以对比结构化草稿和正式版本。冲突留给业务负责人，互不覆盖的改动可准备成新稿。十人合成演练里，同样发布 36 项改动，等到发布前才生成和复核新稿，新增复核从 66 次降到 36 次。另见[近期技术观察与接入取舍](docs/prytaneia/technology-watch-20261220.md)。
 
+**通知发出却没收到确认，能不能换个申请号再发？** [本机收件与企业微信 SDK 的两组对照](docs/prytaneia/notification-receipts.md)验证了这个风险。模拟收件箱从两份重复通知降到一份，原有的过期限制仍生效。没有接通真实企业账号。
+
 ## 获取这个版本
 
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-office-git-merge-20261220 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-notification-receipts-20261220 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 

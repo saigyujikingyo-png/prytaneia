@@ -33,6 +33,8 @@
 - **中央 Hestia 的通知候选。** [Python 机器人 SDK](https://github.com/WecomTeam/wecom-aibot-python-sdk/blob/6bcb59a9a636c566f4c6ea5268b228e3def1611a/README.md)支持长连接、重连和模板卡片，仓库[版本字段](https://github.com/WecomTeam/wecom-aibot-python-sdk/blob/6bcb59a9a636c566f4c6ea5268b228e3def1611a/pyproject.toml)为 1.0.1。[主动发送](https://github.com/WecomTeam/wecom-aibot-python-sdk/blob/6bcb59a9a636c566f4c6ea5268b228e3def1611a/aibot/client.py#L286-L302)每次生成新的请求号，[等待确认超时](https://github.com/WecomTeam/wecom-aibot-python-sdk/blob/6bcb59a9a636c566f4c6ea5268b228e3def1611a/aibot/ws.py#L484-L530)会抛出异常。断线重连不能证明上封消息未送到。建议员工分身只提议，中央身份查权后发送。失去确认就转入待对账，禁止换号盲发。
 - **先保内部交接。** CLI 对主动通知写明的对象是机器人最近交谈过的会话，不能从通讯录成员推断可达性。早间待办先落在受权工作区，企微做提醒。区分后端接受、平台回执与员工已处理。没有接通企业账号也能完成内部交接。
 
+[后续实测](notification-receipts.md)已对原 SDK 的发送队列注入丢失与迟到确认，另在本地收件箱复现并修复更换申请编号造成的重复提交。没有调用企业接口。
+
 上线前最小反例包括第二页断线、重复页、文件下载中断、转岗后旧会话、群成员变化、投递后确认丢失。当前[发件与对账](../../office_tools.py)只支持本地合成目标，不可直接用平台返回的成功码替代原回执。
 
 ## 三、值得试验，但还不作为上线依赖

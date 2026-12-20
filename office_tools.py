@@ -642,19 +642,19 @@ class Tools:
 
             return self.remember(actor, "propose", nonce, data, save)
 
-    def _proposal(self, actor, i, *, historical=False):
+    def _proposal(self, actor, i, *, reconciling=False):
         r = self.one("SELECT * FROM proposals WHERE id=? AND actor=?", (i, actor))
         if not r:
             fail()
         self.need(actor, r["doc"], "read", "download", "edit")
-        historical = historical and self._plan(r["doc"]) is not None
-        # A historical lookup may ONLY match an already-uncertain local
-        # effect. It never authorizes preview, approval or another send.
-        if historical:
+        if reconciling:
             if r["state"] != "unknown":
                 fail(409, "No outstanding receipt")
             self.need(actor, r["doc"], "publish")
-        else:
+        # Only a managed plan grants historical lookup. Ordinary proposals
+        # still require the live version and their original time window.
+        historical = reconciling and self._plan(r["doc"]) is not None
+        if not historical:
             if (
                 self.now() >= r["expires"]
                 or self.one("SELECT head FROM docs WHERE id=?", (r["doc"],))[0]
@@ -762,13 +762,31 @@ class Tools:
                 return {"receipt": r["terminal"]}
             if r["state"] != "approved" or r["risk"] != "normal":
                 fail(409, "Cannot send; inspect proposal state")
-            if self._plan(r["doc"]) and self.one(
-                """SELECT 1 FROM proposals WHERE doc=? AND
-                   (state IN ('unknown','inflight') OR
-                    (state='delivered' AND version=? AND dest=?))""",
-                (r["doc"], r["version"], r["dest"]),
-            ):
-                fail(409, "Resolve the previous delivery or publish a new version")
+            if self._plan(r["doc"]):
+                duplicate = self.one(
+                    """SELECT 1 FROM proposals WHERE doc=? AND
+                       (state IN ('unknown','inflight') OR
+                        (state='delivered' AND version=? AND dest=?))""",
+                    (r["doc"], r["version"], r["dest"]),
+                )
+            else:
+                # Retrying with a fresh approval or expiry carries the same
+                # notice. Reserve it in the same transaction as the intent.
+                duplicate = self.one(
+                    """SELECT 1 FROM proposals WHERE doc=? AND version=?
+                       AND actor=? AND dest=? AND purpose=? AND payload=?
+                       AND state IN ('inflight','unknown','delivered') LIMIT 1""",
+                    (
+                        r["doc"],
+                        r["version"],
+                        actor,
+                        r["dest"],
+                        r["purpose"],
+                        r["payload"],
+                    ),
+                )
+            if duplicate:
+                fail(409, "Matching delivery exists. Check its receipt")
             self.db.execute("UPDATE proposals SET state='inflight' WHERE id=?", (i,))
             self.event("dispatch", r["doc"], actor)
         # The durable intent prevents a second worker from sending. Reserve
@@ -815,7 +833,7 @@ class Tools:
         if type(sink) is not LocalFixtureSink:
             fail(503, "Fixture unavailable")
         with self.cv:
-            r = self._proposal(actor, i, historical=True)
+            r = self._proposal(actor, i, reconciling=True)
         packet = self._packet(
             r,
             self.read(
@@ -824,9 +842,8 @@ class Tools:
         )
         observed = sink.lookup(i)
         with self.tx():
-            r = self._proposal(actor, i, historical=True)
-            self.need(actor, r["doc"], "publish")
-            if r["state"] != "unknown" or observed != sha(packet):
+            r = self._proposal(actor, i, reconciling=True)
+            if observed != sha(packet):
                 fail(409, "No matching independent receipt")
             self.db.execute(
                 "UPDATE proposals SET state='delivered',terminal=? WHERE id=?",
