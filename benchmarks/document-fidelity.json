@@ -1,0 +1,28 @@
+{
+  "distinct_extractions": 1,
+  "distinct_first_pages": 1,
+  "libreoffice": "LibreOffice 24.2.7.2 420(Build:2)",
+  "office_git": "rejected_without_changes",
+  "poppler": "pdftotext version 24.02.0",
+  "rows": {
+    "formula": {
+      "page_gray96_sha256": "5ef722a6fcce2c6b227b60a57a5ad0bddf3f4d91e1149b58bd63a115e3b3dd61",
+      "pdf_text_sha256": "f424ce4e4cee5b1c9bd5274920e3dfb503f7ab6d0512c93ff9ea24887687ec08",
+      "value": "42",
+      "xlsx_kind": "formula"
+    },
+    "numeric": {
+      "page_gray96_sha256": "5ef722a6fcce2c6b227b60a57a5ad0bddf3f4d91e1149b58bd63a115e3b3dd61",
+      "pdf_text_sha256": "f424ce4e4cee5b1c9bd5274920e3dfb503f7ab6d0512c93ff9ea24887687ec08",
+      "value": "42",
+      "xlsx_kind": "numeric"
+    },
+    "text": {
+      "page_gray96_sha256": "5ef722a6fcce2c6b227b60a57a5ad0bddf3f4d91e1149b58bd63a115e3b3dd61",
+      "pdf_text_sha256": "f424ce4e4cee5b1c9bd5274920e3dfb503f7ab6d0512c93ff9ea24887687ec08",
+      "value": "42",
+      "xlsx_kind": "text"
+    }
+  },
+  "scope": "three generated spreadsheets only"
+}

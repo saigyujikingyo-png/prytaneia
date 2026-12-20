@@ -18,6 +18,7 @@ from office_authority import Office, Offline
 from office_models import PROFILES, ProfileChat
 import office_intake
 import office_drafts
+import office_merge
 from office_erp import Observation, guard_observation, observe
 from office_files import fail, sha
 from office_delegation import Checked
@@ -104,6 +105,8 @@ ROUTES = {
     "space.draft": ("item doc parent nonce", ""),
     "space.drafts.plan": ("entries", ""),
     "space.drafts.create": ("entries pin nonce", ""),
+    "record.merge.plan": ("doc draft", ""),
+    "record.merge.create": ("doc draft pin nonce", ""),
     "tools": ("doc", ""),
     "batch": ("task intent expires calls", ""),
     "sync": ("source cursor", ""),
@@ -158,6 +161,7 @@ READS = {
     "space.list",
     "space.reviews",
     "space.drafts.plan",
+    "record.merge.plan",
     "space.get",
     "tools",
     "batch",
@@ -299,6 +303,10 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         return office_drafts.preview(a, actor, **p)
     if op == "space.drafts.create":
         return office_drafts.create(a, actor, **p)
+    if op == "record.merge.plan":
+        return office_merge.preview(a, actor, **p)
+    if op == "record.merge.create":
+        return office_merge.create(a, actor, **p)
     if op == "restore":
         return a.publish(actor, **p, restore=True)
     if op == "download":
@@ -700,6 +708,23 @@ class Handler(JsonHandler):
                         # A long poll may have waited across many commits.
                         # Only release the exact view still visible to this
                         # session. A co-worker's unrelated commit is silent.
+                        if op in ("record.merge.plan", "record.merge.create"):
+                            current = stamp(a, op)
+                            plan = op == "record.merge.plan"
+                            _, linked = office_merge.recheck(
+                                a,
+                                actor,
+                                data["doc"],
+                                data["draft"],
+                                result["pin"] if plan else data["pin"],
+                            )
+                            expected = (
+                                result.get("candidate") if plan else result["draft"]
+                            )
+                            if (linked["id"] if linked else None) != expected:
+                                fail(409, "Submitted branch changed")
+                            if current == stamp(a, op):
+                                return
                         if op in ("space.drafts.plan", "space.drafts.create"):
                             current = stamp(a, op)
                             office_drafts.recheck(
