@@ -19,9 +19,15 @@ class Obsolete(Exception):
 class RevisionSignal(threading.Event):
     reason = None
 
+    def __init__(self, authority=None):
+        super().__init__()
+        # Office commits and withdrawal signals run under the same condition.
+        self.dispatch_lock = authority if authority is not None else threading.RLock()
+
     def revoke(self, reason):
-        self.reason = reason
-        self.set()
+        with self.dispatch_lock:
+            self.reason = reason
+            self.set()
 
 
 def encode(obj):
@@ -112,7 +118,7 @@ CREATE TABLE IF NOT EXISTS commands(
 
 
 class Central:
-    """A single process owns the SQLite file. Model calls run outside the state lock."""
+    """A single process owns the SQLite file. Inference and socket waits run outside the state lock."""
 
     def __init__(self, path, engine, workers=2):
         administrative = workers == 0 and hasattr(self, "_install_alpha")
@@ -305,7 +311,7 @@ class Central:
                                               (task["id"], task["version"], encode(sources)))
                         run = dict(task, attempt=cur.lastrowid, topics=topics, facts=facts, evidence=sources)
                         if getattr(self.engine, "uses_commit_signal", False):
-                            revoked = RevisionSignal()
+                            revoked = RevisionSignal(self.cv)
                             self.native_claims[task["id"]] = (task["version"], revoked)
                             run["_revoked"] = revoked
                         return run

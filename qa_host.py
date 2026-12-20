@@ -47,7 +47,12 @@ def _read_groups(proc, root):
     require(path.startswith("/") and ".." not in path.split("/"), "hidden ancestor")
     here = root / path.lstrip("/")
     groups = []
-    while here != root:
+    # A full hierarchy root can lack all three controls. A namespaced
+    # mount root can itself be a constrained group, even at path "/".
+    controls = {"memory.current", "memory.high", "memory.max"}
+    while True:
+        if here == root and not controls.intersection(p.name for p in root.iterdir()):
+            break
 
         def limit(name):
             value = (here / name).read_text().strip()
@@ -60,6 +65,8 @@ def _read_groups(proc, root):
                 max_bytes=limit("memory.max"),
             )
         )
+        if here == root:
+            break
         here = here.parent
     return groups
 

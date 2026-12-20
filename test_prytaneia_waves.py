@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 from central import encode
 from qa_model_candidates import GEMMA
@@ -16,7 +17,7 @@ from qa_model_workload import panel
 
 
 @contextmanager
-def echo(prompts, width, failed=None):
+def echo(prompts, width, failed=None, *, prefix=""):
     seen = []
     lock = threading.Lock()
     # One separate rendezvous per group, including a short last group.
@@ -42,7 +43,11 @@ def echo(prompts, width, failed=None):
             gates[order[key] // width].wait()
             finish = "length" if key == failed else "stop"
             reply = dict(
-                choices=[dict(index=0, delta=dict(content=key), finish_reason=finish)]
+                choices=[
+                    dict(
+                        index=0, delta=dict(content=prefix + key), finish_reason=finish
+                    )
+                ]
             )
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -71,7 +76,9 @@ class WaveTests(unittest.TestCase):
         self.prompts = self.root / "panel.jsonl"
         self.requests = [r for r, _, _ in panel()]
         self.keys = [r["id"] for r in self.requests]
-        self.prompts.write_text("".join(encode(r) + "\n" for r in self.requests))
+        self.prompts.write_text(
+            "".join(encode(r) + "\n" for r in self.requests), encoding="utf-8"
+        )
 
     def test_concurrent_prompt_order_and_nondivisible_tail(self):
         out = self.root / "fake"
@@ -133,6 +140,38 @@ class WaveTests(unittest.TestCase):
         self.assertEqual(
             wave_stats(rows), dict(requests=4, peak_calls=2, last_call_ns=21, unknown=0)
         )
+
+    def test_fsync_failure_before_last_intent_prevents_all_sends(self):
+        out = self.root / "fault"
+        observed = []
+
+        def verify(_fd):
+            # An independent reader can already see every flushed intent.
+            rows = [
+                json.loads(line)
+                for line in (out / "attempts.jsonl").read_bytes().splitlines()
+            ]
+            observed.append(rows[-1]["state"])
+            if len(rows) == 5:
+                self.assertEqual([r["id"] for r in rows[1:]], self.keys[:4])
+                raise OSError("fixture journal sync failed")
+
+        with (
+            patch("qa_model_loopback.os.fsync", side_effect=verify),
+            patch("qa_model_loopback.measure_one") as submitted,
+            self.assertRaisesRegex(OSError, "journal sync failed"),
+        ):
+            collect(self.prompts, GEMMA, 1, out, concurrency=4)
+        self.assertEqual(observed, ["declared"] + ["intent"] * 4)
+        submitted.assert_not_called()
+        self.assertFalse((out / "returns.json").exists())
+
+    def test_responding_text_is_always_written_as_utf8(self):
+        out = self.root / "utf8"
+        with echo(self.keys, 10, prefix="答复") as (port, _):
+            self.assertTrue(collect(self.prompts, GEMMA, port, out, concurrency=10))
+        rows = json.loads((out / "returns.json").read_bytes())["rows"]
+        self.assertEqual([r["text"] for r in rows], ["答复" + k for k in self.keys])
 
     def test_width_rejected_before_any_log_or_send(self):
         for invalid in (True, 1.0, "1", 0, 3, 12):

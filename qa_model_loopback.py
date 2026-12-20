@@ -114,7 +114,7 @@ def collect(prompts, checkpoint, port, out, *, concurrency=1):
     out.mkdir(mode=0o700, exist_ok=False)
     waves = []
     with (
-        (out / "attempts.jsonl").open("x") as journal,
+        (out / "attempts.jsonl").open("x", encoding="utf-8") as journal,
         ThreadPoolExecutor(max_workers=concurrency) as clients,
     ):
 
@@ -156,13 +156,13 @@ def collect(prompts, checkpoint, port, out, *, concurrency=1):
             waves.append(dict(wave=wave, **wave_stats(samples)))
             if waves[-1]["unknown"]:
                 break
-    with (out / "returns.json").open("x") as f:
+    with (out / "returns.json").open("x", encoding="utf-8") as f:
         json.dump(envelope, f, ensure_ascii=False, allow_nan=False)
         f.write("\n")
     complete = len(envelope["rows"]) == len(requests) and not any(
         w["unknown"] for w in waves
     )
-    with (out / "waves.json").open("x") as f:
+    with (out / "waves.json").open("x", encoding="utf-8") as f:
         json.dump(
             dict(
                 requests_sha256=digest,

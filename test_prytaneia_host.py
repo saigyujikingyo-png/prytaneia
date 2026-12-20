@@ -51,6 +51,23 @@ class MemoryTests(unittest.TestCase):
         self.assertNotIn("private-tenant", json.dumps(mem))
         self.assertEqual(mem["groups"][0]["current_bytes"], 2 * GIB)
 
+    def test_visible_mount_root_is_also_a_finite_group(self):
+        (self.group / "memory.current").write_text(str(GIB))
+        (self.group / "memory.high").write_text(str(2 * GIB))
+        (self.group / "memory.max").write_text(str(3 * GIB))
+        for location, count in (("/", 1), ("/private-tenant/worker", 3)):
+            (self.proc / "self/cgroup").write_text("0::" + location + "\n")
+            mem = self.memory()
+            self.assertEqual(mem["cgroup"], "VISIBLE_V2")
+            self.assertEqual(mem["headroom_bytes"], GIB)
+            self.assertEqual(mem["hard_headroom_bytes"], 2 * GIB)
+            self.assertEqual(len(mem["groups"]), count)
+
+    def test_incomplete_root_limit_cannot_be_silently_ignored(self):
+        (self.group / "memory.high").write_text("0")
+        self.assertIsNone(self.memory()["headroom_bytes"])
+        self.assertEqual(self.memory()["cgroup"], "UNKNOWN")
+
     def test_unlimited_is_capped_by_available(self):
         mem = self.memory()
         self.assertEqual(mem["headroom_bytes"], 60 * GIB)
