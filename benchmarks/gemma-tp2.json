@@ -1,0 +1,79 @@
+{
+  "counters": {
+    "abort": 0,
+    "error": 0,
+    "generation_tokens_total": 12,
+    "length": 0,
+    "num_requests_running": 0,
+    "prompt_tokens_total": 386,
+    "repetition": 0,
+    "stop": 2
+  },
+  "cpu_tests_per_environment": 670,
+  "date": "2026-12-20",
+  "files_sha256": {
+    "hardware/office-tp2.json": "7c79744d0d20515d4749e7692497935ce9ead74774ffffa38083bd2e5feb892a",
+    "inference.py": "a2075e626f8dbe1c507ba9d96f928e7f74cd0739a6984152438a114c0295183d",
+    "office_gemma.py": "2c6d6a6a1f1869638d059c1c83ca74d8a0615de8a1058b5dcb620592cbd20a53",
+    "office_web.py": "b1a11beaf8d4a526eaa1794e659916356430a164582411d104725fe527822be8",
+    "qa_backend.py": "447303781a9373b6394aa0645073caf364a78b8da8782bb2a364ded40a3eb5f9",
+    "qa_gemma.py": "74857c7c14cc9d8632c4b8e8da57f745659b8abd659642b73a6e71dc2eb493f4",
+    "test_prytaneia_gemma.py": "140f833e0754735a84bb167c4e59775d958b316d955b4332493b022e6e58a948"
+  },
+  "gpu": "NVIDIA RTX PRO 4000 Blackwell",
+  "gpu_free_MiB": {
+    "before": [
+      24047,
+      24047
+    ],
+    "loaded": [
+      3557,
+      3557
+    ],
+    "released": [
+      24047,
+      24047
+    ]
+  },
+  "indexed_tensors": 1728,
+  "kv_tokens_engine_estimate": 9705,
+  "launch_to_model_listing_seconds": 79.026,
+  "max_model_len": 8192,
+  "model": "nvidia/Gemma-4-31B-IT-NVFP4@4135a98a9b728a548947683219633b25682223ac",
+  "model_load_GiB_by_rank": {
+    "0": 15.23,
+    "1": 15.23
+  },
+  "owner_exit": 0,
+  "qa_exit": 0,
+  "qa_receipt_sha256": "574195cf9e5e124f0972ebb47c78cb4a2ce17062031c23f3274bc8733a30d80e",
+  "qa_result": {
+    "answers": {
+      "finance": {
+        "exact": true,
+        "sha256": "d0aa4001c2e1744b0dae374c6379e5db3a5ad06c1b985bdefd2f699adc19ad19",
+        "task": 2,
+        "version": "6e64568d0dfa4b7b9157bff7c278123e"
+      },
+      "sales-b": {
+        "exact": true,
+        "sha256": "6a380b493c69e8e087025aa9b23054f4ca23aad6a96f848cbc49c2f780c022ae",
+        "task": 1,
+        "version": "eae9b922a9dc4f17a0459a4abe596289"
+      }
+    },
+    "api_exit": [
+      0
+    ],
+    "backend": "gemma-tp2:nvidia/Gemma-4-31B-IT-NVFP4@4135a98a9b728a548947683219633b25682223ac",
+    "other_inboxes_empty": true,
+    "synthetic": true,
+    "unaffected_readable": true,
+    "withdrawn_hidden": true
+  },
+  "remaining_compute_processes": 0,
+  "scope": "synthetic loopback only, two fresh documents, one request each",
+  "tp": 2,
+  "verified_files": 15,
+  "vllm": "0.36.0rc1.dev428+g632a43f68"
+}
