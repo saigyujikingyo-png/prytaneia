@@ -20,7 +20,9 @@ from qa_model_loopback import (
     SCHEMA_SHA256,
     StructuredNotes,
     StructuredComparison,
+    StructuredOptions,
     COMPARISON_SHA256,
+    OPTIONS_SHA256,
     collect,
     completed_prefix,
     measure_one,
@@ -523,6 +525,40 @@ class TPRunnerTests(unittest.TestCase):
         self.assertFalse(
             grade(without_json_fence("```json\n" + wrong + "\n```"), expected)["format"]
         )
+
+    def test_option_constraint_only_fixes_the_shape(self):
+        row = next(sheets())[0][1]
+        opts = ("http://127.0.0.1:8123/v1", Q38)
+        body = StructuredOptions(*opts, qwen_no_thinking=True)._request_body(row, True)
+        shape = body.pop("response_format")
+        self.assertEqual(
+            body, LocalChat(*opts, qwen_no_thinking=True)._request_body(row, True)
+        )
+        self.assertEqual(OPTIONS_SHA256, sha256(encode(shape).encode()).hexdigest())
+        self.assertEqual(
+            shape["json_schema"]["schema"],
+            dict(type="array", items=dict(type="integer"), minItems=2, maxItems=2),
+        )
+        self.assertNotIn(OPTIONS_SHA256, (SCHEMA_SHA256, COMPARISON_SHA256))
+
+    def test_option_constraint_rejects_incompatible_runs(self):
+        for kwargs in (
+            dict(panel="notes"),
+            dict(concurrency=4),
+            dict(measure_tokens=False),
+            dict(prior_log=self.base / "old"),
+        ):
+            settings = dict(panel="options", concurrency=10, measure_tokens=True)
+            settings.update(kwargs)
+            with self.assertRaisesRegex(ValueError, "separate measured options"):
+                collect(
+                    self.base / "never",
+                    Q38,
+                    8123,
+                    self.base / "absent",
+                    options_schema=True,
+                    **settings,
+                )
 
     def test_structured_comparison_is_separately_labelled(self):
         row = next(sheets())[0][1]

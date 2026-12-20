@@ -11,6 +11,7 @@ from qa_model_candidates import TP2_SOURCES, parse, require
 from qa_model_loopback import (
     SCHEMA_SHA256,
     COMPARISON_SHA256,
+    OPTIONS_SHA256,
     WIDTHS,
     completed_prefix,
     wave_stats,
@@ -505,11 +506,13 @@ if __name__ == "__main__":
     mode.add_argument("--capacity", action="store_true")
     mode.add_argument("--capacity-two", action="store_true")
     mode.add_argument("--options", action="store_true")
+    mode.add_argument("--options-schema", action="store_true")
     mode.add_argument("--views", action="store_true")
     mode.add_argument("--clarified", action="store_true")
     args = cli.parse_args()
     paired = args.views or args.clarified
-    if args.notes_schema or args.options or paired:
+    options = args.options or args.options_schema
+    if args.notes_schema or options or paired:
         require(not args.earlier, "separate notes arm")
     if args.capacity or args.capacity_two:
         require(not args.earlier, "separate capacity report")
@@ -541,19 +544,21 @@ if __name__ == "__main__":
             schema_sha256=COMPARISON_SHA256,
             comparison=result,
         )
-    elif args.notes or args.notes_schema or args.options or paired:
+    elif args.notes or args.notes_schema or options or paired:
         schema = SCHEMA_SHA256 if args.notes_schema or paired else None
+        if args.options_schema:
+            schema = OPTIONS_SHA256
         if paired:
             from qa_tp2_views import views, grade_views as grade_notes
 
             key = "clarified" if args.clarified else "views"
             cases = list(views(args.clarified))
-        elif args.options:
+        elif options:
             from qa_tp2_options import panel as notes, score as grade_notes
         else:
             from qa_tp2_notes import notes, grade_notes
         if not paired:
-            key = "options" if args.options else "notes"
+            key = "options" if options else "notes"
             cases = list(notes())
         ids = set()
         result, _ = evaluate_group(

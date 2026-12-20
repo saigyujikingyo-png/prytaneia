@@ -160,6 +160,17 @@ def comparison_format():
 COMPARISON_SHA256 = sha256(encode(comparison_format()).encode()).hexdigest()
 
 
+def options_format():
+    """Require two integer positions. No valid indices or per-prompt choices."""
+    schema = dict(type="array", items=dict(type="integer"), minItems=2, maxItems=2)
+    return dict(
+        type="json_schema", json_schema=dict(name="choices", schema=schema, strict=True)
+    )
+
+
+OPTIONS_SHA256 = sha256(encode(options_format()).encode()).hexdigest()
+
+
 class StructuredNotes(LocalChat):
     """Constrain shape only for a separate synthetic arm, never choose field values."""
 
@@ -173,6 +184,10 @@ class StructuredNotes(LocalChat):
 
 class StructuredComparison(StructuredNotes):
     output_format = staticmethod(comparison_format)
+
+
+class StructuredOptions(StructuredNotes):
+    output_format = staticmethod(options_format)
 
 
 def measure_one(
@@ -308,6 +323,7 @@ def collect(
     panel="comparisons",
     notes_schema=False,
     comparison_schema=False,
+    options_schema=False,
 ):
     require(
         type(concurrency) is int and concurrency in WIDTHS, "unsupported client width"
@@ -335,20 +351,24 @@ def collect(
         panel not in ("views", "clarified") or (notes_schema and concurrency == 10),
         "paired view arm",
     )
-    adapter = (
-        StructuredNotes
-        if notes_schema
-        else StructuredComparison
-        if comparison_schema
-        else LocalChat
+    require(
+        not options_schema
+        or (
+            panel == "options"
+            and measure_tokens
+            and prior_log is None
+            and concurrency == 10
+        ),
+        "separate measured options required",
     )
-    schema = (
-        SCHEMA_SHA256
-        if notes_schema
-        else COMPARISON_SHA256
-        if comparison_schema
-        else None
-    )
+    if notes_schema:
+        adapter, schema = StructuredNotes, SCHEMA_SHA256
+    elif comparison_schema:
+        adapter, schema = StructuredComparison, COMPARISON_SHA256
+    elif options_schema:
+        adapter, schema = StructuredOptions, OPTIONS_SHA256
+    else:
+        adapter, schema = LocalChat, None
     digest, requests = read_prompts(prompts, panel)
     revision = checkpoint_revision(checkpoint)
     require(type(port) is int and 1 <= port <= 65535, "invalid loopback port")
@@ -475,6 +495,7 @@ if __name__ == "__main__":
     parser.add_argument("--prior-sha256")
     parser.add_argument("--notes-schema", action="store_true")
     parser.add_argument("--comparison-schema", action="store_true")
+    parser.add_argument("--options-schema", action="store_true")
     args = parser.parse_args()
     if not collect(
         args.prompts,
@@ -486,6 +507,7 @@ if __name__ == "__main__":
         panel=args.panel,
         notes_schema=args.notes_schema,
         comparison_schema=args.comparison_schema,
+        options_schema=args.options_schema,
         prior_log=args.prior_log,
         prior_sha256=args.prior_sha256,
     ):
