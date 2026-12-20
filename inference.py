@@ -1,6 +1,9 @@
 """Inference adapters. All drafts stay private until Central commits an answer."""
+from contextlib import closing, contextmanager, suppress
 import http.client
 import json
+import socket
+import threading
 import time
 from urllib.parse import urlsplit
 
@@ -44,6 +47,75 @@ class Extractive:
         return "\n".join(lines)
 
 
+@contextmanager
+def _response(conn, body, run, current, deadline):
+    """Keep one stalled HTTP stream interruptible through header and body reads."""
+    signal = run.get("_revoked")
+
+    def revoked():
+        return signal is not None and signal.is_set()
+
+    if revoked() or not current():
+        raise Obsolete("source version changed before request")
+    conn.connect()
+    if revoked() or not current():
+        raise Obsolete("source version changed during connect")
+
+    # http.client can detach a response from conn.sock at the end of headers.
+    # This descriptor stays attached to just that stream until the watcher exits.
+    with conn.sock.dup() as stream:
+        done = threading.Event()
+        stopped = None
+
+        def interrupt():
+            nonlocal stopped
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    stopped = TimeoutError("stream time limit exceeded")
+                    break
+                # Standalone probes have a deadline but no office authority.
+                if done.wait(min(0.1, left) if signal is not None else left):
+                    return
+                try:
+                    if revoked() or ("_doc" in run and not current()):
+                        stopped = Obsolete("source version changed during stream")
+                        break
+                except Exception:
+                    stopped = Obsolete("cannot recheck current authority")
+                    break
+            with suppress(OSError):
+                stream.shutdown(socket.SHUT_RDWR)
+
+        watcher = threading.Thread(
+            target=interrupt, name="prytaneia-stream", daemon=True
+        )
+        watcher.start()
+        try:
+            try:
+                conn.request(
+                    "POST",
+                    "/v1/chat/completions",
+                    json.dumps(body).encode(),
+                    {"Content-Type": "application/json", "Accept": "text/event-stream"},
+                )
+                with conn.getresponse() as response:
+                    yield response
+            finally:
+                done.set()
+                watcher.join()
+        except Exception:
+            if stopped is not None:
+                raise stopped from None
+            raise
+        if stopped is not None:
+            raise stopped
+    if revoked() or not current():
+        raise Obsolete("source version changed before return")
+    if time.monotonic() >= deadline:
+        raise TimeoutError("stream time limit exceeded")
+
+
 class LocalChat:
     """Bare local OpenAI-compatible /v1/chat/completions, streamed over HTTP."""
     def __init__(self, base, model, timeout=30, qwen_no_thinking=False, on_first_text=None):
@@ -66,12 +138,7 @@ class LocalChat:
             body["chat_template_kwargs"] = {"enable_thinking": False}
         deadline = time.monotonic() + 3 * self.timeout
         pieces, size, finish = [], 0, None
-        try:
-            if not current():
-                raise Obsolete("source version changed before request")
-            conn.request("POST", "/v1/chat/completions", json.dumps(body).encode(),
-                         {"Content-Type": "application/json", "Accept": "text/event-stream"})
-            response = conn.getresponse()
+        with closing(conn), _response(conn, body, run, current, deadline) as response:
             if response.status != 200:
                 raise RuntimeError(f"Model service returned HTTP {response.status}")
             while True:
@@ -106,6 +173,9 @@ class LocalChat:
                         if size > 32000:
                             raise ValueError("model response is too long")
                         if part:
+                            # JSON permits escaped lone surrogates in a Python str.
+                            # Reject these before observation or publication.
+                            part.encode("utf-8")
                             if not pieces and self.on_first_text:
                                 if current():
                                     try: self.on_first_text(run, part)
@@ -113,5 +183,3 @@ class LocalChat:
                             pieces.append(part)
                     if choice.get("finish_reason") is not None:
                         finish = choice["finish_reason"]
-        finally:
-            conn.close()

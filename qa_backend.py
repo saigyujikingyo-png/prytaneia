@@ -25,8 +25,26 @@ def require(condition, step):
 
 
 @contextmanager
-def server(data, exits, *, fixture_sink=False):
-    args = [*ENTRY, "serve", "--data", str(data), "--port", "0", "--model", "off"]
+def server(data, exits, *, fixture_sink=False, fixture_port=None):
+    args = [*ENTRY, "serve", "--data", str(data), "--port", "0"]
+    if fixture_port is None:
+        args.extend(["--model", "off"])
+    else:
+        require(
+            type(fixture_port) is int and 1 <= fixture_port <= 65535,
+            "invalid fixture port",
+        )
+        args.extend(
+            [
+                "--model",
+                "http",
+                "--base-url",
+                f"http://127.0.0.1:{fixture_port}/v1",
+                "--served-model",
+                "fixture",
+                "--http-synthetic-only",
+            ]
+        )
     if fixture_sink:
         args.append("--enable-local-effect-fixture")
     with subprocess.Popen(

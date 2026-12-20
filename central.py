@@ -375,8 +375,12 @@ class Central:
                 answer = engine.generate(run, lambda: self._current(run))
                 if not isinstance(answer, str) or not answer.strip() or len(answer) > 32000:
                     raise ValueError("empty or oversized model output")
+                # Guard the transaction even when an adapter bypasses LocalChat.
+                # A non-encodable value could otherwise kill a worker in SQLite.
+                answer.encode("utf-8")
                 error = None
             except Exception as exc:
                 answer = None
-                error = type(exc).__name__ + ": " + str(exc)[:200]
+                detail = str(exc)[:200].encode("utf-8", "backslashreplace").decode()
+                error = type(exc).__name__ + ": " + detail[:200]
             self._finish(run, answer, error)
