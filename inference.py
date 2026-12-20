@@ -202,6 +202,14 @@ def _response(conn, body, run, current, deadline):
         raise TimeoutError("stream time limit exceeded")
 
 
+class IncompleteAnswer(ValueError):
+    """A terminal SSE response with no usable natural answer."""
+
+    def __init__(self, reason):
+        super().__init__("no complete natural answer")
+        self.reason = reason
+
+
 class LocalChat:
     """Bare local OpenAI-compatible /v1/chat/completions, streamed over HTTP."""
     uses_commit_signal = True
@@ -218,11 +226,18 @@ class LocalChat:
         self.on_first_text = on_first_text
         self.name = "local-chat:" + model + (";qwen-no-thinking" if qwen_no_thinking else "")
 
-    def generate(self, run, current):
+    def _request_body(self, run, measure):
         body = {"model": self.model, "messages": messages(run), "stream": True,
                 "temperature": 0, "max_tokens": 384}
         if self.qwen_no_thinking:
             body["chat_template_kwargs"] = {"enable_thinking": False}
+        if measure:
+            # Explicit opt-in for the local synthetic vLLM qualification.
+            body.update(return_token_ids=True, stream_options={"include_usage": True})
+        return body
+
+    def generate(self, run, current, *, observe_tokens=None):
+        body = self._request_body(run, observe_tokens is not None)
         deadline = time.monotonic() + 3 * self.timeout
         conn = _LoopbackConnection(
             self.host, self.port, self.timeout, run.get("_revoked"), current, deadline
@@ -247,11 +262,14 @@ class LocalChat:
                 payload = line[5:].strip()
                 if payload == b"[DONE]":
                     if finish != "stop" or not pieces:
-                        raise ValueError("no complete natural answer")
+                        raise IncompleteAnswer(finish)
                     return "".join(pieces)
                 obj = json.loads(payload)
                 if "error" in obj or not isinstance(obj.get("choices"), list):
                     raise ValueError("invalid model event")
+                if observe_tokens is not None:
+                    observe_tokens(obj.get("model"), obj.get("id"),
+                                   obj.get("prompt_token_ids"), obj.get("usage"))
                 for choice in obj["choices"]:
                     if choice.get("index") != 0 or finish is not None:
                         raise ValueError("unexpected choice after completion or wrong index")

@@ -34,6 +34,25 @@ def parse(data):
     return json.loads(data, object_pairs_hook=unique)
 
 
+TP2_SOURCES = ROOT / "hardware" / "office-tp2.json"
+
+
+def checkpoint_revision(name):
+    """Keep the historical shortlist reproducible, including its shared Gemma entry."""
+    require(isinstance(name, str), "invalid checkpoint")
+    matches = [
+        source[name]["revision"]
+        for source in (parse(SOURCES.read_bytes()), parse(TP2_SOURCES.read_bytes()))
+        if name in source
+    ]
+    require(bool(matches), "unknown checkpoint")
+    require(
+        len(set(matches)) == 1 and re.fullmatch("[a-f0-9]{40}", matches[0]),
+        "ambiguous revision",
+    )
+    return matches[0]
+
+
 def positive(value):
     require(type(value) is int and value > 0, "expected positive integer")
     return value

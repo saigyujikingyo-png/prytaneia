@@ -1,0 +1,270 @@
+{
+  "nvidia/Gemma-4-31B-IT-NVFP4": {
+    "architecture": "Gemma4ForConditionalGeneration",
+    "files": {
+      ".gitattributes": {
+        "bytes": 1570,
+        "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+      },
+      ".quant_summary.txt": {
+        "bytes": 278886,
+        "sha256": "cfc2fb2a50470c99741e85254efe1d69438f246e967fcc532119eee34bc321ab"
+      },
+      "README.md": {
+        "bytes": 7562,
+        "sha256": "892a023119d33a23dac8764e469bbc1728e49294aba63bcb90d2899131fa093d"
+      },
+      "chat_template.jinja": {
+        "bytes": 16934,
+        "sha256": "94899c0f917d93f6fe81c95744d1e8ddab2d21d39228d2e4aec1fb2a25bff413"
+      },
+      "config.json": {
+        "bytes": 9464,
+        "sha256": "aa03a6a490fb743b8186f09c60ec39a30fdbaf7c3a18dfef8e52a62c2beb9ae4"
+      },
+      "generation_config.json": {
+        "bytes": 208,
+        "sha256": "d4226bbe3117d2d253ba4609720ba82c6c4ce4627a9a6ae05387c78983ac03de"
+      },
+      "hf_quant_config.json": {
+        "bytes": 3748,
+        "sha256": "7295b239347a50abc3888c4a8208b8644eb0bd3d92810117bdea1768e5f21129"
+      },
+      "model-00001-of-00004.safetensors": {
+        "bytes": 9954637578,
+        "sha256": "4d955de1f740f16dcf3e9206a42082102cbf2d1b0c42adf1fc39190e186e3ae8"
+      },
+      "model-00002-of-00004.safetensors": {
+        "bytes": 9977124474,
+        "sha256": "f8418783fa27ab2a3a92baaebe6c65c762bfe236fe0f7ec1e3c05b5617a1e6e4"
+      },
+      "model-00003-of-00004.safetensors": {
+        "bytes": 9999145338,
+        "sha256": "5cfe8ee0f73c48536a21680d87257e5d7d93fc6706a236dc6a909f86e0ec578a"
+      },
+      "model-00004-of-00004.safetensors": {
+        "bytes": 2702570418,
+        "sha256": "4dbb1ed31e5954cd9722a4789087f797417de40fc66a90ed5b46bfecfb7d3091"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 174516,
+        "sha256": "aff5569bed013db014afe23db3986434729bb33d9f817017cc0617cd479212b9"
+      },
+      "processor_config.json": {
+        "bytes": 1689,
+        "sha256": "32bdf45d2ad4cc29a0822ddd157a182de76644f0419a6228d151495256e9813c"
+      },
+      "tokenizer.json": {
+        "bytes": 32169626,
+        "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+      },
+      "tokenizer_config.json": {
+        "bytes": 2094,
+        "sha256": "e467669cfe172dfb0c4e7de7bfbe7553c42bfa5de95acd71f423f58a434d80de"
+      }
+    },
+    "indexed_tensors": 1728,
+    "payload_bytes": 32633255032,
+    "revision": "4135a98a9b728a548947683219633b25682223ac"
+  },
+  "nvidia/Qwen3.8-27B-NVFP4": {
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "files": {
+      ".gitattributes": {
+        "bytes": 1570,
+        "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+      },
+      ".quant_summary.txt": {
+        "bytes": 318035,
+        "sha256": "0f8818b69fa46381899bdc72833805409e6ca9771f9c34e5f3dcf4674da9a3a1"
+      },
+      "LICENSE": {
+        "bytes": 11544,
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "README.md": {
+        "bytes": 9578,
+        "sha256": "2dc5368ce2dda4393818fc3c6e587d588ec7b7f599b1f3a326d97dc271e3866d"
+      },
+      "chat_template.jinja": {
+        "bytes": 8952,
+        "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+      },
+      "config.json": {
+        "bytes": 87506,
+        "sha256": "71fa01bb64de20971045cd82a82c0ebb25a54e1b0a3f09ef23cf5479e9c54df8"
+      },
+      "generation_config.json": {
+        "bytes": 214,
+        "sha256": "8a3a817a9d330f6f9e62f048fe62a48594946c4a5c4cb314a8011316d5094986"
+      },
+      "hf_quant_config.json": {
+        "bytes": 53760,
+        "sha256": "5f4aaa9e462ddb26a9790ab459eee69d100b9ade7541f0c86038e925c013f80b"
+      },
+      "merges.txt": {
+        "bytes": 3353259,
+        "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+      },
+      "model-00001-of-00003.safetensors": {
+        "bytes": 9965652544,
+        "sha256": "7d0fd155118901373eb0fd13ed3aae68f95be747bc205be72ebc41739c25ee80"
+      },
+      "model-00002-of-00003.safetensors": {
+        "bytes": 9985757064,
+        "sha256": "98a7e9486baa860c792c9463a770cb9d017696bdd17606300a5b9334149f4c27"
+      },
+      "model-00003-of-00003.safetensors": {
+        "bytes": 1970287672,
+        "sha256": "0506ad35dc21469708e7813bd76c592cef08bd0317b4a1fe899745ebe2435271"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 214866,
+        "sha256": "7aa103a2582b7d26631988de33dea19e8a308ee9c239e8e14feb374af30905e2"
+      },
+      "preprocessor_config.json": {
+        "bytes": 390,
+        "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+      },
+      "processor_config.json": {
+        "bytes": 1191,
+        "sha256": "d89ef49ce9cd37fbf510158e13c1ef063d9286411c1ec9049932dbe0487143b1"
+      },
+      "tokenizer.json": {
+        "bytes": 12809320,
+        "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+      },
+      "tokenizer_config.json": {
+        "bytes": 1121,
+        "sha256": "e5d078b00e6c1223b32444db8c1001dc71d86ceef8ee706b5bf084c3a43a1f9c"
+      },
+      "video_preprocessor_config.json": {
+        "bytes": 385,
+        "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13"
+      },
+      "vocab.json": {
+        "bytes": 6722759,
+        "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+      }
+    },
+    "indexed_tensors": 2194,
+    "payload_bytes": 21921428072,
+    "revision": "482ca0f3832238542f8f5295dde86b5f22711d80"
+  },
+  "nvidia/Qwen4-35B-A3B-NVFP4": {
+    "architecture": "Qwen4MoeForConditionalGeneration",
+    "files": {
+      ".gitattributes": {
+        "bytes": 2481,
+        "sha256": "3232abc9b14d29313ed8d961a7474594e0f46dc6221a9ac83bde7aaf54b05b85"
+      },
+      "LICENSE": {
+        "bytes": 11544,
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "README-tokenizer.md": {
+        "bytes": 7431,
+        "sha256": "2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75"
+      },
+      "README.md": {
+        "bytes": 6349,
+        "sha256": "6567f9d072eb43e107e0bcd7eae5e9e960a1627886e688b47f19541e3f4af576"
+      },
+      "config.json": {
+        "bytes": 26082,
+        "sha256": "1066b73057d266cc59c722ba2c0372f79c9928e9a0b95d15c91bdf78e9ad4e79"
+      },
+      "configuration.json": {
+        "bytes": 29,
+        "sha256": "8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa"
+      },
+      "encoding_qwen4.py": {
+        "bytes": 32745,
+        "sha256": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7"
+      },
+      "generation_config.json": {
+        "bytes": 201,
+        "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc"
+      },
+      "hf_quant_config.json": {
+        "bytes": 21944,
+        "sha256": "0748e1791d339962c1654745ac25544bb17528fe63f47b8a0dbd48dc2c3ff87e"
+      },
+      "model-00001-of-00004.safetensors": {
+        "bytes": 20480479940,
+        "sha256": "18e032207305f8b8c5f544c29edc2d9d239d0aa043a46d50b7ce3529690307d7"
+      },
+      "model-00002-of-00004.safetensors": {
+        "bytes": 10006116632,
+        "sha256": "861eff72c0a56f389155d972b44a24337f25bff458db29ab03739c0a418c2d27"
+      },
+      "model-00003-of-00004.safetensors": {
+        "bytes": 10007327728,
+        "sha256": "b5ae34bb832c9dce29e84f21fff93959dbf67bb6e5c7e595cecbca303c625a7e"
+      },
+      "model-00004-of-00004.safetensors": {
+        "bytes": 6384025288,
+        "sha256": "0fb81e2c2937cf96bd6a0a45b764cd842b9db8c413aeb9cacd5d773e724a8b33"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 13708861,
+        "sha256": "9e6f00c4c192b22d7afefff639fd8cbe6d55d4f8d7585aad53f8759778c01b52"
+      },
+      "preprocessor_config.json": {
+        "bytes": 476,
+        "sha256": "87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b"
+      },
+      "processing_qwen4.py": {
+        "bytes": 31336,
+        "sha256": "8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8"
+      },
+      "processor_config.json": {
+        "bytes": 132,
+        "sha256": "7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af"
+      },
+      "qwen4_detector.py": {
+        "bytes": 7781,
+        "sha256": "c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05"
+      },
+      "tiktoken.model": {
+        "bytes": 4827458,
+        "sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+      },
+      "tokenization_qwen4.py": {
+        "bytes": 14766,
+        "sha256": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18"
+      },
+      "tokenizer-compat/chat_template.jinja": {
+        "bytes": 11897,
+        "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+      },
+      "tokenizer-compat/merges.txt": {
+        "bytes": 3600846,
+        "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+      },
+      "tokenizer-compat/tokenizer.json": {
+        "bytes": 13305274,
+        "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+      },
+      "tokenizer-compat/tokenizer_config.json": {
+        "bytes": 8645,
+        "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+      },
+      "tokenizer-compat/vocab.json": {
+        "bytes": 6970804,
+        "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+      },
+      "tokenizer_config.json": {
+        "bytes": 7334,
+        "sha256": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15"
+      },
+      "video_preprocessor_config.json": {
+        "bytes": 471,
+        "sha256": "c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a"
+      }
+    },
+    "indexed_tensors": 124267,
+    "payload_bytes": 46861194748,
+    "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22"
+  }
+}

@@ -10,7 +10,7 @@ import re
 from central import encode
 from inference import messages
 from office_comparisons import TOPICS
-from qa_model_candidates import SOURCES, parse, require
+from qa_model_candidates import checkpoint_revision, parse, require
 
 
 def stock(quantity, checked=None, unit="pcs", sku="M7"):
@@ -226,11 +226,8 @@ def main():
             "expected a run envelope",
         )
         checkpoint = result["checkpoint"]
-        sources = parse(SOURCES.read_bytes())
         require(
-            isinstance(checkpoint, str)
-            and checkpoint in sources
-            and result["revision"] == sources[checkpoint]["revision"],
+            result["revision"] == checkpoint_revision(checkpoint),
             "checkpoint mismatch",
         )
         require(result["requests_sha256"] == sha256(body).hexdigest(), "wrong workload")
