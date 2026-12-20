@@ -135,7 +135,7 @@ class _LoopbackConnection(http.client.HTTPConnection):
 
 
 @contextmanager
-def _response(conn, body, run, current, deadline):
+def _response(conn, body, run, current, deadline, preflight=None):
     """Keep one stalled HTTP stream interruptible through header and body reads."""
     signal = run.get("_revoked")
 
@@ -179,6 +179,10 @@ def _response(conn, body, run, current, deadline):
         watcher.start()
         try:
             try:
+                if preflight is not None:
+                    # A verified connection must never reopen on a different listener.
+                    conn.auto_open = False
+                    preflight(conn)
                 conn.request(
                     "POST",
                     "/v1/chat/completions",
@@ -213,6 +217,7 @@ class IncompleteAnswer(ValueError):
 class LocalChat:
     """Bare local OpenAI-compatible /v1/chat/completions, streamed over HTTP."""
     uses_commit_signal = True
+    _preflight = None
 
     def __init__(self, base, model, timeout=30, qwen_no_thinking=False, on_first_text=None):
         url = urlsplit(base)
@@ -236,6 +241,10 @@ class LocalChat:
             body.update(return_token_ids=True, stream_options={"include_usage": True})
         return body
 
+    def _decode_event(self, payload, prior_id):
+        # Generic endpoints need not send model or stream identifiers.
+        return json.loads(payload), prior_id
+
     def generate(self, run, current, *, observe_tokens=None):
         body = self._request_body(run, observe_tokens is not None)
         deadline = time.monotonic() + 3 * self.timeout
@@ -243,7 +252,8 @@ class LocalChat:
             self.host, self.port, self.timeout, run.get("_revoked"), current, deadline
         )
         pieces, size, finish = [], 0, None
-        with closing(conn), _response(conn, body, run, current, deadline) as response:
+        stream_id = None  # Per call, since both office workers share an adapter.
+        with closing(conn), _response(conn, body, run, current, deadline, self._preflight) as response:
             if response.status != 200:
                 raise RuntimeError(f"Model service returned HTTP {response.status}")
             while True:
@@ -264,7 +274,7 @@ class LocalChat:
                     if finish != "stop" or not pieces:
                         raise IncompleteAnswer(finish)
                     return "".join(pieces)
-                obj = json.loads(payload)
+                obj, stream_id = self._decode_event(payload, stream_id)
                 if "error" in obj or not isinstance(obj.get("choices"), list):
                     raise ValueError("invalid model event")
                 if observe_tokens is not None:

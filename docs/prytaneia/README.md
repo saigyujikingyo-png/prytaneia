@@ -60,4 +60,4 @@ git ls-remote origin HEAD
 - [纯后端验收](../../qa_backend.py) 在推理关闭时启动本机服务，用三个合成身份通过 HTTP 验证授权、发布、跟进、重启后取件、更正与撤权。另见[启动与恢复](../alpha/operations.md)。
 - [API 与权限](../alpha/api.md) 说明事项键、版本和预期记录的比较、回执替代、任务衍生草稿、临时权限与交付边界。每次查询都重新核对当时的版本与权限。已合法送达并另行保存的副本无法远程收回。
 - [订阅成本实测](confirmed-field-trial.md) 用 128 个任务检验一次变更影响了哪些订阅。观察范围限于合成 CPU 环境。没有换算组织生产率。
-- 在双 RTX PRO 4000 Blackwell 上做了[双卡切分测试](tp2-results.md)，含真实模型推理、合成资料和本机办公请求。[最初的容量核算](model-selection.md)保留早期候选。员工网络、真实业务和生产部署另行验证。[历史硬件数据](../alpha/hardware.md)保留原口径。
+- Hestia 的主模型选定为 [Gemma 4 31B IT NVFP4](gemma.md)。在双 RTX PRO 4000 Blackwell 上做了[双卡切分测试](tp2-results.md)，含真实模型推理、合成资料和本机办公请求。[最初的容量核算](model-selection.md)保留早期候选。员工网络、真实业务和生产部署另行验证。[历史硬件数据](../alpha/hardware.md)保留原口径。

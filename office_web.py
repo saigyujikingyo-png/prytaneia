@@ -887,15 +887,15 @@ def main():
             r.add_argument("--port", type=int, default=8788)
             r.add_argument(
                 "--model",
-                choices=("reference", "off", "native", "http"),
+                choices=("reference", "off", "native", "http", "gemma"),
                 default="reference",
             )
             r.add_argument("--gateway-key", type=Path)
             r.add_argument("--weights", type=Path)
             r.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
             r.add_argument("--served-model")
-            r.add_argument("--context", type=int, default=2048)
-            r.add_argument("--output-budget", type=int, default=192)
+            r.add_argument("--context", type=int, default=argparse.SUPPRESS)
+            r.add_argument("--output-budget", type=int, default=argparse.SUPPRESS)
             r.add_argument(
                 "--http-synthetic-only",
                 action="store_true",
@@ -961,10 +961,29 @@ def main():
             lambda: ProcessEngine(
                 "native",
                 str(args.weights),
-                dict(context=args.context, output_budget=args.output_budget),
+                dict(
+                    context=getattr(args, "context", 2048),
+                    output_budget=getattr(args, "output_budget", 192),
+                ),
                 startup=150,
             )
         )
+    if getattr(args, "model", None) == "gemma":
+        from office_gemma import GemmaChat
+
+        if not args.http_synthetic_only:
+            p.error("Gemma requires --http-synthetic-only and a synthetic store")
+        if (
+            args.served_model is not None
+            or args.weights is not None
+            or hasattr(args, "context")
+            or hasattr(args, "output_budget")
+        ):
+            p.error("Gemma uses a fixed model, revision and generation settings")
+        try:
+            engine = GemmaChat(args.base_url)
+        except ValueError as exc:
+            p.error(str(exc))
     if getattr(args, "model", None) == "http":
         from inference import LocalChat
 
