@@ -1,0 +1,354 @@
+"""Trusted read-only host adapters. No credentials, routes or network on startup."""
+
+from contextlib import ExitStack
+from dataclasses import asdict, dataclass
+import re
+from typing import Callable
+from urllib.parse import quote
+
+from central import Rejected, encode
+import office_availability
+from office_files import fail, finite, sha
+from office_https import Transport, destination, origin
+from office_wedrive import CHUNK, Original, Reply, page_request, read_json, read_request
+
+WEWORK = "https://qyapi.weixin.qq.com"
+
+
+@dataclass(frozen=True, repr=False)
+class Read:
+    """Private contract for the credential broker, never an employee message."""
+
+    person: str
+    revision: int
+    team: str
+    provider: str
+    subject: str
+    company: str
+    document: str
+    purpose: str
+    audience: str
+    operation: str
+    arguments: str
+    binding: str
+    until: float
+
+    @property
+    def fingerprint(self):
+        return sha(encode(asdict(self)).encode())
+
+
+@dataclass(frozen=True, repr=False)
+class Lease:
+    """A short-lived, delegated read scoped by an independent owner.
+
+    live() checks the owner's current grant, including revocation. It must
+    be a cheap local check. No implicit credentials or service-wide fallback.
+    """
+
+    fingerprint: str
+    credential: str
+    expires: float
+    live: Callable[[], bool]
+
+    def check(self, app, request):
+        if (
+            self.fingerprint != request.fingerprint
+            or type(self.credential) is not str
+            or not re.fullmatch(r"[A-Za-z0-9._~+/=-]{1,4096}", self.credential)
+            or not app.now() < finite(self.expires) <= request.until
+            or not callable(self.live)
+            or _owner(self.live) is not True
+        ):
+            raise PermissionError("No current provider grant")
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """Source owner attestation, independent of the preview body."""
+
+    fingerprint: str
+    response_sha256: str
+    revision: int
+    valid_until: float
+
+
+def _owner(call, *args):
+    # Exceptions from host extensions can contain a credential or raw URL.
+    try:
+        return call(*args)
+    except PermissionError:
+        raise PermissionError("Owner declined read") from None
+    except OSError:
+        raise ConnectionError("Owner unavailable") from None
+    except Exception:
+        raise Rejected(502, "Owner check failed") from None
+
+
+def _authorize(issue, request, check):
+    check()
+    lease = _owner(issue, request)
+    if type(lease) is not Lease:
+        raise PermissionError("No delegated read")
+    return lease
+
+
+def _we_payload(raw):
+    data = read_json(raw)
+    if type(data.get("errcode")) is not int:
+        fail(502, "Missing drive result")
+    if data["errcode"] == -1:
+        raise ConnectionError("Drive busy")
+    if data["errcode"] != 0:
+        raise PermissionError("Drive did not authorize this read")
+    return data
+
+
+def _cookie(data):
+    name, value = data.get("cookie_name"), data.get("cookie_value")
+    if not (
+        type(name) is str
+        and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", name)
+        and type(value) is str
+        and re.fullmatch(r"[\x21\x23-\x2b\x2d-\x3a\x3c-\x5b\x5d-\x7e]{1,4096}", value)
+    ):
+        fail(502, "Unusable download cookie")
+    return name + "=" + value
+
+
+class WeDrive:
+    """A bounded directory scan or one selected file per resume, on demand."""
+
+    def __init__(self, issue, *, downloads, api=WEWORK, ca_file=None, timeout=60):
+        host, _ = origin(api)
+        if api != WEWORK and host != "127.0.0.1":
+            fail(400, "Unexpected WeDrive API origin")
+        if type(downloads) not in (tuple, list) or not 1 <= len(downloads) <= 16:
+            fail(400, "Expected an approved download origin list")
+        for server in downloads:
+            if (origin(server)[0] == "127.0.0.1") != (host == "127.0.0.1") or origin(
+                server
+            ) == origin(api):
+                fail(400, "Use a separate download origin in the same environment")
+        self.downloads = tuple(downloads)
+        self.api = api
+        self.issue = issue
+        self.transport = Transport(ca_file=ca_file, timeout=timeout)
+
+    def resume(self, app, token, run, *, reviewer=None, limit=64):
+        """Do not persist a download URL, cookie, token or open stream."""
+        with app.cv:
+            actor = app.identity(token)
+            _, feed, folder, _ = app.drive._job(actor, run, issuer=sha(token.encode()))
+            binding = app.staff.source(
+                token, "wedrive", folder.company, folder.document
+            )
+            if folder.mode != "directory" or binding["subject"] != folder.userid:
+                fail(403, "No matching directory identity")
+        with ExitStack() as stack:
+            read = _DriveRead(self, stack, app, token, run, folder, feed, binding)
+            return app.drive.resume(
+                actor, run, reader=read, reviewer=reviewer, limit=limit
+            )
+
+
+class _DriveRead:
+    def __init__(self, connector, stack, app, token, run, folder, feed, binding):
+        self.connector = connector
+        self.stack = stack
+        self.app = app
+        self.token = token
+        self.run = run
+        self.folder = folder
+        self.feed = feed
+        self.binding = binding
+        self.request = None
+        self.lease = None
+        self.stream = None
+        self.offset = 0
+
+    def _current(self):
+        a = self.app
+        folder = self.folder
+        with a.cv:
+            person = self.binding["person"]
+            r, f, scope, _ = a.drive._job(
+                person, self.run, issuer=sha(self.token.encode())
+            )
+            if (
+                scope != folder
+                or f["scan"] != self.feed["scan"]
+                or f["id"] != self.feed["id"]
+                or self.binding
+                != a.staff.source(
+                    self.token, "wedrive", folder.company, folder.document
+                )
+                or self.run not in a.drive.busy
+            ):
+                fail(409, "Source changed")
+            ticket = str(r["revision"]) + "." + self.run
+            if r["state"] == "page":
+                return page_request(scope, ticket, r["cursor"]), None, 0
+            if r["state"] == "read":
+                original = Original(r["remote"], r["edition"], r["bytes"], r["pin"])
+                return (
+                    read_request(scope, ticket, original, r["progress"]),
+                    original,
+                    r["progress"],
+                )
+            fail(409, "No active read")
+
+    def _check(self):
+        if self.lease is not None:
+            self.lease.check(self.app, self.request)
+        if self._current()[0] != self.query:
+            fail(409, "Drive claim superseded")
+
+    def _call(self, operation, body):
+        c = self.connector
+        self.request = Read(
+            **self.binding,
+            document=self.folder.document,
+            purpose=self.folder.purpose,
+            audience=c.api,
+            operation=operation,
+            arguments=body,
+            binding=self.query.fingerprint,
+            until=self.feed["expires"],
+        )
+        self.lease = None
+        self.lease = _authorize(c.issue, self.request, self._check)
+        self._check()
+        path = (
+            "/cgi-bin/"
+            + operation
+            + "?access_token="
+            + quote(self.lease.credential, safe="")
+        )
+        return c.transport.post(c.api, path, body, self._check)
+
+    def _begin(self, original, offset):
+        # The remote API returns a one-time URL for a whole file. After a
+        # restart read from byte zero and verify every skipped checkpoint.
+        c = self.connector
+        meta = _we_payload(
+            self._call(
+                "wedrive/file_download",
+                encode(dict(userid=self.folder.userid, fileid=original.remote)),
+            )
+        )
+        server, path = destination(meta.get("download_url"), c.downloads)
+        self.stream = self.stack.enter_context(
+            c.transport.open(
+                server, path, {"Cookie": _cookie(meta)}, self._check, size=original.size
+            )
+        )
+        with self.app.cv:
+            parts = self.app.db.execute(
+                """SELECT offset,bytes,blob FROM drive_parts
+                WHERE run=? ORDER BY offset""",
+                (self.run,),
+            ).fetchall()
+        for start, size, digest in parts:
+            if start != self.offset or size != CHUNK or start + size > offset:
+                fail(409, "Unexpected download checkpoint")
+            if sha(self.stream.read(size, final=False)) != digest:
+                fail(409, "Downloaded prefix changed")
+            self.offset += size
+
+    def __call__(self, query):
+        self.query = query
+        expected, original, offset = self._current()
+        if query != expected:
+            fail(409, "Wrong read claim")
+        if original is None:
+            raw = self._call("wedrive/file_list", query.arguments)
+            _we_payload(raw)
+        else:
+            if self.stream is None:
+                self._begin(original, offset)
+            if self.offset != offset:
+                fail(409, "Non-contiguous stream")
+            n = min(CHUNK, original.size - offset)
+            raw = self.stream.read(n, final=offset + n == original.size)
+            if len(raw) != n:
+                raise ConnectionError("Short drive transfer")
+            self.offset += n
+        self._check()
+        return Reply(query.fingerprint, raw)
+
+
+class Inventory:
+    """An operator-configured preview route with per-employee authority."""
+
+    def __init__(self, issue, witness, *, api, ca_file=None, timeout=20):
+        origin(api)
+        self.api = api
+        self.issue = issue
+        self.witness = witness
+        self.transport = Transport(ca_file=ca_file, timeout=timeout)
+
+    def check(self, app, token, scope, run, item):
+        def preview(query):
+            with app.cv:
+                desk, grant = app.erp._authorized(scope)
+                access = grant.access
+                identity = app.staff.source(
+                    token, "inventory", access.organization, access.document
+                )
+                if (
+                    desk.login != sha(token.encode())
+                    or not grant.preview
+                    or grant.preview.run != run
+                ):
+                    fail(403, "Require the original personal grant")
+                read = Read(
+                    **identity,
+                    document=access.document,
+                    purpose=access.purpose,
+                    audience=self.api,
+                    operation="inventory/availability/preview",
+                    arguments=query.body,
+                    binding=query.fingerprint,
+                    until=access.expires,
+                )
+            lease = None
+
+            def current():
+                if lease is not None:
+                    lease.check(app, read)
+                with app.cv:
+                    if (
+                        app.erp._authorized(scope)[1] is not grant
+                        or app.staff.source(
+                            token, "inventory", access.organization, access.document
+                        )
+                        != identity
+                    ):
+                        fail(409, "Inventory read superseded")
+
+            lease = _authorize(self.issue, read, current)
+            current()
+            body = self.transport.post(
+                self.api,
+                "/api/inventory/availability/preview",
+                query.body,
+                current,
+                headers={"Authorization": "Bearer " + lease.credential},
+            )
+            current()
+            digest = sha(body)
+            proof = _owner(self.witness, read, digest)
+            current()
+            if (
+                type(proof) is not Evidence
+                or proof.fingerprint != read.fingerprint
+                or proof.response_sha256 != digest
+                or not app.now() < finite(proof.valid_until) <= lease.expires
+            ):
+                fail(502, "Missing current source confirmation")
+            return office_availability.Snapshot(
+                query.fingerprint, proof.revision, proof.valid_until, body
+            )
+
+        return office_availability.check(app, token, scope, run, item, preview)

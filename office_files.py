@@ -180,6 +180,10 @@ class Files:
         self._valid_until(until)
         return until
 
+    def _require_unmanaged(self, person):
+        if self.staff.state(person):
+            fail(409, "Managed employee requires a staff plan")
+
     def seed(self, people, projects, groups=()):
         """Trusted offline provisioning, never an HTTP operation. Returns tokens only at creation."""
         tokens = {}
@@ -194,15 +198,16 @@ class Files:
                 tokens[person] = tok
             for project, members in projects.items():
                 self.db.execute("INSERT INTO projects VALUES(?)", (ident(project),))
-                self.db.executemany(
-                    "INSERT INTO members VALUES(?,?)", [(p, project) for p in members]
-                )
+                for p in members:
+                    self._require_unmanaged(p)
+                    self.db.execute("INSERT INTO members VALUES(?,?)", (p, project))
             for group, project, members in groups:
                 self.db.execute(
                     "INSERT INTO teams VALUES(?,?)", (ident(group), project)
                 )
                 for p in members:
                     self.member(p, project)
+                    self._require_unmanaged(p)
                     self.db.execute(
                         "INSERT INTO team_members(person,team) VALUES(?,?)", (p, group)
                     )
@@ -214,6 +219,9 @@ class Files:
         with self.tx():
             if not self.one("SELECT id FROM persons WHERE id=?", (person,)):
                 fail()
+            row = self.staff.state(person)
+            if row and not row["active"]:
+                fail(403, "Inactive account")
             self.db.execute("DELETE FROM auth WHERE person=?", (person,))
             token = secrets.token_urlsafe(32)
             self.db.execute(
@@ -265,6 +273,27 @@ class Files:
                 # authority expires before the final writer check.
                 self._valid_until(prior[0])
 
+    def _join_team(self, person, group, event):
+        for doc, action in self.db.execute(
+            """SELECT doc,action FROM grants WHERE whom=?
+               AND action IN ('read','history') AND (expires IS NULL OR expires>?)""",
+            ("g:" + group, self.now()),
+        ).fetchall():
+            self._before_grant(doc, "p:" + person, action)
+        self.db.execute(
+            "INSERT INTO team_members(person,team,joined) VALUES(?,?,?)",
+            (person, group, event),
+        )
+
+    def _team_documents(self, group):
+        rows = self.db.execute(
+            """SELECT doc FROM grants WHERE whom=?
+               UNION SELECT source FROM release_slots WHERE team=?
+               UNION SELECT doc FROM release_plans WHERE reviewers=? OR recipients=?""",
+            ("g:" + group, group, group, group),
+        ).fetchall()
+        return {r[0] for r in rows}
+
     def membership(self, operator, person, group, active):
         # Offline API only; operating-system access to the exclusive service is the operator boundary.
         if operator != "local-operator" or type(active) is not bool:
@@ -276,30 +305,16 @@ class Files:
             self.member(person, t[0])
             if self._in_team(person, group) == active:
                 return
+            self._require_unmanaged(person)
             event = self.event("membership", group, operator)
             if active:
-                for doc, action in self.db.execute(
-                    """SELECT doc,action FROM grants WHERE whom=?
-                       AND action IN ('read','history') AND (expires IS NULL OR expires>?)""",
-                    ("g:" + group, self.now()),
-                ).fetchall():
-                    self._before_grant(doc, "p:" + person, action)
-                self.db.execute(
-                    "INSERT INTO team_members(person,team,joined) VALUES(?,?,?)",
-                    (person, group, event),
-                )
+                self._join_team(person, group, event)
             else:
                 self.db.execute(
                     "DELETE FROM team_members WHERE person=? AND team=?",
                     (person, group),
                 )
-            docs = self.db.execute(
-                """SELECT doc FROM grants WHERE whom=?
-                   UNION SELECT source FROM release_slots WHERE team=?
-                   UNION SELECT doc FROM release_plans WHERE reviewers=? OR recipients=?""",
-                ("g:" + group, group, group, group),
-            ).fetchall()
-            for (d,) in docs:
+            for d in sorted(self._team_documents(group)):
                 self.db.execute("UPDATE docs SET epoch=epoch+1 WHERE id=?", (d,))
                 self.reconcile(d, event, owner=person)
 

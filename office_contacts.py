@@ -260,9 +260,20 @@ class Contacts:
                     if len(offers) >= CONTACT_LIMIT:
                         fail(409, "Too many active contact offers")
                     offers.append(dict(item, offer=row["id"]))
-            return dict(
+            view = dict(
                 projects=[dict(project=p, teams=t) for p, t in projects.items()],
                 offers=offers,
             )
+            status = self.staff.state(actor)
+            if status:
+                view["staff_revision"] = status["revision"]
+                view["connections"] = [
+                    dict(r)
+                    for r in self.db.execute(
+                        "SELECT team,provider FROM staff_sources WHERE person=? ORDER BY team,provider",
+                        (actor,),
+                    )
+                ]
+            return view
 
         return self._read_graph(project)

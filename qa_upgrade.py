@@ -1,4 +1,4 @@
-"""Run a real v4 to v11 writer, interrupted v12 upgrade and old-writer refusal.
+"""Run a real v4 to v12 writer, interrupted v13 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -68,10 +68,26 @@ def verify_snapshot(path, previous):
             == (previous >= 11)
         )
         check(
+            bool(
+                db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='drive_feeds'"
+                ).fetchone()
+            )
+            == (previous >= 12)
+        )
+        check(
             not db.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='drive_feeds'"
+                "SELECT 1 FROM sqlite_master WHERE name IN ('staff','staff_sources')"
             ).fetchone()
         )
+        if previous == 12:
+            check(
+                db.execute("""SELECT count(*) FROM drive_parts p JOIN drive_runs r ON r.id=p.run
+                        WHERE r.state='read' AND p.offset=0 AND p.bytes=r.progress""").fetchone()[
+                    0
+                ]
+                == 2
+            )
         if previous >= 5:
             check(db.execute("SELECT count(*) FROM shift_marks").fetchone()[0] == 1)
         check(db.execute("SELECT count(*) FROM review_evidence").fetchone()[0] == 1)
@@ -79,12 +95,98 @@ def verify_snapshot(path, previous):
         db.close()
 
 
+def drive_sample(app, root, seed=None):
+    """A v12 writer stops mid-file. Authority must not survive by implication."""
+    from central import Rejected
+    from office_files import sha
+    from office_wedrive import Folder, CHUNK, Original
+    from qa_pipeline_inputs import entry, content, page, listing
+
+    d = app.drive
+    payload = b"x" * (CHUNK + 113)
+    state = root / "private-drive.json"
+    if seed:
+        token, source = seed
+    else:
+        token, source, feed, jobs = json.loads(state.read_text())
+    folder = Folder("owner", "office", source, "report", "member", "room", "folder", 1)
+    if seed:
+        feed = d.authorize(token, folder, 1300)
+        scan = d.scan("owner", feed, "start")["run"]
+        raw = listing(
+            entry(payload), entry(payload, fileid="doc2", file_name="Other.csv")
+        )
+        d.step("owner", scan, reader=page(raw))
+        jobs = []
+        for row in d.catalog("owner", feed, scan)["entries"]:
+            pin = Original(row["remote"], row["edition"], row["bytes"], sha(payload))
+            job = d.select("owner", feed, scan, pin, "pick-" + pin.remote)["run"]
+            check(d.step("owner", job, reader=content(payload))["progress"] == CHUNK)
+            jobs.append(job)
+        state.write_text(json.dumps([token, source, feed, jobs]))
+        return
+
+    def denied(call, *args):
+        try:
+            call(*args)
+        except Rejected:
+            return
+        raise AssertionError("Unexpected access to an old drive grant")
+
+    first, second = jobs
+    for job in jobs:
+        denied(d.status, "owner", job)
+    check(not app.staff.state("owner"))
+    check(d.authorize(token, folder, 1300) == feed)
+    check(all(d.status("owner", j)["progress"] == CHUNK for j in jobs))
+    reads = []
+
+    def read(query):
+        body = json.loads(query.arguments)
+        reads.append([body["offset"], body["length"]])
+        return content(payload)(query)
+
+    final = d.resume("owner", first, reader=read)
+    check(reads == [[CHUNK, 113]] and final["state"] == "inspect")
+    check(final["original_sha256"] == sha(payload))
+    with app.store.verified(sha(payload), len(payload)) as parts:
+        check(b"".join(parts) == payload)
+    check(app.one("SELECT count(*) FROM drive_parts WHERE run=?", (second,))[0] == 1)
+    operator = "local-operator"
+    changes = [
+        dict(person="owner", active=False, projects=[], teams=[], retain=[], sources=[])
+    ]
+    plan = app.staff.preview(operator, changes)
+    app.staff.apply(operator, changes, plan["pin"], "remove")
+    denied(app.identity, token)
+    denied(d.authorize, token, folder, 1300)
+    for job in jobs:
+        denied(d.status, "owner", job)
+        check(
+            app.one("SELECT state FROM drive_runs WHERE id=?", (job,))[0] == "retired"
+        )
+    check(not app.one("SELECT 1 FROM drive_parts"))
+    check(not app.one("SELECT 1 FROM workspaces WHERE id=?", (final["item"],)))
+    check(not app.one("PRAGMA foreign_key_check"))
+    check(app.one("PRAGMA integrity_check")[0] == "ok")
+    (root / "drive-result.json").write_text(
+        json.dumps(
+            dict(
+                hidden_before_reauthorization=len(jobs),
+                local_reads=reads,
+                recovered_sha256=final["original_sha256"],
+                retired=len(jobs),
+            )
+        )
+    )
+
+
 def stage(mode, path, root, previous):
     sys.path.insert(0, str(path.resolve(strict=True)))
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 12))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 13))
     data = root / "data"
     backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
@@ -101,7 +203,7 @@ def stage(mode, path, root, previous):
         app.stop()
         raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.DRIVE_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.STAFF_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -116,7 +218,7 @@ def stage(mode, path, root, previous):
     try:
         if mode == "seed":
             people = ["owner", "peer"] if previous >= 9 else ["owner"]
-            app.seed(people, {"team": people}, [("group", "team", people)])
+            tokens = app.seed(people, {"team": people}, [("group", "team", people)])
             source = app.create("owner", "team", "Source", "input")["doc"]
             target = app.create("owner", "team", "Target", "output")["doc"]
 
@@ -197,6 +299,8 @@ def stage(mode, path, root, previous):
                 pin = app.contact_preview("peer", **consent)["pin"]
                 app.offer_contact("peer", **consent, pin=pin, nonce="opt-in")
                 (root / "offers.json").write_text(json.dumps(app.organization("peer")))
+            if previous == 12:
+                drive_sample(app, root, (tokens["owner"], source))
             if previous >= 5:
                 options = dict(return_at=1200) if previous >= 9 else {}
                 app.mark_briefing(
@@ -242,8 +346,11 @@ def stage(mode, path, root, previous):
             )
             == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 12)
-        check(not app.one("SELECT 1 FROM drive_runs"))
+        check(app.one("PRAGMA user_version")[0] == 13)
+        if previous == 12:
+            check(app.one("SELECT count(*) FROM drive_parts")[0] == 2)
+        else:
+            check(not app.one("SELECT 1 FROM drive_runs"))
         check(not app.one("SELECT 1 FROM followups"))
         check(app.my_followups("owner") == {"items": [], "before": None})
         if previous >= 10:
@@ -285,7 +392,9 @@ def stage(mode, path, root, previous):
         check(len(points) == 2)
         for p in points:
             verify_snapshot(p, previous)
-        return "v12_preserved"
+        if mode == "verify" and previous == 12:
+            drive_sample(app, root)
+        return "v13_preserved"
     finally:
         app.stop()
 
@@ -312,9 +421,12 @@ def run(previous, from_version=4):
                 timeout=15,
             )
             results.append(proc.stdout.strip())
-    return dict(
-        stages=results, schema=[from_version, 12], network=False, fixture_only=True
-    )
+        report = dict(
+            stages=results, schema=[from_version, 13], network=False, fixture_only=True
+        )
+        if from_version == 12:
+            report["drive"] = json.loads((Path(tmp) / "drive-result.json").read_text())
+        return report
 
 
 if __name__ == "__main__":
@@ -332,7 +444,10 @@ if __name__ == "__main__":
         cli = argparse.ArgumentParser(description=__doc__)
         cli.add_argument("--previous", type=Path, required=True)
         cli.add_argument(
-            "--from-version", type=int, choices=(4, 5, 6, 7, 8, 9, 10, 11), default=4
+            "--from-version",
+            type=int,
+            choices=(4, 5, 6, 7, 8, 9, 10, 11, 12),
+            default=4,
         )
         cli.add_argument("--out", type=Path, required=True)
         args = cli.parse_args()

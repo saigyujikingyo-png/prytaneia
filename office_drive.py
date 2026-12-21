@@ -72,6 +72,10 @@ class Drive:
         channel = folder.channel()
         with a.tx():
             actor = a.identity(token)
+            if a.staff.state(actor):
+                link = a.staff.source(token, "wedrive", folder.company, folder.document)
+                if link["subject"] != folder.userid:
+                    fail(403, "No matching drive account")
             login = sha(token.encode())
             until = a.one("SELECT expires FROM auth WHERE token=?", (login,))[0]
             if actor != folder.employee or not a.now() < finite(expires) <= min(

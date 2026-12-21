@@ -1,0 +1,494 @@
+{
+  "scope": "Linux CPU. Synthetic accounts and files. Two temporary loopback HTTPS services. Simulated dates.",
+  "base": "9d51febde42f00a96e7bdddbb56ff73402525cc4",
+  "not_run": [
+    "live enterprise identity, tenant and ERP",
+    "external delivery",
+    "target hardware and Gemma",
+    "production performance",
+    "physical power loss"
+  ],
+  "source_sha256": {
+    "office_authority.py": "ee95225d0de06168d0625cbcdd8238561b7577091a704b0174b49d32bb7af415",
+    "office_connectors.py": "ff2827998e40e6fe0c315d239eeee40ccfbfef058c7231ff703d6083c517cbf8",
+    "office_contacts.py": "2ed21040ab004428024760a9229895998b13cd8011fd13f018841a3b94ac0fd1",
+    "office_drive.py": "de52561cf5e1aac219c47aabaaef86c9defa121d1c0bc7f12e513f082e8db34e",
+    "office_files.py": "bda8e48b6cc3784fe4eae44102442386b7ad7186457869d0adaf7160b7913588",
+    "office_https.py": "a79445d8eb8a4b9532191d361089913dece04c36b27e185dc9ce108621775374",
+    "office_schema.py": "e2dde79c04c13789a41d05bfd6b3cfa8ea76fe85dcfe28c426d7183ff175bbfe",
+    "office_security.py": "81e66b41f505f744ec0a06f437edaa7636c55fc82b0484765a4df808a8ce0a0a",
+    "office_staff.py": "5a7b511f0fa468610e8491eb8cc8d61fca963af8714df11d08946a0208d63a6b",
+    "office_web.py": "2c60a263fa2bb8e634fefe3d03b8d105d1f0d3ba79152e5c100eb7f503e7beed",
+    "qa_office_pipelines.py": "5f5a0eb8d369801b4ef747d3606b06f77fb684ab25b1808da892467958ecbeb0",
+    "qa_provider.py": "58cdd3e7e4419753f8ad54fe384f16a8f59180612bc1b2935429b8e64f5f4b25",
+    "qa_upgrade.py": "3a20bea4c626164c56545ddedaeec37273d5bea5961a9a9419ba29a23c052a5a",
+    "qa_workweek.py": "f7c668b1db18b08d95e615116b745873d16e7a74c86ee57e927e687f5b39c5a0",
+    "qa_workweek_recovery.py": "bccbd8b19ded14d1cebab8e14e93016c8a88f4456582f984894fdf8ffef64228",
+    "test_alpha_files.py": "6978628de236e289edfc229b85525b7152ba9fb7544588bd2255f1d4f4e5f321",
+    "test_prytaneia_connectors.py": "3e4a49cfb7f022737f4735f4cbdaed883b91ae5fb746c630ef580f74e3ea8cba",
+    "test_prytaneia_lineage.py": "7acae7115013289888055e548271456e3d5779d5544f15af1c06ab942971ce56",
+    "test_prytaneia_staff.py": "01b32d9dd85c559dccdb4f50edb0f4a2c5da1e3310948b619fdcf93f5150367c",
+    "test_prytaneia_transfers.py": "8862bb4187cec36f0570e1e2a578c97ae95496153553f968eedee5afcea1fab7"
+  },
+  "week": {
+    "approvals": 0,
+    "clock": "five logical days",
+    "employees": 10,
+    "expired_logins_rejected": 40,
+    "external_requests": 0,
+    "http_checks": 448,
+    "official_versions_unchanged": true,
+    "overnight_preparations": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "page_starts": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "private_denials": 135,
+    "rows": [
+      {
+        "actions": {
+          "editor": [
+            "coordinate"
+          ],
+          "lead": [
+            "coordinate"
+          ],
+          "planner": [],
+          "qa": [
+            "coordinate"
+          ]
+        },
+        "available": "9",
+        "coordination": [
+          "editor",
+          "lead",
+          "qa"
+        ],
+        "day": 1,
+        "inventory": "conflict",
+        "required": "42",
+        "steward": "qa",
+        "task_revision": 2
+      },
+      {
+        "actions": {
+          "editor": [
+            "coordinate"
+          ],
+          "lead": [
+            "coordinate"
+          ],
+          "planner": [],
+          "qa": [
+            "coordinate"
+          ]
+        },
+        "available": "9",
+        "coordination": [
+          "editor",
+          "lead",
+          "qa"
+        ],
+        "day": 2,
+        "inventory": "conflict",
+        "required": "42",
+        "steward": "qa",
+        "task_revision": 2
+      },
+      {
+        "actions": {
+          "editor": [
+            "coordinate"
+          ],
+          "lead": [
+            "coordinate"
+          ],
+          "planner": [
+            "coordinate"
+          ],
+          "qa": []
+        },
+        "available": "9",
+        "coordination": [
+          "editor",
+          "lead",
+          "planner"
+        ],
+        "day": 3,
+        "inventory": "conflict",
+        "required": "42",
+        "steward": "planner",
+        "task_revision": 2
+      },
+      {
+        "actions": {
+          "editor": [
+            "await_inputs"
+          ],
+          "lead": [
+            "await_inputs"
+          ],
+          "planner": [
+            "decide"
+          ],
+          "qa": []
+        },
+        "available": "42",
+        "coordination": [],
+        "day": 4,
+        "inventory": "compatible",
+        "required": "42",
+        "steward": "planner",
+        "task_revision": 2
+      },
+      {
+        "actions": {
+          "editor": [
+            "await_inputs"
+          ],
+          "lead": [
+            "await_inputs"
+          ],
+          "planner": [
+            "decide"
+          ],
+          "qa": []
+        },
+        "available": "42",
+        "coordination": [],
+        "day": 5,
+        "inventory": "compatible",
+        "required": "42",
+        "steward": "planner",
+        "task_revision": 4
+      }
+    ],
+    "synthetic": true,
+    "tls_requests": {
+      "bytes": 5,
+      "catalog": 6,
+      "download": 5,
+      "inventory": 5
+    },
+    "transfer": {
+      "after": [],
+      "before": [
+        "editor",
+        "lead",
+        "qa"
+      ],
+      "old_sessions_rejected": 2,
+      "pending": {
+        "editor": [
+          "await_inputs"
+        ],
+        "lead": [
+          "await_inputs"
+        ],
+        "planner": [
+          "check_erp"
+        ],
+        "qa": []
+      },
+      "private_rechecks": 6
+    },
+    "withdrawal_observed": true
+  },
+  "week_sha256": {
+    "CPython 3.12.3": "96f8b6c16feedec0389268fc39d71bae7cadea8951a586225c66ff57bcd1acdc",
+    "CPython 3.10.22": "96f8b6c16feedec0389268fc39d71bae7cadea8951a586225c66ff57bcd1acdc"
+  },
+  "recovery": {
+    "external_requests": 0,
+    "https_boundary": {
+      "bytes": 262144000,
+      "chunk": 4194304,
+      "committed_blocks": 63,
+      "disposition": "review",
+      "elapsed_ms": 3107.432,
+      "error_checkpoints": [
+        [
+          "read-interrupted",
+          37748736
+        ]
+      ],
+      "first_download_bytes": 37748736,
+      "process_peak_kib": 52480,
+      "rechecked_prefix": 37748736,
+      "restarts": 1,
+      "second_download_bytes": 262144000,
+      "sha256": "0a7acca7b06378ddcb45ccaa205cbdf167299f184e913969e052c1e0fa964a6c"
+    },
+    "interrupted_transfers": [
+      {
+        "committed_before_recovery": false,
+        "cut": "staff-after-employee",
+        "exit": 87,
+        "final_events": 1
+      },
+      {
+        "committed_before_recovery": false,
+        "cut": "before_commit",
+        "exit": 87,
+        "final_events": 1
+      },
+      {
+        "committed_before_recovery": true,
+        "cut": "after_commit",
+        "exit": 87,
+        "final_events": 1
+      }
+    ],
+    "synthetic": true
+  },
+  "recovery_sha256": "be2f84a03d1a849295422e49735b53884b39dd771d6b639269723837cbb34d66",
+  "prior_workflows": {
+    "csv": {
+      "alerted": [
+        "qa",
+        "lead",
+        "editor"
+      ],
+      "alerted_after_removal": [],
+      "approvals": 0,
+      "available": "9",
+      "denied_private_reads": 27,
+      "employees": 10,
+      "engine": [
+        "csv"
+      ],
+      "external_requests": 0,
+      "file_bytes": 93,
+      "http_checks": 61,
+      "local_ingest_ms": 10.37,
+      "original_sha256": "6fb2fcb13eb6b8c8c660eadf0a6062f55422eb9e7a42dee7ec91dc20b02fcc72",
+      "page_starts": [
+        0,
+        1,
+        1
+      ],
+      "preview_requests": 1,
+      "required": "42",
+      "restart_after_page": 1,
+      "synthetic": true,
+      "unit": "kg"
+    },
+    "xlsx": {
+      "alerted": [
+        "qa",
+        "lead",
+        "editor"
+      ],
+      "alerted_after_removal": [],
+      "approvals": 0,
+      "available": "9",
+      "denied_private_reads": 27,
+      "employees": 10,
+      "engine": [
+        "ooxml",
+        "docling",
+        "libreoffice",
+        "poppler"
+      ],
+      "external_requests": 0,
+      "file_bytes": 5105,
+      "http_checks": 61,
+      "local_ingest_ms": 3726.833,
+      "original_sha256": "583e5166f56221759d3a619777a05d7c8ee288a9f74dee85adabba2a81ed44a3",
+      "page_starts": [
+        0,
+        1,
+        1
+      ],
+      "preview_requests": 1,
+      "required": "42",
+      "restart_after_page": 1,
+      "synthetic": true,
+      "unit": "kg"
+    },
+    "continuity": {
+      "scope": "synthetic loopback HTTP only",
+      "model": "off",
+      "service_exits": [
+        0,
+        0,
+        0
+      ],
+      "response_count": 61,
+      "observable_by_unrelated_user": false,
+      "stale_packets": 0,
+      "accepted_fixture_packets": 1,
+      "external_transactions": 0,
+      "returned_actions": [
+        "recheck",
+        "correct_delivery"
+      ]
+    }
+  },
+  "migration": [
+    {
+      "commit": "28fc8deaa43d069847e4c8f3b00a728681a968b5",
+      "stages": [
+        "v4_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        4,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "f9f5ec0eab81c89d481f5a43a2ca0b83bca28884",
+      "stages": [
+        "v5_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        5,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "49257446e396cccf147dfbbdd3a1816f101a9406",
+      "stages": [
+        "v6_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        6,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "5db60dc41730eaa03acbe99f85359cde0fef2a3d",
+      "stages": [
+        "v7_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        7,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "62db7693c3b89c445bfe19137c0a391167fd6008",
+      "stages": [
+        "v8_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        8,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "44854426581eef1fac701af342a904bff4a8117d",
+      "stages": [
+        "v9_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        9,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "debe1deb9a83bac1c5400fcff57043ed8d65c2b6",
+      "stages": [
+        "v10_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        10,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "67288a59645d7c05c82b1e5796362afd792f9b9a",
+      "stages": [
+        "v11_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        11,
+        13
+      ],
+      "network": false,
+      "fixture_only": true
+    },
+    {
+      "commit": "9d51febde42f00a96e7bdddbb56ff73402525cc4",
+      "stages": [
+        "v12_reviewed",
+        "rolled_back",
+        "v13_preserved",
+        "old_writer_refused",
+        "v13_preserved"
+      ],
+      "schema": [
+        12,
+        13
+      ],
+      "network": false,
+      "fixture_only": true,
+      "drive": {
+        "hidden_before_reauthorization": 2,
+        "local_reads": [
+          [
+            4194304,
+            113
+          ]
+        ],
+        "recovered_sha256": "84710a152f4be46ba83a7953dad2946178e4a0ee2438e1bd0b43d68ed90fe60a",
+        "retired": 2
+      }
+    }
+  ]
+}

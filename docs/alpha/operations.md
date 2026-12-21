@@ -31,7 +31,7 @@ Synthetic local sessions expire after eight hours. To rotate one, stop the servi
 ```sh
 python3 -B office_web.py rotate --data "$R/office" --actor alice --tokens "$R/new-session.json"
 ```
-Rotation invalidates the old local token. The optional gateway accepts a bearer signed with HMAC-SHA256 over the ASCII base64url payload. Claims are exactly issuer `office-gateway`, audience `galatea-office-alpha`, registered subject, session ID, not-before and expiry at most 300 seconds later. The service verifies all fields on each request. It never trusts a forwarded identity header. An operator must implement and verify the external identity provider, TLS termination, key delivery/rotation, replay and session revocation, and network access policy before any enterprise deployment. Forward a canonical loopback Host and trusted origin after boundary validation. See `office_security.Gateway` and `test_alpha_http`.
+Rotation invalidates the old local token. The optional gateway accepts a bearer signed with HMAC-SHA256 over the ASCII base64url payload. Base claims are issuer `office-gateway`, audience `galatea-office-alpha`, registered subject, session ID, not-before and expiry at most 300 seconds later. Managed subjects also require the current signed integer `staff_revision`. Unmanaged subjects must omit it. The service verifies all fields on each request. It never trusts a forwarded identity header. An operator must implement and verify the external identity provider, TLS termination, key delivery/rotation, replay and session revocation, and network access policy before any enterprise deployment. Forward a canonical loopback Host and trusted origin after boundary validation. See `office_security.Gateway` and `test_alpha_http`.
 
 ## Explicit import and external actions
 
@@ -94,7 +94,7 @@ The override lives in the existing ledger settings and travels with backups. For
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 12](#drive-intake-in-schema-12). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 13](#staff-and-source-bindings-in-schema-13). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -364,7 +364,7 @@ The [follow-up API](api.md#voluntary-follow-up) uses the existing writer, receip
 
 ## Drive intake in schema 12
 
-The current upgrade adds `drive_feeds`, `drive_runs`, `drive_entries`, `drive_pages` and `drive_parts` to the same ledger. Run only the current writer against the new format. The sections for earlier versions describe their original migrations. Stop the service and verify a complete offline backup with the previous writer, including objects, before trying the upgrade on a disposable copy. A v11 source gets a database checkpoint named `ledger.pre-v12.sqlite` on the first attempt. A database-only checkpoint cannot restore files.
+Schema 12 added `drive_feeds`, `drive_runs`, `drive_entries`, `drive_pages` and `drive_parts` to the same ledger. Run only the current writer against the new format. The sections for earlier versions describe their original migrations. Stop the service and verify a complete offline backup with the previous writer, including objects, before trying the upgrade on a disposable copy. A v11 source gets a database checkpoint named `ledger.pre-v12.sqlite` on the first attempt. A database-only checkpoint cannot restore files.
 
 ```sh
 set -eu
@@ -380,3 +380,25 @@ python3 -ISB qa_pipeline_recovery.py --out "$R/recovery.json"
 The operator keeps the approved finished download directory private and separate from the service store. Budget for the original, committed chunks, assembly, private inspection scratch, orphan grace and a separate backup. At most 64 inbound files per employee can be waiting in read or assembly, still subject to workspace capacity and the size check at admission. The schema preserves committed parts during backup and collection. `gc` reports expired drive grants separately. Retiring a grant ends access immediately. Disk cleanup and backup expiry are separate. Never restore an obsolete permission by restoring an old store.
 
 After restart jobs remain invisible until the owner revalidates the same login and scope. The host can find outstanding transfers and their byte pins via the [trusted interface](../prytaneia/office-pipelines.md). Only local work and read-only adapters are eligible for bounded continuation. A 429 from the occupied document reader spends no retry. Run the [offline parser exercise](../prytaneia/office-pipelines.md) before enabling those optional tools. No network connector, scheduler, credentials, enterprise store or production policy is installed by this upgrade.
+
+## Staff and source bindings in schema 13
+
+[Step-by-step operator example](../prytaneia/workweek.md) · [Tests](../../test_prytaneia_staff.py) · [HTTP contract](api.md#personal-organization-and-connectors)
+
+Stop the existing writer and verify a full private backup using the previous writer. Upgrade a disposable copy including the object store. Keep the backup and the original offline. Opening a v12 database with this code adds `staff` and `staff_sources`. The extra database-only checkpoint is `ledger.pre-v13.sqlite`. Existing employees have no managed assignments until the local operator explicitly reviews and adopts them. This migration neither assigns a service account nor enables a connector. Restore requires a complete matching backup and a fresh check of identity, revocation, unfinished sends and external authority before starting service.
+
+```sh
+set -eu
+umask 077
+R=$(mktemp -d)
+mkdir "$R/old12" "$R/tmp"
+export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
+git archive 9d51febde42f00a96e7bdddbb56ff73402525cc4 | tar -xf - -C "$R/old12"
+python3 -ISB qa_upgrade.py --from-version 12 --previous "$R/old12" --out "$R/upgrade12.json"
+```
+
+The `staff-current`, `staff-plan` and `staff-apply` subcommands require exclusive access to an existing ledger. Input is a UTF-8 array of 1–128 complete assignments, up to 128 KiB. Use `staff-current` to inspect the actor, remove the read-only `revision` field and prepare the replacement. Review the loss of direct grants, inherited access, pending outgoing intents and `unmanaged_after`. The pin binds actual affected logins and requests even when counts stay constant. The operator command requires the approved pin and an idempotency nonce. Retrying a committed command with the same input returns the recorded receipt. A stale plan requires a new review. Employee HTTP calls cannot submit plans. The local operator is trusted through host access controls. No second operator signature or external directory is built in.
+
+Rotate local credentials separately after a change. A person ID must remain bound to the same individual throughout its history. Do not reuse identities, copy workspace data on reassignment or enable an old session from a restored database. Managed accounts can change project and team membership only through the reviewed plan. Existing document authorization operations still apply. A change of membership never authorizes a prior personal source receipt or clears an unresolved external delivery.
+
+The optional [connector ports](../../office_connectors.py) are library entry points in the trusted host. They require current **local** employee sessions, an exact project and company assignment, a provider subject, an independent credential issuer, a trusted destination list and a tested path to revoke grants. Inventory also requires independent confirmation of the response bytes and business revision. Gateway-only bearer sessions cannot be passed as the local token. Never substitute a general management credential. Review egress, DNS, TLS trust roots, secret redaction, per-request time limits and the upstream authorization model before testing a real tenant. Only loopback fixtures have been exercised.

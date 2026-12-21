@@ -867,6 +867,29 @@ def _operator_json(path, limit=128 << 10):
     return json.loads(source.decode("utf-8"), object_pairs_hook=_unique)
 
 
+def _staff_args(sub):
+    for name in ("staff-current", "staff-plan", "staff-apply"):
+        parser = sub.add_parser(name)
+        parser.add_argument("--data", type=Path, required=True)
+        if name == "staff-current":
+            parser.add_argument("--actor", required=True)
+        else:
+            parser.add_argument("--file", type=Path, required=True)
+        if name == "staff-apply":
+            parser.add_argument("--pin", required=True)
+            parser.add_argument("--nonce", required=True)
+
+
+def _staff(a, args):
+    operator = "local-operator"
+    if args.cmd == "staff-current":
+        return a.staff.current(operator, args.actor)
+    rows = _operator_json(args.file)
+    if args.cmd == "staff-plan":
+        return a.staff.preview(operator, rows)
+    return a.staff.apply(operator, rows, args.pin, args.nonce)
+
+
 def _intake_args(sub):
     for name in ("capacity", "plan-import", "apply-import", "import-status"):
         parser = sub.add_parser(name)
@@ -932,6 +955,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
     _intake_args(sub)
+    _staff_args(sub)
     for name in ("init-demo", "serve", "backup", "gc", "inventory", "import", "rotate"):
         r = sub.add_parser(name)
         r.add_argument("--data", required=True, type=Path)
@@ -979,7 +1003,8 @@ def main():
         r.add_argument("--pin", required=True)
     args = p.parse_args()
     intake = args.cmd in ("capacity", "plan-import", "apply-import", "import-status")
-    if intake and not (args.data / "ledger.sqlite").is_file():
+    staff = args.cmd.startswith("staff-")
+    if (staff or intake) and not (args.data / "ledger.sqlite").is_file():
         p.error("An existing ledger is required")
     if args.cmd == "configure-release":
         with regular(args.plan) as f:
@@ -1053,9 +1078,9 @@ def main():
         engine = LocalChat(args.base_url, args.served_model)
     a = Office(args.data, engine, workers=2 if args.cmd == "serve" else 0)
     try:
-        if intake:
+        if intake or staff:
             try:
-                print(encode(_intake(a, args)))
+                print(encode(_staff(a, args) if staff else _intake(a, args)))
             except Rejected as exc:
                 p.error(str(exc))
             except (OSError, ValueError, RecursionError):
