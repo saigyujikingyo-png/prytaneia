@@ -74,7 +74,9 @@ class Gateway:
                 base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
             )
             if (
-                set(c) != {"iss", "aud", "sub", "nbf", "exp", "sid"}
+                not isinstance(c, dict)
+                or set(c) - {"staff_revision"}
+                != {"iss", "aud", "sub", "nbf", "exp", "sid"}
                 or c["iss"] != "office-gateway"
                 or c["aud"] != self.audience
             ):
@@ -89,6 +91,16 @@ class Gateway:
             ident(c["sid"])
             with app.cv:
                 if not app.one("SELECT 1 FROM persons WHERE id=?", (actor,)):
+                    raise ValueError()
+                managed = app.staff.state(actor)
+                if managed:
+                    if (
+                        not managed["active"]
+                        or type(c.get("staff_revision")) is not int
+                        or c["staff_revision"] != managed["revision"]
+                    ):
+                        raise ValueError()
+                elif "staff_revision" in c:
                     raise ValueError()
             return actor
         except (Rejected, KeyError, ValueError, TypeError, UnicodeError):

@@ -9,6 +9,7 @@ from inference import Extractive
 from office_briefing import Briefing
 from office_day import ShiftPreparation
 from office_drive import Drive
+from office_staff import Staff
 from office_contacts import Contacts
 from office_flow import WorkFlow
 from office_followup import Followup
@@ -68,6 +69,7 @@ class Office(
         self._session_check = ContextVar("session_check", default=None)
         self.erp = DelegatedERP(self)
         self.drive = Drive(self)
+        self.staff = Staff(self)
         self._waiting = set()
         self._prepared = {}
         self._preparer = None

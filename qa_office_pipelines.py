@@ -41,60 +41,68 @@ def open_office(root):
     return Office(root / "service", Offline(), workers=0, clock=lambda: 1000.0)
 
 
+def company(a):
+    tokens = a.seed(
+        TEAM,
+        {
+            "works": ["qa", "planner", "clerk"],
+            "sales": ["lead", "editor", "viewer"],
+        },
+        [
+            ("quality", "works", ["qa"]),
+            ("approval", "sales", ["lead"]),
+            ("desk", "sales", ["lead", "editor"]),
+        ],
+    )
+    c = Client(tokens)
+    return c
+
+
+def order(a, c):
+    source = c.call("qa", "create", project="works", title="Order")["doc"]
+    version = c.issue("qa", source, "Review the approved quantity for 001257")
+    target = c.call("lead", "create", project="sales", title="Offer")["doc"]
+    for user, right in (
+        ("editor", "read"),
+        ("editor", "edit"),
+        ("viewer", "read"),
+    ):
+        a.rule("lead", target, "p:" + user, right, True, None, user + "-" + right)
+    a.configure_release(
+        "local-operator",
+        target,
+        "offer",
+        "approval",
+        "desk",
+        [
+            dict(
+                slot="product",
+                team="quality",
+                source=source,
+                topic="stock.required",
+                erp=dict(
+                    view="inventory.available",
+                    resource=ITEM.resource,
+                    unit=ITEM.unit,
+                ),
+            )
+        ],
+        {"works": "factory", "sales": "trader"},
+        "plan",
+    )
+    return source, version, target
+
+
 def start(root):
     a = open_office(root)
     try:
-        tokens = a.seed(
-            TEAM,
-            {
-                "works": ["qa", "planner", "clerk"],
-                "sales": ["lead", "editor", "viewer"],
-            },
-            [
-                ("quality", "works", ["qa"]),
-                ("approval", "sales", ["lead"]),
-                ("desk", "sales", ["lead", "editor"]),
-            ],
-        )
-        c = Client(tokens)
+        c = company(a)
         with loopback(a, c, None):
-            source = c.call("qa", "create", project="works", title="Order")["doc"]
-            version = c.issue("qa", source, "Review the approved quantity for 001257")
-            target = c.call("lead", "create", project="sales", title="Offer")["doc"]
-            for user, right in (
-                ("editor", "read"),
-                ("editor", "edit"),
-                ("viewer", "read"),
-            ):
-                a.rule(
-                    "lead", target, "p:" + user, right, True, None, user + "-" + right
-                )
-            a.configure_release(
-                "local-operator",
-                target,
-                "offer",
-                "approval",
-                "desk",
-                [
-                    dict(
-                        slot="product",
-                        team="quality",
-                        source=source,
-                        topic="stock.required",
-                        erp=dict(
-                            view="inventory.available",
-                            resource=ITEM.resource,
-                            unit=ITEM.unit,
-                        ),
-                    )
-                ],
-                {"works": "factory", "sales": "trader"},
-                "plan",
-            )
+            source, version, target = order(a, c)
             folder = Folder(
                 "qa", "factory", source, "offer", "member1", "room", "folder", 1
             )
-            grant = a.drive.authorize(tokens["qa"], folder, 1300)
+            grant = a.drive.authorize(c.tokens["qa"], folder, 1300)
             scan = a.drive.scan("qa", grant, "scan")["run"]
             first = entry(fileid="sub", file_name="Subfolder", file_type=1)
             state = a.drive.step("qa", scan, reader=page(listing(first, next_start=1)))

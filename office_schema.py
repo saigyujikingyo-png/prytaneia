@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 12
+VERSION = 13
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -243,6 +243,46 @@ DRIVE_SCHEMA = (
 )
 
 
+STAFF_SCHEMA = (
+    """CREATE TABLE staff(
+        person TEXT PRIMARY KEY REFERENCES persons, active INTEGER NOT NULL CHECK(active IN (0,1)),
+        revision INTEGER NOT NULL REFERENCES changes(id))""",
+    """CREATE TABLE staff_sources(
+        person TEXT NOT NULL REFERENCES staff, company TEXT NOT NULL,
+        provider TEXT NOT NULL CHECK(provider IN ('wedrive','inventory')),
+        subject TEXT NOT NULL COLLATE NOCASE, team TEXT NOT NULL REFERENCES teams,
+        PRIMARY KEY(person,company,provider), UNIQUE(company,provider,subject),
+        FOREIGN KEY(person,team) REFERENCES team_members(person,team))""",
+)
+
+
+def _verify_staff(db):
+    installed = {
+        tuple(r[0].split())
+        for r in db.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name IN ('staff','staff_sources')"
+        )
+    }
+    if any(tuple(x.split()) not in installed for x in STAFF_SCHEMA):
+        raise ValueError("Missing or incorrect staff schema")
+    if db.execute("""SELECT 1 FROM staff s LEFT JOIN changes c ON s.revision=c.id
+                     WHERE c.kind IS NOT 'staff' OR s.active=0 AND (
+                       EXISTS(SELECT 1 FROM auth WHERE person=s.person)
+                       OR EXISTS(SELECT 1 FROM members WHERE person=s.person)
+                       OR EXISTS(SELECT 1 FROM team_members WHERE person=s.person)
+                       OR EXISTS(SELECT 1 FROM grants WHERE whom='p:'||s.person)
+                       OR EXISTS(SELECT 1 FROM drive_feeds WHERE owner=s.person AND revoked IS NULL))
+                     LIMIT 1""").fetchone():
+        raise ValueError("Inconsistent staff state")
+    if db.execute("""SELECT 1 FROM staff_sources x WHERE NOT EXISTS(
+                       SELECT 1 FROM staff s JOIN team_members m ON m.person=s.person
+                       JOIN teams t ON t.id=m.team JOIN project_entities e ON e.project=t.project
+                       JOIN members p ON p.person=m.person AND p.project=t.project
+                       WHERE s.person=x.person AND s.active=1 AND t.id=x.team AND e.entity=x.company)
+                    LIMIT 1""").fetchone():
+        raise ValueError("Inconsistent source assignment")
+
+
 def _verify_drive(db):
     installed = {
         tuple(row[0].split())
@@ -256,6 +296,7 @@ def _verify_drive(db):
 
 def _verify_release_schema(db):
     _verify_drive(db)
+    _verify_staff(db)
     claim = db.execute(
         "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='followups' AND name='one_followup'"
     ).fetchone()
@@ -361,7 +402,10 @@ def migrate(db, path, existing):
         if version < 11:
             for statement in FOLLOWUP_SCHEMA:
                 db.execute(statement)
-        for statement in DRIVE_SCHEMA:
+        if version < 12:
+            for statement in DRIVE_SCHEMA:
+                db.execute(statement)
+        for statement in STAFF_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

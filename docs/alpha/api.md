@@ -345,7 +345,7 @@ All seven operations below are local. They read the existing release rules and r
 
 | Operation | Example JSON request | Result |
 |---|---|---|
-| `org.mine` | `{}` | Personal project and team identifiers plus the caller’s currently valid contact offers. No roster. |
+| `org.mine` | `{}` | Personal project and team identifiers plus the caller’s currently valid contact offers. Managed accounts also see their revision and [provider types](#personal-organization-and-connectors). No roster. |
 | `contact.preview` | `{"doc":"quote","role":"recipient","slot":"dispatch","expires":1990000000}` | The caller, job, role, slot, purpose, job `entity`, `audience`, `audience_entity`, expiry and a `pin`. Check the audience before consenting. |
 | `contact.offer` | `{"doc":"quote","role":"recipient","slot":"dispatch","expires":1990000000,"pin":"<pin>","nonce":"on1"}` | Same request scope as the preview. Returns an opaque `offer`. Replaces the caller’s previous offer for this exact role and slot atomically. |
 | `contact.withdraw` | `{"offer":"<offer>","nonce":"off1"}` | Only the person who made the offer can close it, including after losing access. A retry of the original offer cannot reopen it. |
@@ -410,7 +410,7 @@ When the local delivery intent has committed, the service checks authority again
 
 ## Personal drive intake
 
-These routes are available in schema 12. A trusted host first binds the local employee session to a private, versioned folder grant. The default service does not contact a drive provider. An employee cannot attach a reader, enqueue a download, supply a path or pass a tool command over the network. Gateway authentication alone does not carry this personal session grant. Use `POST /api/<operation>` and the [normal JSON contract](#prytaneia-http-api).
+These routes have been available since schema 12. A trusted host first binds the local employee session to a private, versioned folder grant. The default service does not contact a drive provider. An employee cannot attach a reader, enqueue a download, supply a path or pass a tool command over the network. Gateway authentication alone does not carry this personal session grant. Use `POST /api/<operation>` and the [normal JSON contract](#prytaneia-http-api).
 
 | Operation | Required JSON fields | Optional | Result |
 | --- | --- | --- | --- |
@@ -423,3 +423,11 @@ These routes are available in schema 12. A trusted host first binds the local em
 Entries have `remote`, `name`, `kind`, `bytes`, `edition` and `delta`. Treat `edition` as a directory hint. It does not authorize access or prove file contents. Only `directory` coverage permits operator selection. A `recent` list is for discovery only. A new or incomplete scan can return 409 for stale cursors or attempts to use the old catalog. Recheck the current scope before continuing. Expired, missing and unauthorized objects are unavailable. `space.get` uses the same current permission for these private files. A personal job ID, an object ID or a hash never grants access by itself.
 
 Keep separate the progress states `page`, `read`, `assemble`, `inspect`, `complete`, `cancelled`, `retired`, `blocked` and the reading dispositions `candidate` and `review`. In particular a successful inspection may require human review. There is no automatic publication. See the [operator and recovery guide](../prytaneia/office-pipelines.md).
+
+## Personal organization and connectors
+
+`POST /api/org.mine` still takes an empty JSON object. A managed employee additionally sees a positive integer `staff_revision` and a list of `connections`. Each entry contains only `team` and `provider` (`wedrive` or `inventory`). The list describes assignments. It does not confer access or show upstream account identifiers, other employees or credentials. Unmanaged accounts keep the original shape.
+
+A changed assignment invalidates existing local logins and the previous gateway revision. A new gateway bearer must include the exact signed integer claim `staff_revision` for managed users and omit it for unmanaged users. Inactive subjects cannot log in. Re-read the projection after sign-in. Discard cached private reports on authorization loss. There are no employee routes for managing the roster, issuing credentials or submitting URLs.
+
+An authorized host can fetch directory pages or the selected original and run a single inventory preview. `drive.report`, `space.get` and `erp.check` retain their personal scope. A visible `coordinate` item never transfers a source grant. A subsequent `check_erp` asks the current steward to obtain new evidence. `await_inputs` tells a downstream desk to wait for a decision. `decide` still requires the regular authorization and release process. The preview itself cannot satisfy it. See [the five-day exercise](../prytaneia/workweek.md).

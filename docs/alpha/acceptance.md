@@ -195,3 +195,14 @@ The tests use explicitly generated files, simulated employee identities and loca
 | Migration | Eight prior writers, schemas 4 through 11, tested on isolated stores upgraded to 12. Rollback after an injected error, reopen, previous writer refused. | Target host upgrade and production restore exercise |
 
 The API runs on loopback with synthetic source and preview replies. Document throughput and OCR accuracy cannot be inferred from these fixtures. The CPU scripts do not load Gemma. The model choice and target-host measurements above retain their original scope.
+
+## Transfer of responsibility across workdays
+
+[Runbook](../prytaneia/workweek.md) · [Synthetic records and source hashes](../prytaneia/workweek-samples.json)
+
+| Boundary | Local result | Limits |
+| --- | --- | --- |
+| [Role change](../../test_prytaneia_staff.py) | Atomic plan and application, session invalidation, no reassignment through legacy setup, stale previews and expiring final grant detected. Nine prior schema writers from 4 to 12 upgraded to 13 after injected rollback. | Operator trusted, no live directory or actual IdP |
+| [Read ports](../../test_prytaneia_connectors.py) | TLS loopback, denied identities, redirects, incorrect certificates, ambiguous framing, interrupted or oversized responses, loss of access during reads and missing proof. | Real delegated accounts, revision witness and propagation of revocation NOT_RUN |
+| [Five logical days](../../qa_workweek.py) | Ten distinct employees. 448 HTTP checks and 21 TLS requests. 40 overnight preparations. Both prior logins declined on transfer. Six private rechecks denied. Downstream desks wait until new evidence. No release or proposal. | Single synthetic scenario, simulated clock, no claim of continuous load or user productivity |
+| [Recovery](../../qa_workweek_recovery.py) | Forced exit in the middle of a handoff, before commit and after commit. Each recovery left one event. 250 MiB file checked over two TLS streams after a 36 MiB break. | No physical power loss or live network performance claim |

@@ -24,7 +24,7 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 同一份报价还可以依赖不同主体的质量、库存和采购确认。经办人按岗位查看待办，显式展开获准字段。复核、发布和本地模拟发件都检查同一组依据。旧报价曾经送达时，系统保留更正提示。[跨主体协作、分支与十人交接](docs/prytaneia/coordination.md)给出了可运行的合成案例。
 
-质检放行给生产后，可以另行指定一份报价，允许使用生产复核过的交期。任一来源失效，待发件会被拦下，已送达的旧件会留下更正提示。员工可在交班时标记自己的待办，返回时按现权取回变化。[交接与两级放行](docs/prytaneia/continuity.md)给出了操作流程和十人合成测试。ERP 目前只有[默认关闭的只读合成接口](docs/prytaneia/erp-contract.md)。查询成功也可能需要人工复核或缺少依据。单据上的计划日期不能直接当作可发承诺。
+质检放行给生产后，可以另行指定一份报价，允许使用生产复核过的交期。任一来源失效，待发件会被拦下，已送达的旧件会留下更正提示。员工可在交班时标记自己的待办，返回时按现权取回变化。[交接与两级放行](docs/prytaneia/continuity.md)给出了操作流程和十人合成测试。[ERP 读取](docs/prytaneia/erp-contract.md)默认关闭。受信宿主可显式安装限权的库存预检适配器，当前仅经本机合成服务验证。查询成功也可能需要人工复核或缺少依据。单据上的计划日期不能直接当作可发承诺。
 
 **个人交付更快时，团队还能及时核对吗？** [一张订单的对照实验](docs/prytaneia/coordination-window.md)让销售、仓库和货运各持有一份已批准的材料。变更交期后，合成流程在下次人工核对前拦下 12 次过期提交。若只变版本、交期未变，严格核验也多触发了 3 份复核。[按工作用途核对](docs/prytaneia/coordination-window.md#四什么时候可以不打扰员工)进一步区分变更的影响。只改内部备注，三份原决定都能保留。只改目的地，货运需要复核。这个能力限于明确配置了依据的本机合成流程。
 
@@ -36,12 +36,14 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 **订单要 42 kg，仓库只有 9 kg，哪些人需要知道？** [微盘、订单核对和中断恢复](docs/prytaneia/office-pipelines.md)把原件、正式版本和库存核查连到同一次交班。十人合成验收中，三个相关岗位看见冲突，原件和库存明细仍只供受托员工查看。撤件后旧提醒消失。真实微盘与 ERP 尚未联网。
 
+**交接后谁来核库存？** [十人五日演练](docs/prytaneia/workweek.md)中，质检把工作交给计划岗位。原经办人退出，新同事看到“核对库存”，销售和负责人看到“等待依据”。即使预检数量已经满足要求，正式放行仍由人决定。岗位变更、HTTPS 读取和中断恢复都使用原账本。验收用本机合成服务，未接入企业账号。
+
 ## 获取这个版本
 
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-office-pipelines-20261221 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-workday-connectors-20261221 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 
@@ -82,6 +84,8 @@ cmp "$R/followup.json" docs/prytaneia/followup-samples.json
 python3 -ISB qa_model_candidates.py --out "$R/static.json"
 python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 ```
+
+另有[跨日交班及 HTTPS 故障验收](docs/prytaneia/workweek.md#怎样复验)，需要 OpenSSL 命令行生成一次性回环证书。
 
 [后端验收程序](qa_backend.py) 在新建目录里初始化合成身份，启动只监听本机回环的服务。它通过 HTTP 验证授权、拒绝、正式发布、重启后取件、更正与撤权。原 [`office_web.py`](office_web.py) 命令继续作为 API 入口。业务请求使用 `POST /api/<操作>`，响应为 JSON 或经授权下载的文件字节。服务不提供首页、登录页或静态资源。
 

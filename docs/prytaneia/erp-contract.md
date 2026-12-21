@@ -4,7 +4,7 @@ ERP 继续决定单据状态、库存占用、权限、审批和正式写入。P
 
 ## 当前能跑什么
 
-[只读样例](../../office_erp.py)和[HTTP 反例](../../test_prytaneia_erp.py)使用本机合成数据。正常启动 `office_web.py serve` 时，`POST /api/erp.read` 返回 503。只有测试进程显式安装了内存样例才会返回结果。重启进程即失去这套样例授权。没有真实 ERP 客户端、密钥、后台文档同步任务或写单接口。
+[只读样例](../../office_erp.py)和[HTTP 反例](../../test_prytaneia_erp.py)使用本机合成数据。正常启动 `office_web.py serve` 时，`POST /api/erp.read` 返回 503。只有测试进程显式安装了内存样例才会返回结果。重启进程即失去这套样例授权。另有[受信宿主的库存预检客户端](workweek.md#库存)，只接通了本机合成 HTTPS 服务。没有随包密钥、后台文档同步任务或写单接口。
 
 ```json
 {"scope":"sample"}
