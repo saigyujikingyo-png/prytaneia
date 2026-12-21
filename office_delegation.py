@@ -46,6 +46,7 @@ class Grant:
     onward: str | None
     notice: str | None = None
     minimum_revision: int | None = None
+    preview: object | None = None
 
     @property
     def channel(self):
@@ -480,6 +481,7 @@ class DelegatedERP:
         snapshot=False,
         notice=None,
         dependencies=None,
+        preview=None,
     ):
         """Apply a trusted projected event. A gap cannot be filled by a later delta."""
         channel = (ident(company), ident(resource), ident(view))
@@ -499,6 +501,10 @@ class DelegatedERP:
                     fail(409, "Invalid negative source event")
                 return
             prior = self._facts.get(scope)
+            if grant.preview is not preview or (
+                preview is not None and prior is not None
+            ):
+                fail(409, "A stock preview needs its own single-use binding")
             if prior and sequence < prior.sequence:
                 fail(409, "Earlier source event")
             if grant.notice != notice:
@@ -578,6 +584,8 @@ class DelegatedERP:
             a, g.target, g.slot, json.loads(g.onward) if g.onward else None
         ):
             fail(409, "Target scope changed")
+        if g.preview is not None:
+            g.preview.verify(self.app, g)
         return w, g
 
     def _live(self, scope):
@@ -647,6 +655,8 @@ class DelegatedERP:
                 )
                 self._refresh(scope)
                 checked.body.update(self._comparison(scope, g, fact))
+                if g.preview is not None:
+                    checked.body["preview_only"] = True
                 if fact.proof:
                     checked.body["dependencies"] = json.loads(self._rule(g)["erp"])[
                         "dependencies"
@@ -747,7 +757,8 @@ class DelegatedERP:
             and cached[:2] == (fact.generation, current["id"])
         ):
             state = cached[2]
-            if state == "compatible":
+            # Inventory preflight alone carries no authority to release an order.
+            if state == "compatible" and g.preview is None:
                 anchor = {
                     "erp": sha(
                         encode(

@@ -482,8 +482,9 @@ class Files:
                         live = self.one(
                             """SELECT 1 FROM versions WHERE blob=?
                                UNION ALL SELECT 1 FROM workspace_objects WHERE blob=?
+                               UNION ALL SELECT 1 FROM drive_parts WHERE blob=?
                                LIMIT 1""",
-                            (staged.digest, staged.digest),
+                            (staged.digest, staged.digest, staged.digest),
                         )
                     if not live:
                         self.store.discard(target)

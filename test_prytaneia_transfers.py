@@ -329,7 +329,7 @@ class TransferTests(HttpFixture):
             db.execute("PRAGMA user_version=2")
         migrated = Office(base, engine=Offline(), workers=0)
         try:
-            self.assertEqual(migrated.one("PRAGMA user_version")[0], 11)
+            self.assertEqual(migrated.one("PRAGMA user_version")[0], 12)
             self.assertEqual(migrated.workspace_get("user", item), b"previous")
             self.assertEqual(migrated.workspace("user")[0]["size"], 8)
         finally:

@@ -34,12 +34,14 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 **通知发出却没收到确认，能不能换个申请号再发？** [本机收件与企业微信 SDK 的两组对照](docs/prytaneia/notification-receipts.md)验证了这个风险。模拟收件箱从两份重复通知降到一份，原有的过期限制仍生效。没有接通真实企业账号。
 
+**订单要 42 kg，仓库只有 9 kg，哪些人需要知道？** [微盘、订单核对和中断恢复](docs/prytaneia/office-pipelines.md)把原件、正式版本和库存核查连到同一次交班。十人合成验收中，三个相关岗位看见冲突，原件和库存明细仍只供受托员工查看。撤件后旧提醒消失。真实微盘与 ERP 尚未联网。
+
 ## 获取这个版本
 
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-notification-receipts-20261220 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-office-pipelines-20261221 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 
@@ -54,6 +56,8 @@ mkdir -m 700 "$R/tmp"
 export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
 python3 -SB qa_backend.py --out "$R/backend.json"
 cat "$R/backend.json"
+python3 -ISB qa_office_pipelines.py --out "$R/csv.json"
+python3 -ISB qa_pipeline_recovery.py --out "$R/recovery.json"
 python3 -SB qa_host.py --out "$R/inventory.json"
 python3 -SB qa_host_load.py --size-mib 4 --out "$R/overlap.json"
 python3 -SB qa_coordination.py --out "$R/cases.json"

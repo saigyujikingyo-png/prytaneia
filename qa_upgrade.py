@@ -1,4 +1,4 @@
-"""Run a real v4 to v10 writer, interrupted v11 upgrade and old-writer refusal.
+"""Run a real v4 to v11 writer, interrupted v12 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -60,8 +60,16 @@ def verify_snapshot(path, previous):
         if previous >= 10:
             check(db.execute("SELECT count(*) FROM contact_offers").fetchone()[0] == 1)
         check(
+            bool(
+                db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='followups'"
+                ).fetchone()
+            )
+            == (previous >= 11)
+        )
+        check(
             not db.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='followups'"
+                "SELECT 1 FROM sqlite_master WHERE name='drive_feeds'"
             ).fetchone()
         )
         if previous >= 5:
@@ -76,7 +84,7 @@ def stage(mode, path, root, previous):
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 11))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 12))
     data = root / "data"
     backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
@@ -93,7 +101,7 @@ def stage(mode, path, root, previous):
         app.stop()
         raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.FOLLOWUP_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.DRIVE_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -234,7 +242,8 @@ def stage(mode, path, root, previous):
             )
             == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 11)
+        check(app.one("PRAGMA user_version")[0] == 12)
+        check(not app.one("SELECT 1 FROM drive_runs"))
         check(not app.one("SELECT 1 FROM followups"))
         check(app.my_followups("owner") == {"items": [], "before": None})
         if previous >= 10:
@@ -276,7 +285,7 @@ def stage(mode, path, root, previous):
         check(len(points) == 2)
         for p in points:
             verify_snapshot(p, previous)
-        return "v11_preserved"
+        return "v12_preserved"
     finally:
         app.stop()
 
@@ -304,7 +313,7 @@ def run(previous, from_version=4):
             )
             results.append(proc.stdout.strip())
     return dict(
-        stages=results, schema=[from_version, 11], network=False, fixture_only=True
+        stages=results, schema=[from_version, 12], network=False, fixture_only=True
     )
 
 
@@ -323,7 +332,7 @@ if __name__ == "__main__":
         cli = argparse.ArgumentParser(description=__doc__)
         cli.add_argument("--previous", type=Path, required=True)
         cli.add_argument(
-            "--from-version", type=int, choices=(4, 5, 6, 7, 8, 9, 10), default=4
+            "--from-version", type=int, choices=(4, 5, 6, 7, 8, 9, 10, 11), default=4
         )
         cli.add_argument("--out", type=Path, required=True)
         args = cli.parse_args()

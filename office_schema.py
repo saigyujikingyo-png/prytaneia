@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 11
+VERSION = 12
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -207,7 +207,55 @@ FOLLOWUP_SCHEMA = (
 )
 
 
+# Only connector checkpoints and private provenance are durable. Provider
+# credentials, live permissions and authoritative ERP values are never stored.
+DRIVE_SCHEMA = (
+    """CREATE TABLE drive_feeds(
+        id TEXT PRIMARY KEY, channel TEXT NOT NULL, generation INTEGER NOT NULL,
+        owner TEXT NOT NULL REFERENCES persons, login TEXT NOT NULL,
+        scope TEXT NOT NULL, version TEXT NOT NULL REFERENCES versions,
+        epoch INTEGER NOT NULL, expires REAL NOT NULL,
+        scan TEXT, revoked INTEGER REFERENCES changes, UNIQUE(channel,generation))""",
+    "CREATE UNIQUE INDEX one_drive_grant ON drive_feeds(channel) WHERE revoked IS NULL",
+    """CREATE TABLE drive_runs(
+        id TEXT PRIMARY KEY, feed TEXT NOT NULL REFERENCES drive_feeds, remote TEXT,
+        edition TEXT, pin TEXT, bytes INTEGER, item TEXT UNIQUE, report TEXT,
+        state TEXT NOT NULL CHECK(state IN
+            ('page','read','assemble','inspect','complete','cancelled','blocked','retired')),
+        cursor TEXT, progress INTEGER NOT NULL DEFAULT 0 CHECK(progress>=0),
+        tries INTEGER NOT NULL DEFAULT 0 CHECK(tries>=0), error TEXT,
+        opened INTEGER UNIQUE NOT NULL REFERENCES changes,
+        revision INTEGER NOT NULL REFERENCES changes)""",
+    """CREATE UNIQUE INDEX one_drive_transfer ON drive_runs(feed,remote)
+        WHERE state NOT IN ('retired','cancelled','blocked')""",
+    """CREATE TABLE drive_entries(
+        feed TEXT NOT NULL REFERENCES drive_feeds, remote TEXT NOT NULL,
+        seen TEXT NOT NULL REFERENCES drive_runs, name TEXT NOT NULL, kind TEXT NOT NULL,
+        bytes INTEGER NOT NULL, edition TEXT NOT NULL, delta TEXT NOT NULL,
+        PRIMARY KEY(feed,remote))""",
+    "CREATE INDEX drive_seen ON drive_entries(seen,remote)",
+    """CREATE TABLE drive_pages(
+        run TEXT NOT NULL REFERENCES drive_runs, position TEXT NOT NULL, content TEXT NOT NULL,
+        PRIMARY KEY(run,position))""",
+    """CREATE TABLE drive_parts(
+        run TEXT NOT NULL REFERENCES drive_runs, offset INTEGER NOT NULL,
+        blob TEXT NOT NULL, bytes INTEGER NOT NULL CHECK(bytes>0), PRIMARY KEY(run,offset))""",
+)
+
+
+def _verify_drive(db):
+    installed = {
+        tuple(row[0].split())
+        for row in db.execute(
+            "SELECT sql FROM sqlite_master WHERE tbl_name GLOB 'drive_*' AND sql IS NOT NULL"
+        )
+    }
+    if any(tuple(sql.split()) not in installed for sql in DRIVE_SCHEMA):
+        raise ValueError("Missing or incorrect drive schema")
+
+
 def _verify_release_schema(db):
+    _verify_drive(db)
     claim = db.execute(
         "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='followups' AND name='one_followup'"
     ).fetchone()
@@ -310,7 +358,10 @@ def migrate(db, path, existing):
         if version < 10:
             for statement in CONTACT_SCHEMA:
                 db.execute(statement)
-        for statement in FOLLOWUP_SCHEMA:
+        if version < 11:
+            for statement in FOLLOWUP_SCHEMA:
+                db.execute(statement)
+        for statement in DRIVE_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

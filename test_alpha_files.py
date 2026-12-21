@@ -21,6 +21,11 @@ from office_storage import backup, restore, release_restore
 def remove_release_schema(db):
     """Construct a pre-v4 fixture. Real migrations must reject partial schemas."""
     for name in (
+        "drive_parts",
+        "drive_pages",
+        "drive_entries",
+        "drive_runs",
+        "drive_feeds",
         "followups",
         "contact_offers",
         "review_assignments",

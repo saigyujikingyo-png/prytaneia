@@ -94,7 +94,7 @@ The override lives in the existing ledger settings and travels with backups. For
 
 ## Workspace dependencies in schema 3
 
-This development branch opens new synthetic databases at [schema 11](#follow-up-in-schema-11). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
+This development branch opens new synthetic databases at [schema 12](#drive-intake-in-schema-12). Use isolated test copies. Stop the previous owner. Verify a complete offline backup, including every object, with the old software before the one-way upgrade. For schema 2 the additional database-only snapshot is named `ledger.pre-v3.sqlite`. Schema 1 keeps its existing `ledger.pre-v2.sqlite` checkpoint name. A repeat attempt never overwrites the earlier snapshot. Treat it as sensitive state under the same private directory and retention controls as the ledger. It cannot replace the full backup.
 
 The `workspace_objects` relation maps large private items to immutable bytes and lengths. Backups, restores and garbage collection include both document and workspace references. Earlier private items retain their exact bytes and identity. A schema 2 ledger missing its draft binding table cannot be upgraded.
 
@@ -361,3 +361,22 @@ cmp "$R/followup.json" docs/prytaneia/followup-samples.json
 On startup the service verifies the one-active-volunteer constraint and the earlier review and contact constraints. Never change the schema version manually. Restore from a verified full copy. An older snapshot cannot override a later withdrawal. The normal backup fence still applies. A restart rebuilds the workday from the current clock and permissions.
 
 The [follow-up API](api.md#voluntary-follow-up) uses the existing writer, receipt ledger and preparation reader. Keep the database and backups private. They contain employees' voluntary identities and review times. Do not share personal references, responses or credentials between desks. A review time wakes a waiting query. It creates no scheduled external message. There is no background re-send when delivery is unknown. Inspect the original proposal through the authorized receipt process. The only supported delivery exercise here uses the explicit local fixture.
+
+## Drive intake in schema 12
+
+The current upgrade adds `drive_feeds`, `drive_runs`, `drive_entries`, `drive_pages` and `drive_parts` to the same ledger. Run only the current writer against the new format. The sections for earlier versions describe their original migrations. Stop the service and verify a complete offline backup with the previous writer, including objects, before trying the upgrade on a disposable copy. A v11 source gets a database checkpoint named `ledger.pre-v12.sqlite` on the first attempt. A database-only checkpoint cannot restore files.
+
+```sh
+set -eu
+umask 077
+R=$(mktemp -d)
+mkdir "$R/old11" "$R/tmp"
+export TEMP="$R/tmp" TMP="$R/tmp" TMPDIR="$R/tmp"
+git archive 67288a59645d7c05c82b1e5796362afd792f9b9a | tar -xf - -C "$R/old11"
+python3 -ISB qa_upgrade.py --from-version 11 --previous "$R/old11" --out "$R/upgrade11.json"
+python3 -ISB qa_pipeline_recovery.py --out "$R/recovery.json"
+```
+
+The operator keeps the approved finished download directory private and separate from the service store. Budget for the original, committed chunks, assembly, private inspection scratch, orphan grace and a separate backup. At most 64 inbound files per employee can be waiting in read or assembly, still subject to workspace capacity and the size check at admission. The schema preserves committed parts during backup and collection. `gc` reports expired drive grants separately. Retiring a grant ends access immediately. Disk cleanup and backup expiry are separate. Never restore an obsolete permission by restoring an old store.
+
+After restart jobs remain invisible until the owner revalidates the same login and scope. The host can find outstanding transfers and their byte pins via the [trusted interface](../prytaneia/office-pipelines.md). Only local work and read-only adapters are eligible for bounded continuation. A 429 from the occupied document reader spends no retry. Run the [offline parser exercise](../prytaneia/office-pipelines.md) before enabling those optional tools. No network connector, scheduler, credentials, enterprise store or production policy is installed by this upgrade.
