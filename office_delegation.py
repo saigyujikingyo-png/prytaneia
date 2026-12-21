@@ -47,6 +47,7 @@ class Grant:
     notice: str | None = None
     minimum_revision: int | None = None
     preview: object | None = None
+    inventory_receipt: int | None = None
 
     @property
     def channel(self):
@@ -586,6 +587,10 @@ class DelegatedERP:
             fail(409, "Target scope changed")
         if g.preview is not None:
             g.preview.verify(self.app, g)
+            if g.inventory_receipt is not None and not self.app.one(
+                "SELECT 1 FROM inventory_heads WHERE receipt=?", (g.inventory_receipt,)
+            ):
+                fail(409, "A newer inventory check superseded this preview")
         return w, g
 
     def _live(self, scope):

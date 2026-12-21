@@ -1,4 +1,4 @@
-"""Run a real v4 to v12 writer, interrupted v13 upgrade and old-writer refusal.
+"""Run a real v4 to v13 writer, interrupted v14 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -76,11 +76,17 @@ def verify_snapshot(path, previous):
             == (previous >= 12)
         )
         check(
+            db.execute(
+                "SELECT count(*) FROM sqlite_master WHERE name IN ('staff','staff_sources')"
+            ).fetchone()[0]
+            == (2 if previous >= 13 else 0)
+        )
+        check(
             not db.execute(
-                "SELECT 1 FROM sqlite_master WHERE name IN ('staff','staff_sources')"
+                "SELECT 1 FROM sqlite_master WHERE name IN ('revocation_cursor','inventory_heads')"
             ).fetchone()
         )
-        if previous == 12:
+        if previous >= 12:
             check(
                 db.execute("""SELECT count(*) FROM drive_parts p JOIN drive_runs r ON r.id=p.run
                         WHERE r.state='read' AND p.offset=0 AND p.bytes=r.progress""").fetchone()[
@@ -96,7 +102,7 @@ def verify_snapshot(path, previous):
 
 
 def drive_sample(app, root, seed=None):
-    """A v12 writer stops mid-file. Authority must not survive by implication."""
+    """A v12 or v13 writer stops mid-file. Authority must not survive by implication."""
     from central import Rejected
     from office_files import sha
     from office_wedrive import Folder, CHUNK, Original
@@ -186,7 +192,7 @@ def stage(mode, path, root, previous):
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 13))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 14))
     data = root / "data"
     backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
@@ -203,7 +209,7 @@ def stage(mode, path, root, previous):
         app.stop()
         raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.STAFF_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.SERVICE_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -299,7 +305,7 @@ def stage(mode, path, root, previous):
                 pin = app.contact_preview("peer", **consent)["pin"]
                 app.offer_contact("peer", **consent, pin=pin, nonce="opt-in")
                 (root / "offers.json").write_text(json.dumps(app.organization("peer")))
-            if previous == 12:
+            if previous >= 12:
                 drive_sample(app, root, (tokens["owner"], source))
             if previous >= 5:
                 options = dict(return_at=1200) if previous >= 9 else {}
@@ -346,8 +352,8 @@ def stage(mode, path, root, previous):
             )
             == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 13)
-        if previous == 12:
+        check(app.one("PRAGMA user_version")[0] == 14)
+        if previous >= 12:
             check(app.one("SELECT count(*) FROM drive_parts")[0] == 2)
         else:
             check(not app.one("SELECT 1 FROM drive_runs"))
@@ -392,9 +398,9 @@ def stage(mode, path, root, previous):
         check(len(points) == 2)
         for p in points:
             verify_snapshot(p, previous)
-        if mode == "verify" and previous == 12:
+        if mode == "verify" and previous >= 12:
             drive_sample(app, root)
-        return "v13_preserved"
+        return "v14_preserved"
     finally:
         app.stop()
 
@@ -422,9 +428,9 @@ def run(previous, from_version=4):
             )
             results.append(proc.stdout.strip())
         report = dict(
-            stages=results, schema=[from_version, 13], network=False, fixture_only=True
+            stages=results, schema=[from_version, 14], network=False, fixture_only=True
         )
-        if from_version == 12:
+        if from_version >= 12:
             report["drive"] = json.loads((Path(tmp) / "drive-result.json").read_text())
         return report
 
@@ -446,7 +452,7 @@ if __name__ == "__main__":
         cli.add_argument(
             "--from-version",
             type=int,
-            choices=(4, 5, 6, 7, 8, 9, 10, 11, 12),
+            choices=(4, 5, 6, 7, 8, 9, 10, 11, 12, 13),
             default=4,
         )
         cli.add_argument("--out", type=Path, required=True)

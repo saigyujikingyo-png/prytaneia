@@ -446,3 +446,11 @@ The [employee login and read contract](../prytaneia/enterprise-workspace.md) is 
 `workspace.jobs` and `workspace.read` require an installed [trusted read port](../../office_read_port.py). A job is consumed on claim even on interruption. Rechecking a claimed, unknown or foreign handle yields 404. An expired or changed source may also yield 403 or 409. For an incomplete or missing response check `drive.status` or `erp.check` before taking any further action. A successful step may leave work pending. It never publishes the file, changes stock or authorizes an external effect.
 
 No successful result is cached for authentication. A service outage can return 503 without closing the login. A denial can return 401 and require a new authorization. A caller that loses permission during a download can receive an incomplete body even after status 200. Check the entire declared length, discard partial bytes and reacquire authority. See [operation and recovery](operations.md#enterprise-login-and-read-only-delegation).
+
+### Subscribed employee sessions
+
+An issuer configured with `revocation_stream` adds a [withdrawal check and independent inventory proof](../prytaneia/service-recovery.md) to the same four commands. No new employee routes or request fields are required. Only the trusted operator configures these services. Do not send provider URLs, approval material or withdrawal notices to the employee API.
+
+- A failed owner synchronization invalidates existing in-process admissions and unclaimed offers. After recovery, repeat `workspace.open` with a valid credential. A withdrawn session remains denied even when token inspection still reports active. Recheck status before requesting a fresh job.
+- A preview may be rejected for missing rights, mismatched evidence, a lower or disputed version, or an unavailable service. A 409 on a disputed inventory revision calls for a higher confirmed revision. A 502 or 503 provides no usable stock confirmation. No status code makes the claimed offer reusable.
+- A client must verify the whole declared length before using a response. The server checks local authorization before sending headers and before each 16 KiB chunk. Revocation cannot retrieve previously delivered bytes.

@@ -12,6 +12,8 @@
 
 这次演练没有锁库、承诺交期、发信或改正式版本。单独使用模型、客户端缓存或某个管理员的登录都不能满足这条业务链。旧版本和在途事务沿用原有[工作流程](workweek.md)。
 
+本文记录原企业入口。若需要断网期间追收撤权或由独立服务核对库存，请接着读[第 14 版对接流程](service-recovery.md)。下文的同源库存回证仅适用于未启用撤权流的原模式。
+
 ## 接口和职责
 
 **员工入口**使用原[后端 HTTP API](../alpha/api.md#enterprise-workspaces)。员工在受信客户端取得企业访问令牌，每次请求都带同一份 `Authorization: Bearer <access token>`。Prytaneia 不接收员工密码。优先使用企业已有的交互式登录流程。企业模式只接受为本服务签发、可在已配置身份源检查的访问令牌。
@@ -143,7 +145,7 @@ stock_job = reads.offer(login.ref, run, scope=personal_scope, item=item)
 
 ## 实测与复验
 
-[原始数表与源码摘要](enterprise-samples.json)对应本轮合成测试。Linux、CPython 3.12.3 和 3.10.22 各 850 项通过。两版的十人业务和进程恢复结果分别逐字相同。耗时与内存为单机观测值。
+[原始数表与源码摘要](enterprise-samples.json)对应提交 `91674d8` 的合成测试。Linux、CPython 3.12.3 和 3.10.22 各 850 项通过。两版的十人业务和进程恢复结果分别逐字相同。耗时与内存为单机观测值。
 
 | 验证 | 已观察结果 |
 | --- | --- |
@@ -168,7 +170,7 @@ stock_job = reads.offer(login.ref, run, scope=personal_scope, item=item)
 
 ### 在干净目录重做
 
-需要 Linux、Python 3.10 或以上、支持 `req -addext` 的 OpenSSL 命令行和约 2 GiB 可用临时空间。以下命令只使用临时生成的账号、证书、数据和回环地址。会留下私有结果目录。`--simultaneous 5` 可复测较小的测试签发方队列。
+需要 Linux、Python 3.10 或以上、支持 `req -addext` 的 OpenSSL 命令行和约 2 GiB 可用临时空间。以下命令只使用临时生成的账号、证书、数据和回环地址。当前分支用[新版程序摘要](service-samples.json)核对源码，业务结果仍逐项与原样本比较。会留下私有结果目录。`--simultaneous 5` 可复测较小的测试签发方队列。
 
 ```sh
 set -eu
@@ -186,7 +188,8 @@ python3 -ISB - "$R" <<'PY'
 import hashlib, json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 sample = json.loads(pathlib.Path("docs/prytaneia/enterprise-samples.json").read_bytes())
-for path, pin in sample["source_sha256"].items():
+current = json.loads(pathlib.Path("docs/prytaneia/service-samples.json").read_bytes())
+for path, pin in current["source_sha256"].items():
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() == pin, path
 for name in ("team", "recovery", "continuous", "resumed"):
     actual = json.loads((root / (name + ".json")).read_bytes())

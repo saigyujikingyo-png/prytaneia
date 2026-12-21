@@ -513,6 +513,10 @@ class Server(ThreadingHTTPServer):
             gateway is not None or workspaces.app is not app
         ):
             raise ValueError("Require one identity provider for this authority")
+        if isinstance(app, Office):
+            from office_withdrawals import ensure_mode
+
+            ensure_mode(app, workspaces)
         self.workspaces = workspaces
         self.gateway = gateway
         self.before_chunk = (
@@ -877,9 +881,12 @@ def serve_api(server, *, revocations=None):
         nonlocal stopping
         stopping = True
 
+    from contextlib import nullcontext
+
     previous = {}
+    sync = server.workspaces.sync if server.workspaces else None
     try:
-        with server:
+        with server, sync.watch() if sync else nullcontext():
             for sig in (signal.SIGINT, signal.SIGTERM):
                 previous[sig] = signal.signal(sig, request_stop)
             if isinstance(server.app, Office):
@@ -908,7 +915,7 @@ def serve_api(server, *, revocations=None):
                 while not stopping:
                     server.handle_request()
     finally:
-        if revocations is not None and server.workspaces is not None:
+        if (revocations is not None or sync) and server.workspaces is not None:
             server.workspaces.fence()
         # The listener is closed. Account for every admitted handler before
         # closing SQLite. ThreadingMixIn may otherwise join a thread whose
@@ -1070,6 +1077,12 @@ def main():
         if name == "import":
             for arg in ("actor", "nonce", "manifest"):
                 r.add_argument("--" + arg, required=True)
+    sync = sub.add_parser(
+        "sync-withdrawals",
+        help="Catch up one batch of owner withdrawals without serving requests",
+    )
+    sync.add_argument("--data", required=True, type=Path)
+    sync.add_argument("--enterprise", required=True, type=Path)
     policy = sub.add_parser(
         "configure-release", help="Bind a new document to trusted local rules"
     )
@@ -1087,7 +1100,9 @@ def main():
         os.set_inheritable(args.revocation_fd, False)
     intake = args.cmd in ("capacity", "plan-import", "apply-import", "import-status")
     staff = args.cmd.startswith("staff-")
-    if (staff or intake) and not (args.data / "ledger.sqlite").is_file():
+    if (staff or intake or args.cmd == "sync-withdrawals") and not (
+        args.data / "ledger.sqlite"
+    ).is_file():
         p.error("An existing ledger is required")
     if args.cmd == "configure-release":
         with regular(args.plan) as f:
@@ -1114,7 +1129,7 @@ def main():
     if args.cmd == "unfence":
         return release_restore(args.data, args.snapshot, args.pin)
     engine = None
-    if getattr(args, "model", None) == "off":
+    if args.cmd == "sync-withdrawals" or getattr(args, "model", None) == "off":
         engine = Offline()
     if getattr(args, "model", None) == "native":
         from office_compute import ProcessEngine
@@ -1161,7 +1176,17 @@ def main():
         engine = LocalChat(args.base_url, args.served_model)
     a = Office(args.data, engine, workers=2 if args.cmd == "serve" else 0)
     try:
-        if intake or staff:
+        if args.cmd == "sync-withdrawals":
+            from office_withdrawals import sync_offline
+
+            try:
+                status = sync_offline(a, args.enterprise)
+            except (OSError, Rejected, ValueError):
+                p.error("Cannot confirm current revocations")
+            print(encode(status))
+            if not status["complete"]:
+                raise SystemExit(3)
+        elif intake or staff:
             try:
                 print(encode(_staff(a, args) if staff else _intake(a, args)))
             except Rejected as exc:

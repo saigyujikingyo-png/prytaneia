@@ -40,12 +40,14 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 **怎样让十名员工各用自己的登录？** [企业工作区接入与复验](docs/prytaneia/enterprise-workspace.md)展示了个人登录、按任务授权的读取和中途撤权。合成订单需 42 kg，库存只有 9 kg。预检撤回后，质检重新核查，销售和负责人只看到等待依据。普通启动不连接企业服务。
 
+**断网期间撤了库存权限，明早还能按旧数字报价吗？** [服务间核验和断线恢复](docs/prytaneia/service-recovery.md)让后端先查完撤销记录。库存依据失效后，质检重新核数，销售和负责人等待新依据。若同一库存版本出现两份相互矛盾的已核回件，依赖这份库存的报价一起暂停。
+
 ## 获取这个版本
 
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-workday-connectors-20261221 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-service-recovery-20261221 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 

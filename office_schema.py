@@ -1,10 +1,12 @@
 """Schema additive to the existing single Central ledger. Version 0 is the original demo."""
 
 import hashlib
+import json
+import re
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 13
+VERSION = 14
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -256,6 +258,77 @@ STAFF_SCHEMA = (
 )
 
 
+# Exactly one local checkpoint. A pin remains even when the remote source is
+# unavailable. No provider credentials, raw notices or inventory bodies here.
+SERVICE_SCHEMA = (
+    """CREATE TABLE revocation_cursor(
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+        binding TEXT NOT NULL, position INTEGER NOT NULL CHECK(position>=0),
+        digest TEXT NOT NULL, goal INTEGER NOT NULL CHECK(goal>=position),
+        goal_digest TEXT NOT NULL)""",
+    """CREATE TABLE inventory_heads(
+        source TEXT PRIMARY KEY NOT NULL,
+        receipt INTEGER NOT NULL UNIQUE REFERENCES tool_audit(id))""",
+)
+
+
+def _verify_services(db):
+    installed = {
+        tuple(r[0].split())
+        for r in db.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name IN ('revocation_cursor','inventory_heads')"
+        )
+    }
+    if any(tuple(x.split()) not in installed for x in SERVICE_SCHEMA):
+        raise ValueError("Missing or incorrect service schema")
+    pin = db.execute(
+        "SELECT binding FROM revocation_cursor WHERE singleton=1"
+    ).fetchone()
+    start = db.execute(
+        "SELECT target FROM changes WHERE kind='revocation-stream' LIMIT 2"
+    ).fetchall()
+    if (not pin and start) or (pin and (len(start) != 1 or start[0][0] != pin[0])):
+        raise ValueError("Inconsistent revocation authority")
+    # A partial restore must not reset the stock floor to an older valid
+    # receipt. Recompute the index from its source rows, ignoring legacy reads.
+    latest = {}
+    for row, op, raw in db.execute(
+        """SELECT id,op,sources FROM tool_audit
+        WHERE op IN ('erp.inventory.preview','erp.inventory.disputed') ORDER BY id"""
+    ):
+        entry = json.loads(raw)
+        disputed = op == "erp.inventory.disputed"
+        if not disputed and "authority" not in entry:
+            continue
+        source = entry.get("authority")
+        revision = entry.get("revision")
+        response = entry.get("response")
+        if (
+            not all(
+                type(x) is str and re.fullmatch(r"[0-9a-f]{64}", x)
+                for x in (source, response)
+            )
+            or type(revision) is not int
+            or not 0 < revision < 2**63
+        ):
+            raise ValueError("Invalid inventory observation")
+        previous = latest.get(source)
+        if previous and revision == previous[0]:
+            # A second matching receipt is not a new head. A conflicting one
+            # must be marked disputed. No third value may settle that revision.
+            if previous[3] or disputed != (response != previous[1]):
+                raise ValueError("Inconsistent inventory history")
+            if not disputed:
+                continue
+        elif disputed or (previous and revision < previous[0]):
+            raise ValueError("Inconsistent inventory history")
+        latest[source] = (revision, response, row, disputed)
+    if dict(db.execute("SELECT source,receipt FROM inventory_heads")) != {
+        source: value[2] for source, value in latest.items()
+    }:
+        raise ValueError("Inconsistent inventory evidence")
+
+
 def _verify_staff(db):
     installed = {
         tuple(r[0].split())
@@ -297,6 +370,7 @@ def _verify_drive(db):
 def _verify_release_schema(db):
     _verify_drive(db)
     _verify_staff(db)
+    _verify_services(db)
     claim = db.execute(
         "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='followups' AND name='one_followup'"
     ).fetchone()
@@ -405,7 +479,10 @@ def migrate(db, path, existing):
         if version < 12:
             for statement in DRIVE_SCHEMA:
                 db.execute(statement)
-        for statement in STAFF_SCHEMA:
+        if version < 13:
+            for statement in STAFF_SCHEMA:
+                db.execute(statement)
+        for statement in SERVICE_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

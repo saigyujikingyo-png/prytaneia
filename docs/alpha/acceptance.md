@@ -209,6 +209,8 @@ The API runs on loopback with synthetic source and preview replies. Document thr
 
 ## Enterprise identity and employee-triggered reads
 
+Recorded at commit `91674d8`.
+
 [Operating guide and commands](../prytaneia/enterprise-workspace.md) · [Observed data, per-call timings and source hashes](../prytaneia/enterprise-samples.json)
 
 | Scenario | Local result | Limit |
@@ -218,3 +220,16 @@ The API runs on loopback with synthetic source and preview replies. Document thr
 | Revocation | 9 logouts, 1 owner retirement and 12 denied follow-up calls. Revocation during first admission won. Two process stops before and after commit left no receipt and different durable results. Loss of the private owner channel stopped service. | No remote atomicity, hardware loss or cross-host propagation claim |
 | Personal attachment | 250 MiB continuous and interrupted at 36 MiB. In each case all 63 blocks and the employee's full binary read matched. Source withdrawal denied the next fetch. Both fixtures required review. | Throughput and memory measurements are separate from logical checks |
 | Morning load | Four runs of 100 healthy workday reads, plus a ten-client issuer outage and one live withdrawal in each run. The other nine employees retained access on recovery. | Issuer backlog varied only on the synthetic service. No production capacity rating |
+
+## Cross-process reads and recovery
+
+[Protocol, deployment and reproduction](../prytaneia/service-recovery.md) · [Measurements and source checksums](../prytaneia/service-samples.json)
+
+| Check | Evidence per interpreter | Boundary |
+| --- | --- | --- |
+| Backend | 877 tests passed on each of CPython 3.12.3 and 3.10.22. 27 tests in the two new modules. Nine previous scenarios kept their business results. | Linux, synthetic data |
+| Team | Four HTTPS processes. Ten desks. 14 one-use grants redeemed once each. The conflict reached the three affected employees. Removing the stock scope left the order available and reassigned the next check to its steward. | Same machine and test harness |
+| Stock | Four accepted and eight denied previews. Two different confirmed values for a single revision invalidated both uses. Restart did not restore a disputed revision. | Separate fixtures, shared format. No real ERP, reservations or outbound actions |
+| Recovery | Hard exits either side of commit kept the position at 3 or advanced it to 19. Fresh synchronization reached 22. The restored copy drained to 1046, stopped offline and resumed to 1048. | Application exit and link outage. Physical power loss untested |
+| File | At 36 MiB, withdrawal removed the committed prefix references. A fresh 250 MiB control matched end to end. A separate interrupted download stopped after 16 KiB and a later fetch returned 404. | Controlled pauses. No network timing guarantee |
+| Migration | Writers for versions 4–13 each generated a database. Interrupted upgrade rolled back. Upgraded state reopened with the new writer, previous writer declined. | Local synthetic ledgers only |

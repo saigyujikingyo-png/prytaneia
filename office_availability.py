@@ -14,7 +14,7 @@ from typing import Callable
 from central import encode, ident, integer
 from office_erp import _validate_value
 from office_files import fail, finite, sha
-from office_wedrive import read_json
+from office_wedrive import digest, read_json
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,7 @@ class Snapshot:
     valid_until: float
     body: bytes
     check_source: Callable[[], None] | None = None
+    authority: str | None = None
 
 
 _KEYS = set(
@@ -318,6 +319,56 @@ def _prepare(app, token, scope, run, item):
     return bound, query, min(f["expires"], a.expires), r["pin"], r["bytes"]
 
 
+def _record(app, actor, run, grant, query, reply, verified):
+    """Advance the inventory reference or persist a contradiction.
+
+    A recheck of identical evidence leaves previous live comparisons intact.
+    If both sources attest to different bytes under the same version, neither
+    value is usable. Keep the conflict across restarts until a newer revision.
+    """
+    op = "erp.inventory.preview"
+    entry = dict(
+        run=run,
+        question=query.fingerprint,
+        response=sha(reply.body),
+        revision=reply.revision,
+        event=grant.preview.event,
+        verified=verified,
+    )
+    head = None
+    if reply.authority is not None:
+        entry["authority"] = digest(reply.authority)
+        prior = app.one(
+            """SELECT t.id,t.op,t.sources FROM inventory_heads h
+                      JOIN tool_audit t ON t.id=h.receipt WHERE h.source=?""",
+            (reply.authority,),
+        )
+        if prior:
+            old = json.loads(prior["sources"])
+            if reply.revision < old["revision"]:
+                fail(409, "Earlier inventory revision")
+            if reply.revision == old["revision"]:
+                if prior["op"] == "erp.inventory.disputed":
+                    fail(409, "Require a newer inventory revision")
+                if entry["response"] == old["response"]:
+                    head = prior["id"]
+                else:
+                    op = "erp.inventory.disputed"
+                    entry["verified"] = False
+    row = app.db.execute(
+        "INSERT INTO tool_audit(actor,task,op,sources,at) VALUES(?,NULL,?,?,?)",
+        (actor, op, encode(entry), app.now()),
+    ).lastrowid
+    if reply.authority is not None and head is None:
+        head = row
+        app.db.execute(
+            """INSERT INTO inventory_heads VALUES(?,?) ON CONFLICT(source)
+            DO UPDATE SET receipt=excluded.receipt""",
+            (reply.authority, row),
+        )
+    return head, op == "erp.inventory.disputed"
+
+
 def check(app, token, scope, run, item, read):
     """Consume a fresh personal scope once. The port implements only preview.
 
@@ -344,24 +395,15 @@ def check(app, token, scope, run, item, read):
             with app.tx(check_source=reply.check_source):
                 app.need(actor, grant.access.document, "read", "publish")
                 app._valid_until(reply.valid_until)
-                app.db.execute(
-                    """INSERT INTO tool_audit(actor,task,op,sources,at)
-                           VALUES(?,NULL,'erp.inventory.preview',?,?)""",
-                    (
-                        actor,
-                        encode(
-                            dict(
-                                run=run,
-                                question=query.fingerprint,
-                                response=sha(reply.body),
-                                revision=reply.revision,
-                                event=grant.preview.event,
-                                verified=projection is not None,
-                            )
-                        ),
-                        app.now(),
-                    ),
+                receipt, disputed = _record(
+                    app, actor, run, grant, query, reply, projection is not None
                 )
+            # Persist a verified contradiction before refusing the current read.
+            if disputed:
+                fail(409, "Inventory changed under same revision")
+            if receipt is not None:
+                grant = replace(grant, inventory_receipt=receipt)
+                erp._grants[scope] = grant
             erp.post(
                 *grant.channel,
                 1,
