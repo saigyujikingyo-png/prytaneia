@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, replace
 from decimal import Context, Decimal, localcontext
 import json
 import stat
+from typing import Callable
 
 from central import encode, ident, integer
 from office_erp import _validate_value
@@ -53,6 +54,7 @@ class Snapshot:
     revision: int
     valid_until: float
     body: bytes
+    check_source: Callable[[], None] | None = None
 
 
 _KEYS = set(
@@ -339,7 +341,7 @@ def check(app, token, scope, run, item, read):
             if live is not grant or not app.now() < finite(reply.valid_until) <= until:
                 fail(409, "Expired or superseded preview")
             actor = grant.access.principal
-            with app.tx():
+            with app.tx(check_source=reply.check_source):
                 app.need(actor, grant.access.document, "read", "publish")
                 app._valid_until(reply.valid_until)
                 app.db.execute(

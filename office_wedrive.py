@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 import json
 import os
 from pathlib import Path
+from typing import Callable
 
 from central import encode, ident, integer
 from office_files import fail, scalar, sha
@@ -110,6 +111,7 @@ class Reply:
     fingerprint: str
     body: bytes
     exit_code: int = 0
+    check_source: Callable[[], None] | None = None
 
     def checked(self, request):
         if self.fingerprint != request.fingerprint:

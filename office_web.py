@@ -508,7 +508,12 @@ class Server(ThreadingHTTPServer):
     connection_limit = 24
     request_queue_size = connection_limit
 
-    def __init__(self, port, app, sink=None, gateway=None):
+    def __init__(self, port, app, sink=None, gateway=None, *, workspaces=None):
+        if workspaces is not None and (
+            gateway is not None or workspaces.app is not app
+        ):
+            raise ValueError("Require one identity provider for this authority")
+        self.workspaces = workspaces
         self.gateway = gateway
         self.before_chunk = (
             None  # Optional local test barrier, never client-controlled.
@@ -536,6 +541,8 @@ class Server(ThreadingHTTPServer):
             self.net_slots.release()
 
     def principal(self, token):
+        if self.workspaces is not None or token.startswith("enterprise:"):
+            fail(401, "Authentication required")
         return (
             self.gateway.verify(token, self.app)
             if self.gateway
@@ -615,8 +622,19 @@ class Handler(JsonHandler):
                 "X-Office-Principal"
             ):
                 fail(403, "Identity override rejected")
-            actor = self.server.principal(token)
-            self.server.throttle(actor)
+            workspaces = self.server.workspaces
+            opening = op == "workspace.open"
+            closing = op == "workspace.close"
+            if workspaces is None:
+                actor = self.server.principal(token)
+                self.server.throttle(actor)
+            elif (
+                op not in ROUTES
+                and not opening
+                and not closing
+                and op not in ("workspace.jobs", "workspace.read")
+            ):
+                fail(404, "Unknown command")
             if (
                 self.headers.get_all("Transfer-Encoding")
                 or len(self.headers.get_all("Content-Length") or []) != 1
@@ -640,6 +658,20 @@ class Handler(JsonHandler):
                     fail(400, "Incomplete request")
                 data = json.loads(raw, object_pairs_hook=_unique)
 
+            if workspaces is not None:
+                if (opening or closing) and data != {}:
+                    fail(400, "An empty object is required")
+                bearer = token
+                session = workspaces.authenticate(
+                    bearer,
+                    opening=opening,
+                    throttle=None if closing else self.server.throttle,
+                )
+                token, actor = session.token, session.person
+                if closing:
+                    workspaces.close(session)
+                    return self.send_body(200, b'{"closed":true}')
+
             def receipt_scope():
                 # These acknowledgements contain only a durable ID. A second
                 # employee can commit another change before the first response.
@@ -660,7 +692,9 @@ class Handler(JsonHandler):
 
             def session_check(committing=False):
                 nonlocal current
-                if self.server.principal(token) != actor:
+                if workspaces is not None:
+                    workspaces.require(session)
+                elif self.server.principal(token) != actor:
                     fail(401, "Session changed")
                 if op == "batch" and isinstance(data, dict) and "expires" in data:
                     if (
@@ -681,7 +715,17 @@ class Handler(JsonHandler):
             binding = a._session_check.set(session_check)
             drive_binding = a.drive.login.set(login)
             try:
-                result = dispatch(a, actor, op, data, self.server.sink, login=login)
+                if workspaces is not None and opening:
+                    result = session.public()
+                elif workspaces is not None and op in (
+                    "workspace.jobs",
+                    "workspace.read",
+                ):
+                    if workspaces.reads is None:
+                        fail(404)
+                    result = workspaces.reads.dispatch(session, bearer, op, data)
+                else:
+                    result = dispatch(a, actor, op, data, self.server.sink, login=login)
             finally:
                 a.drive.login.reset(drive_binding)
                 a._session_check.reset(binding)
@@ -699,6 +743,15 @@ class Handler(JsonHandler):
                 nonlocal unchanged, current
                 with a.cv:
                     session_check()
+                    if op == "workspace.jobs":
+                        if workspaces.reads.jobs(session) != result:
+                            fail(409, "Approved reads changed")
+                        return
+                    if op == "workspace.read":
+                        workspaces.reads.guard(session, result)
+                        return
+                    if op == "workspace.open":
+                        return
                     if (
                         op in ("workday.get", "workday.trace")
                         and data.get("return_at") is not None
@@ -814,7 +867,7 @@ class Handler(JsonHandler):
     do_POST = serve
 
 
-def serve_api(server):
+def serve_api(server, *, revocations=None):
     """CLI owner only. Finish accepted requests before closing the ledger."""
     stopping = False
 
@@ -835,9 +888,28 @@ def serve_api(server):
             print(
                 f"Prytaneia API http://127.0.0.1:{server.server_port}/api/", flush=True
             )
-            while not stopping:
-                server.handle_request()
+            if revocations is not None:
+                import selectors
+                from office_revocation import receive
+
+                if server.workspaces is None:
+                    raise ValueError("Private notices require enterprise sessions")
+                # A notice already waiting at admission takes precedence.
+                with selectors.DefaultSelector() as waiting:
+                    waiting.register(revocations, selectors.EVENT_READ)
+                    waiting.register(server, selectors.EVENT_READ)
+                    while not stopping:
+                        ready = waiting.select(0.1)
+                        if any(k.fileobj is revocations for k, _ in ready):
+                            receive(revocations, server.workspaces)
+                        elif ready:
+                            server.handle_request()
+            else:
+                while not stopping:
+                    server.handle_request()
     finally:
+        if revocations is not None and server.workspaces is not None:
+            server.workspaces.fence()
         # The listener is closed. Account for every admitted handler before
         # closing SQLite. ThreadingMixIn may otherwise join a thread whose
         # start failed. Failed admissions return their slot synchronously.
@@ -971,7 +1043,14 @@ def main():
                 choices=("reference", "off", "native", "http", *PROFILES),
                 default="reference",
             )
-            r.add_argument("--gateway-key", type=Path)
+            auth = r.add_mutually_exclusive_group()
+            auth.add_argument("--gateway-key", type=Path)
+            auth.add_argument(
+                "--enterprise", type=Path, help="Private workspace issuer configuration"
+            )
+            r.add_argument(
+                "--revocation-fd", type=int, help="Inherited private revocation socket"
+            )
             r.add_argument("--weights", type=Path)
             r.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
             r.add_argument("--served-model")
@@ -1002,6 +1081,10 @@ def main():
         r.add_argument("--data", required=True, type=Path)
         r.add_argument("--pin", required=True)
     args = p.parse_args()
+    if getattr(args, "revocation_fd", None) is not None:
+        if not args.enterprise or args.revocation_fd < 3:
+            p.error("A supervisor descriptor requires --enterprise and fd >= 3")
+        os.set_inheritable(args.revocation_fd, False)
     intake = args.cmd in ("capacity", "plan-import", "apply-import", "import-status")
     staff = args.cmd.startswith("staff-")
     if (staff or intake) and not (args.data / "ledger.sqlite").is_file():
@@ -1125,7 +1208,24 @@ def main():
                     if len(secret) > 128:
                         raise ValueError("Invalid gateway key")
                     gateway = Gateway(secret)
-            serve_api(Server(args.port, a, sink, gateway))
+            workspaces = None
+            if args.enterprise:
+                from office_identity import Issuer, Workspaces
+
+                workspaces = Workspaces(a, Issuer.load(args.enterprise))
+            from contextlib import nullcontext
+            from office_revocation import private_channel
+
+            notices = (
+                private_channel(args.revocation_fd)
+                if args.revocation_fd is not None
+                else nullcontext()
+            )
+            with notices as channel:
+                serve_api(
+                    Server(args.port, a, sink, gateway, workspaces=workspaces),
+                    revocations=channel,
+                )
         elif args.cmd == "backup":
             print(backup(a, args.out))
         elif args.cmd == "gc":

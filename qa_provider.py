@@ -61,8 +61,11 @@ def certificate(root):
 
 
 @contextmanager
-def _server(tls, respond):
+def _server(tls, respond, *, backlog=ThreadingHTTPServer.request_queue_size):
     errors = []
+
+    class Listener(ThreadingHTTPServer):
+        request_queue_size = backlog
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -108,7 +111,7 @@ def _server(tls, respond):
 
         do_POST = do_GET
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+    with Listener(("127.0.0.1", 0), Handler) as server:
         server.daemon_threads = False
         server.socket = tls.wrap_socket(server.socket, server_side=True)
         worker = threading.Thread(target=server.serve_forever, args=(0.01,))

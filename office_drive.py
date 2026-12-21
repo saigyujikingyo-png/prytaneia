@@ -582,14 +582,17 @@ class Drive:
             (rev, state, r["id"]),
         )
 
-    def _save(self, actor, claim, stream, *, final):
+    def _save(self, actor, claim, stream, *, final, check_source=None):
         a = self.app
         job, feed, _, entry, _, _ = claim
         run = job["id"]
         with a.store.stage(stream) as staged:
             if final and (staged.digest != job["pin"] or staged.size != job["bytes"]):
                 fail(409, "Whole-file verification failed")
-            with a._link_staged(staged) as (digest, size), a.tx():
+            with (
+                a._link_staged(staged) as (digest, size),
+                a.tx(check_source=check_source),
+            ):
                 r = self._current(actor, claim)
                 if final:
                     a._check_workspace(actor, size)
@@ -630,7 +633,7 @@ class Drive:
             request = page_request(scope, str(rev) + "." + run, r["cursor"])
             reply = reader(request)
             cursor, entries = parse_page(request, reply)
-            with a.tx():
+            with a.tx(check_source=reply.check_source):
                 self._current(actor, claim)
                 state = self._save_page(r, cursor, entries, sha(reply.body))
                 self._advance(r, state)
@@ -638,10 +641,17 @@ class Drive:
         elif r["state"] == "read":
             pin = Original(r["remote"], r["edition"], r["bytes"], r["pin"])
             request = read_request(scope, str(rev) + "." + run, pin, r["progress"])
-            block = reader(request).checked(request)
+            reply = reader(request)
+            block = reply.checked(request)
             if len(block) != min(r["bytes"] - r["progress"], CHUNK):
                 raise ConnectionError("Incomplete source block")
-            self._save(actor, claim, io.BytesIO(block), final=False)
+            self._save(
+                actor,
+                claim,
+                io.BytesIO(block),
+                final=False,
+                check_source=reply.check_source,
+            )
         elif r["state"] == "assemble":
             self._save(actor, claim, _Parts(a.store, parts), final=True)
         elif r["state"] == "inspect":
@@ -660,7 +670,16 @@ class Drive:
                 self._advance(r, "complete")
                 a.fault("drive-before-checkpoint")
 
-    def resume(self, actor, run, *, reader=None, reviewer=None, limit=64):
+    def resume(
+        self,
+        actor,
+        run,
+        *,
+        reader=None,
+        reviewer=None,
+        limit=64,
+        expected_revision=None,
+    ):
         """Allow fair scheduling by the embedder. Stop on the first interruption.
 
         The host can supply a later continuation under the same authorization.
@@ -669,6 +688,8 @@ class Drive:
         if type(limit) is not int or not 1 <= limit <= MAX_PAGES:
             fail(400, "Invalid work budget")
         state = self.status(actor, run)
+        if expected_revision is not None and expected_revision != state["revision"]:
+            fail(409, "Read changed before start")
         for _ in range(limit):
             if state["state"] not in ACTIVE:
                 break
@@ -676,12 +697,18 @@ class Drive:
                 break
             if state["state"] in ("read", "page") and reader is None:
                 break
-            state = self.step(actor, run, reader=reader, reviewer=reviewer)
+            state = self.step(
+                actor,
+                run,
+                reader=reader,
+                reviewer=reviewer,
+                expected_revision=state["revision"],
+            )
             if state["error"]:
                 break
         return state
 
-    def step(self, actor, run, *, reader=None, reviewer=None):
+    def step(self, actor, run, *, reader=None, reviewer=None, expected_revision=None):
         """One page, one new chunk, one assembly or one bounded inspection.
 
         A claim is charged before the call. Only the current claim may publish.
@@ -692,6 +719,8 @@ class Drive:
         ident(run)
         with a.cv:
             row, _, _, _ = self._job(actor, run)
+            if expected_revision is not None and row["revision"] != expected_revision:
+                fail(409, "Read changed before claim")
             if run in self.busy:
                 fail(409, "Read already in progress")
             # Bound the resident parser cost without a second queue. A caller

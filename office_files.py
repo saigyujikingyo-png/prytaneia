@@ -66,7 +66,7 @@ class Files:
             self._pending_revocations.append((signal, reason))
 
     @contextmanager
-    def tx(self, *, settlement=False):
+    def tx(self, *, settlement=False, check_source=None):
         with self.cv:
             # Only recording the outcome of a previously committed send can
             # outlive the initiating session. No new effect is admitted here.
@@ -80,6 +80,10 @@ class Files:
             try:
                 yield
                 self.fault("before_commit")
+                if check_source is not None:
+                    # Latest local owner signal, after staging and before publication.
+                    # Must never perform network I/O while the writer is held.
+                    check_source()
                 if check:
                     check(True)
                 if not settlement and self.erp.serial != erp_revision:
