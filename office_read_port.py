@@ -6,9 +6,10 @@ from central import Rejected, encode, ident
 from office_availability import Item
 from office_connectors import Evidence, Inventory, Lease, WeDrive, WEWORK
 from office_drive import ACTIVE, MAX_PAGES
-from office_files import fail, key, sha
+from office_files import fail, finite, key, sha
 from office_https import origin
-from office_wedrive import CHUNK
+from office_identity import ConfidentialClient
+from office_wedrive import CHUNK, digest
 
 ACCESS = "urn:ietf:params:oauth:token-type:access_token"
 EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange"
@@ -17,6 +18,43 @@ SCOPES = {
     ("wedrive", "wedrive/file_download"): "prytaneia.file.read",
     ("inventory", "inventory/availability/preview"): "prytaneia.inventory.preview",
 }
+
+
+class InventoryVerifier(ConfidentialClient):
+    """Ask a second authority without supplying the expected answer or version."""
+
+    def __init__(self, *, issuer, client_id, client_secret, resource, ca_file=None):
+        super().__init__(issuer, client_id, client_secret, ca_file)
+        origin(resource)
+        self.resource = resource
+
+    def confirm(self, read, binding, check):
+        if (
+            read.audience != self.resource
+            or set(binding) != {"session", "attempt", "request_sha256"}
+            or binding["request_sha256"] != read.fingerprint
+        ):
+            raise PermissionError("Wrong inventory service")
+        request = dict(
+            **binding,
+            challenge=key(),
+            resource=self.resource,
+            arguments_sha256=sha(read.arguments.encode()),
+        )
+        proof = self._post("/prytaneia/inventory-proof", request, check)
+        if (
+            set(proof) != set(request) | {"revision", "response_sha256", "valid_until"}
+            or any(proof[k] != v for k, v in request.items())
+            or type(proof["revision"]) is not int
+            or not 0 < proof["revision"] < 2**63
+        ):
+            raise PermissionError("Wrong inventory proof")
+        return Evidence(
+            read.fingerprint,
+            digest(proof["response_sha256"]),
+            proof["revision"],
+            finite(proof["valid_until"]),
+        )
 
 
 @dataclass(frozen=True)
@@ -94,6 +132,14 @@ class _Exchange:
             arguments_sha256=sha(read.arguments.encode()),
             until=min(read.until, self.job.until),
         )
+        if port.workspaces.sync is not None:
+            # Give the owner a revocation handle, never a capability to grant.
+            if self.job.scope:
+                context["withdraw"] = {"inventory_scope": self.job.scope}
+            else:
+                with port.app.cv:
+                    row, _, _ = port._source(self.session, self.job.run, None, None)
+                    context["withdraw"] = {"drive_feed": row["feed"]}
         start = port.app.now()
         reply = owner._post(
             "/oauth2/token",
@@ -128,12 +174,20 @@ class _Exchange:
             )
         ):
             raise PermissionError("Unconfirmed read lease")
+        if port.workspaces.sync is not None:
+            port.workspaces.sync.refresh()
+            self._check()
         self.last = correlation
         return Lease(read.fingerprint, token, start + lifetime, self._live)
 
     def witness(self, read, digest):
         if not self.last or self.last["request_sha256"] != read.fingerprint:
             raise PermissionError("Unbound inventory observation")
+        if self.port.verifier is not None:
+            proof = self.port.verifier.confirm(read, self.last, self._check)
+            self.port.workspaces.sync.refresh()
+            self._check()
+            return proof
         expected = dict(**self.last, response_sha256=digest)
         proof = self.port.workspaces.issuer._post(
             "/prytaneia/evidence", expected, self._check
@@ -166,6 +220,7 @@ class ReadPort:
         drive_api=WEWORK,
         ca_file=None,
         reviewer=None,
+        verifier=None,
     ):
         if workspaces.reads is not None:
             raise ValueError("A read port is already installed")
@@ -179,6 +234,18 @@ class ReadPort:
             origin(x)
             for x in (workspaces.issuer.issuer, *self.apis.values(), *self.downloads)
         ]
+        if verifier is not None:
+            owner = workspaces.issuer
+            if (
+                type(verifier) is not InventoryVerifier
+                or workspaces.sync is None
+                or verifier.resource != inventory_api
+                or verifier.client_id == owner.client_id
+                or verifier._secret_id == owner._secret_id
+            ):
+                raise ValueError("Require an independent inventory authority")
+            services.append(origin(verifier.issuer))
+        self.verifier = verifier
         if len(set(services)) != len(services):
             raise ValueError("Separate issuer, API and download services required")
         self._pending = {}
@@ -201,6 +268,8 @@ class ReadPort:
                 fail()
             operation = "file" if r["remote"] else "directory"
         else:
+            if self.workspaces.sync is not None and self.verifier is None:
+                fail(503, "Independent inventory verifier required")
             w, g = a.erp._authorized(ident(scope))
             access = g.access
             if (
@@ -346,6 +415,7 @@ class ReadPort:
                 request.issue,
                 request.witness,
                 api=self.apis["inventory"],
+                independent=self.verifier is not None,
                 ca_file=self.ca_file,
             )
             inventory.check(self.app, session.token, job.scope, job.run, job.item)

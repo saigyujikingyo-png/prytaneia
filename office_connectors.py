@@ -9,7 +9,7 @@ from urllib.parse import quote
 from central import Rejected, encode
 import office_availability
 from office_files import fail, finite, sha
-from office_https import Transport, destination, origin
+from office_https import MAX_JSON, Transport, destination, origin
 from office_wedrive import CHUNK, Original, Reply, page_request, read_json, read_request
 
 WEWORK = "https://qyapi.weixin.qq.com"
@@ -295,8 +295,11 @@ class _DriveRead:
 class Inventory:
     """An operator-configured preview route with per-employee authority."""
 
-    def __init__(self, issue, witness, *, api, ca_file=None, timeout=20):
+    def __init__(
+        self, issue, witness, *, api, ca_file=None, timeout=20, independent=False
+    ):
         origin(api)
+        self.independent = independent
         self.api = api
         self.issue = issue
         self.witness = witness
@@ -343,13 +346,45 @@ class Inventory:
 
             lease = _authorize(self.issue, read, current)
             current()
-            body = self.transport.post(
-                self.api,
-                "/api/inventory/availability/preview",
-                query.body,
-                current,
-                headers={"Authorization": "Bearer " + lease.credential},
-            )
+            path = "/api/inventory/availability/preview"
+            headers = {"Authorization": "Bearer " + lease.credential}
+            source = None
+            if self.independent:
+                with self.transport.open(
+                    self.api,
+                    path,
+                    {"Content-Type": "application/json", **headers},
+                    current,
+                    body=query.body.encode(),
+                ) as stream:
+                    values = stream.reply.headers.get_all(
+                        "X-Prytaneia-Inventory-Revision", []
+                    )
+                    if len(values) != 1 or not re.fullmatch(
+                        r"[1-9][0-9]{0,18}", values[0]
+                    ):
+                        fail(502, "Missing inventory revision")
+                    revision = int(values[0])
+                    body = stream.read(MAX_JSON, final=True)
+                # Stable for this provider account and exact query across logins.
+                # Never compare different scopes of visibility against each other.
+                source = sha(
+                    encode(
+                        [
+                            "inventory.v1",
+                            origin(self.api),
+                            read.company,
+                            read.subject,
+                            read.team,
+                            read.purpose,
+                            read.arguments,
+                        ]
+                    ).encode()
+                )
+            else:
+                body = self.transport.post(
+                    self.api, path, query.body, current, headers=headers
+                )
             current()
             digest = sha(body)
             proof = _owner(self.witness, read, digest)
@@ -358,6 +393,7 @@ class Inventory:
                 type(proof) is not Evidence
                 or proof.fingerprint != read.fingerprint
                 or proof.response_sha256 != digest
+                or (self.independent and proof.revision != revision)
                 or not app.now() < finite(proof.valid_until) <= lease.expires
             ):
                 fail(502, "Missing current source confirmation")
@@ -367,6 +403,7 @@ class Inventory:
                 proof.valid_until,
                 body,
                 check_source=lambda: lease.check(app, read),
+                authority=source,
             )
 
         return office_availability.check(app, token, scope, run, item, preview)

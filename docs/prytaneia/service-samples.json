@@ -1,0 +1,888 @@
+{
+  "scope": "Loopback only. Ten synthetic employees and four local HTTPS service processes. No model or outside write.",
+  "not_run": [
+    "live enterprise login and source access",
+    "business tenant and independent audit source",
+    "physical power failure",
+    "external writes",
+    "corporate network or revocation SLA",
+    "Gemma and dual GPU host"
+  ],
+  "base": "91674d868b9d098a5312d8597307e25fc17b7652",
+  "schema": 14,
+  "source_sha256": {
+    "blackwell.py": "b8b6bc6a908757ade6c87cad81f61f4e3ed8ffc9e351095d62ef36f00e168a7c",
+    "central.py": "b430ca4eda3fdb5a6e8601621e13d295c8506f40c7b5978858f3676b2b590371",
+    "inference.py": "a2075e626f8dbe1c507ba9d96f928e7f74cd0739a6984152438a114c0295183d",
+    "office_authority.py": "ee95225d0de06168d0625cbcdd8238561b7577091a704b0174b49d32bb7af415",
+    "office_availability.py": "f6bb9dfa0349dae84cda0597be25f6abda6bc2dc0c7340328c7929aaa0137163",
+    "office_briefing.py": "444627a0d18fbcc327a92c4f6be1bacf90d2b595f5e1bd8146ed354c0de2a47d",
+    "office_comparisons.py": "b3224eefce5eb28c967734a52b703d45dc25389956497d0d1914c15b525c21a6",
+    "office_compute.py": "fce301de3b1530e3fa85e18241408d0684dee6d2cc293dedbddc0f48332f70bd",
+    "office_connectors.py": "c4a9b468e81c83a39cf7c7e9882b1a7fc6be407e69a476740e454d244a640c57",
+    "office_contacts.py": "2ed21040ab004428024760a9229895998b13cd8011fd13f018841a3b94ac0fd1",
+    "office_coordination.py": "8a3c9ed1b4ee0e51ff1cce70893af2638b73c37130ce0de48b70993c3526a525",
+    "office_day.py": "cce1002b6abc47107d7f4fc2825a6d05c45128e25d665da01f198c0b1d6ca34d",
+    "office_delegation.py": "92ed01b98ae97cfe93b16b74f2f3b5ed0a9e3ad5bb745316bd8290e9d512ae74",
+    "office_documents.py": "a24221f3b7b701850d16c1fa5e020d11fca2c4263b18965356174999b2b4f760",
+    "office_drafts.py": "42ccf938eaf03de6d62bfe87063e19e956ca2c976dc52ca8a9ff7794e459d1e1",
+    "office_drive.py": "c75725324058ba4db01479914e8e9a5274a51e4ac12461eb83832fcad4a614ac",
+    "office_erp.py": "397efef69ebfc4b8241c8e81d07fdcdd0b284a21303a60740e7541cbb7a1f232",
+    "office_fields.py": "417d734a4a19ecf1636efd855d159e5f415316ec6c27f3eb913aa10439fa4b7b",
+    "office_files.py": "366b0ad637e35f8002033b4fa43ad02fdc6ae5d4a06cc232815a1861be703823",
+    "office_flow.py": "f6f35a5ec00ad01f70908b1ba763bf9141be7faaa89ece41b3a7034f9921e8f4",
+    "office_followup.py": "938e0dd3d7cfff368b27ad62a07f1735e374c8619afee6b98239c1c247b5618f",
+    "office_https.py": "a79445d8eb8a4b9532191d361089913dece04c36b27e185dc9ce108621775374",
+    "office_identity.py": "82795113906094a27ad68ee5fccd80e14ac5c15f32ddf270c647aa42f06f9a4d",
+    "office_intake.py": "09448f43405c95c0687a5323a40c543e99f29ce92c817bebb8492eb33886e818",
+    "office_kv.py": "32298cc8afeef4426023e0e72b30b09fe500c6fa616f56590a3f51bdd1733103",
+    "office_merge.py": "689564e3a19ae0360181205f59e604c2d3cd1c7dfb7e559e056b890350535454",
+    "office_models.py": "0411fbd3ad7cd06439024931358f6e4a5266c024a82cdba969e21209e4326a5a",
+    "office_read_port.py": "baf1f1e17eb1c61f9d2e6cce4f9279262b8ee6724eb9fdefae4b3b27014f7e0d",
+    "office_records.py": "a926e5f87adefa369b7d953b13aeed098c7920de87acdc2ba65f5a46f0f26f24",
+    "office_resident.py": "6cd9e47818c5ba6b036655f0dee3e6bcd46333c6d6af7e787b924eae7fd6f7ef",
+    "office_reviews.py": "17a59d38ce6ebed71d7b8652f79019a1575b064666986591a825800d27394af6",
+    "office_revocation.py": "bd68278ef6aa64f732071266515ea82afc9ab9e9d7aef5ead473f780c0cf1490",
+    "office_schema.py": "b4573b6d1b54949c4f303c214aa4550a15020c3a16032b9b3da11c277f4eb59f",
+    "office_security.py": "81e66b41f505f744ec0a06f437edaa7636c55fc82b0484765a4df808a8ce0a0a",
+    "office_shared.py": "002ae86d450709cc9338ceb27b5f784093d999263397514554484b9568b1fc87",
+    "office_staff.py": "5a7b511f0fa468610e8491eb8cc8d61fca963af8714df11d08946a0208d63a6b",
+    "office_storage.py": "0690520b8ff1d9ac050da89988da05e38d53f3c2b1e69f10608719f2acd9265a",
+    "office_tools.py": "bc5209674b9e38bd62ffc394910da4e2814c8790a1f0158d2dd4a9fc8a471498",
+    "office_web.py": "b7d59e8fb96befab52b79d90f27472f0eecf850b1d8c73b68c93657ee9331a71",
+    "office_wedrive.py": "ead547d9559f3fa69db2ad107cecb06b4ec465617687375ef5625f0384ce58fd",
+    "office_withdrawals.py": "db5f5cbfe550b263bab48e1756e43c88b90b1943087679ea8581b41053aef147",
+    "qa_backend.py": "9cdade905a881793d465b4d4c4e21aa2abb7d997d3f4f1f80d8b4a9555406db2",
+    "qa_coordination.py": "2e4a6192c9b68a46db7b0e697e3953b7d2440d94cd831adb0a4908195060db61",
+    "qa_enterprise.py": "f0a8bf7118b576de30f3f99ada9d07f3524df3245d2731cfc93dc3faeef07d6b",
+    "qa_enterprise_recovery.py": "741425b9c586f7cb9c7a3ade14a4b688b950fe19bcccbeb50cd16ee38f6bf8c2",
+    "qa_enterprise_transfer.py": "0d7e3d46867c404092fa3e1c617b562f9cda1f1bfa846154307402fc9b9fd1fa",
+    "qa_model_candidates.py": "c18e88fd8abf51603f52f1196db21d75507703b4a42f29b93fa52240edf8b313",
+    "qa_office_pipelines.py": "5f5a0eb8d369801b4ef747d3606b06f77fb684ab25b1808da892467958ecbeb0",
+    "qa_order_signals.py": "18298757b89b06a2d93b1f7bf672bed97c229c30ec70a0129d1d1700228cc8c6",
+    "qa_pipeline_documents.py": "fc0580d6b5b17645d1a0c5223b1226880585a4560127c0df61437927eab2e463",
+    "qa_pipeline_inputs.py": "f794fed29b8fd404ae65da07fc31f99ecd19e7e71b861f2218ce7f28d11cca7e",
+    "qa_pipeline_recovery.py": "23b7fa325d4e4e9edbf0d1095b436a75ec60c006e9e9db69e4c5a9870215a863",
+    "qa_provider.py": "4897f2074aab15c4c2a1224782e1f8e358afedaf7417232ead1f6537412e01b9",
+    "qa_service_recovery.py": "0fe575156d3e903930836de03e08329a2adec0826ee21958581173b8120f0e99",
+    "qa_service_sources.py": "6a3117661717244d9f05d4bcdd7948abfae077bdad6d0bdab2f8fd85d1953017",
+    "qa_service_transfer.py": "a6cc86b8a2ae855df4883c6d3d0493812e4c098ff3b3fa3fdb307554eb9bbc99",
+    "qa_shared_work.py": "ce074a64442dd9d4e30a6bac2ab3362b8732f45e8a2b882a4cb9affea3e8de39",
+    "qa_tp2_snapshot.py": "fb26960b98a97d414d2ae5b4a73fcef3b38d629230f32315ffcca08e58940d95",
+    "qa_upgrade.py": "fbc8776349829302bbe706871b2f83795a1fb34472646dffa967e0bb70739051",
+    "qa_workweek.py": "f7c668b1db18b08d95e615116b745873d16e7a74c86ee57e927e687f5b39c5a0",
+    "qa_workweek_recovery.py": "bccbd8b19ded14d1cebab8e14e93016c8a88f4456582f984894fdf8ffef64228",
+    "test_alpha_files.py": "f24b958e87bf3d07fd2f4b55902410b612a84fe98a9ad266f4de7fd6ab0b6062",
+    "test_prytaneia_enterprise.py": "c22d57fa879dd68d9fc9044745e34e6941db29a2d044701aa987f8f43d818269",
+    "test_prytaneia_inventory_proof.py": "2da7a281d430c42ddf549520b81dd96a8d73f69204e65f2b2e7ab2b3bfbcbdb9",
+    "test_prytaneia_lineage.py": "d06a32bbae8691f8e3bba8ba8e2b6b127967d24b783ae5a46c3204caac9d1c98",
+    "test_prytaneia_read_port.py": "1aea4705b445320a485597f9e060b85d18e9f3d3776a85d6a7ea506d675e33e0",
+    "test_prytaneia_sessions.py": "47ea6635d4af7d9c8e42f0823207aacb99b9a7fd5c3a95492b2b8c6c803407ca",
+    "test_prytaneia_transfers.py": "0dc3b3d89c64134f006d8d262b409d551442597c3ab32cd5c6db6b534f37b071",
+    "test_prytaneia_withdrawals.py": "8c5b91b842789c77071a5aa6de3a46e2016e8924524b4b351885547348a88437"
+  },
+  "runs": {
+    "CPython 3.12.3": {
+      "tests": 877,
+      "elapsed_seconds": 98.646,
+      "focused": 27,
+      "team": {
+        "sha256": "fa7d4d0403ae9555c9c02f51e30a456921676dd35b32d49230093ae93d2591d4",
+        "observations": {
+          "office_ns": [
+            18960282,
+            24896087,
+            26842906,
+            27875910,
+            29291183,
+            29916319,
+            30595514,
+            34515472,
+            35563256,
+            35407327,
+            28441977,
+            31333371,
+            35640046,
+            36130143,
+            36591691,
+            38075382,
+            38535139,
+            38361620,
+            38895377,
+            39748222,
+            24339141,
+            25171775,
+            26889036,
+            27290744,
+            27962960,
+            28986954,
+            30101917,
+            31292411,
+            29385952,
+            32210585,
+            25752712,
+            27641532,
+            29750730,
+            29954108,
+            30462086,
+            31095642,
+            33301069,
+            33026001,
+            34444202,
+            35454147,
+            23479705,
+            31368260,
+            31833917,
+            32539123,
+            34432053,
+            34038105,
+            34373633,
+            34832091,
+            37681434,
+            38231261,
+            20154774,
+            24811777,
+            25599204,
+            26643527,
+            27693841,
+            27901740,
+            30032148,
+            30206397,
+            31922548,
+            32542033,
+            27578902,
+            27768921,
+            31201011,
+            33374919,
+            34439173,
+            35091189,
+            35472556,
+            36142242,
+            37089368,
+            37437715,
+            22687510,
+            24299221,
+            27660832,
+            28707196,
+            28689846,
+            30202557,
+            31589280,
+            32711573,
+            31346131,
+            33501398,
+            21757436,
+            28446418,
+            28554757,
+            29704660,
+            30986193,
+            31394300,
+            32879942,
+            33107601,
+            35748476,
+            36048243,
+            26353049,
+            26516348,
+            29755240,
+            30124408,
+            31541149,
+            32558753,
+            32335304,
+            33301509,
+            34130125,
+            35208559
+          ],
+          "p50_ns": 31292411,
+          "p95_ns": 38075382,
+          "requests": 100,
+          "withdrawal_checks": 28
+        }
+      },
+      "file": {
+        "sha256": "96111d23d3960bb77c22c17f01eab4d891486d5234f2e45dbbbc7a666627cdfc",
+        "observations": {
+          "delivery_ms": 1891.587,
+          "inbound_ms": 5027.558,
+          "incoming_poll_ns": 2391841181,
+          "outgoing_poll_ns": 2742609823,
+          "peak_kib": 52572
+        }
+      },
+      "legacy_sha256": {
+        "concurrent": "a3e4e50fed10ad2c318a115bb66f3b6c134f4a2b22d28981e9c665af64ddc242",
+        "continuous": "4b7d9bc369aa2614023fd8d10fd87c5d5f5e19d096470d9969843864879f5b5d",
+        "csv": "31ee0c22f947a15c599297e27ba9f78895f615e8fb2f1449508a4d50320fd238",
+        "pipeline": "b4ff80db0133a44cae4ba3f9f3345b7ca8b5b81c60c76a418dab0d2356182874",
+        "recovery": "c5fd3ba596bca3e620dc8e8d44678c7151b27cb7727491c95efde037ddb0612a",
+        "resumed": "b21ce3184f3b01ca5406b93a6d59b08ceb41cbf9731ccc39c9ec2a5cb39b93b8",
+        "team": "ba807b5e7cf9da30e5ee40f8fe60f6b479fe23665085619a264fbde20be2dde5",
+        "week-recovery": "abf5203085c123798cf71ef9c665bca1d1aca4332b904132fda6445804c26c1f",
+        "week": "96f8b6c16feedec0389268fc39d71bae7cadea8951a586225c66ff57bcd1acdc"
+      }
+    },
+    "CPython 3.10.22": {
+      "tests": 877,
+      "elapsed_seconds": 153.65,
+      "focused": 27,
+      "team": {
+        "sha256": "b8cece6cbbedb2558dd9e96cc480d19128f61d3693a6adb2b35ad2d799279d58",
+        "observations": {
+          "office_ns": [
+            23691324,
+            24859647,
+            28182889,
+            29807619,
+            30581654,
+            32678602,
+            35941243,
+            38078182,
+            40113669,
+            39337724,
+            24182331,
+            31510979,
+            31762707,
+            32018606,
+            32838531,
+            33151069,
+            34605991,
+            35233978,
+            35446386,
+            35036999,
+            19691227,
+            29567061,
+            30438025,
+            30894562,
+            31392170,
+            31580269,
+            31708768,
+            34777640,
+            35286208,
+            35286318,
+            18980881,
+            24290570,
+            26160649,
+            27711591,
+            30447124,
+            30724583,
+            31175861,
+            32074965,
+            33174939,
+            34199793,
+            20946779,
+            25275205,
+            29779459,
+            29722449,
+            33206110,
+            34484352,
+            34259964,
+            34750030,
+            35168298,
+            36214252,
+            23914302,
+            26278969,
+            30152836,
+            31823697,
+            32358964,
+            32737592,
+            33175689,
+            34064464,
+            35782504,
+            35453446,
+            25661683,
+            27066055,
+            28894684,
+            30945442,
+            31433590,
+            34640301,
+            35348847,
+            35950424,
+            36209942,
+            36729650,
+            22031414,
+            29056212,
+            29477381,
+            30577594,
+            31252020,
+            32649282,
+            32791921,
+            35370587,
+            36944507,
+            37305536,
+            25952081,
+            30602295,
+            32038466,
+            35179748,
+            35570426,
+            36202032,
+            37688294,
+            38869076,
+            42382556,
+            42358556,
+            21007279,
+            27497952,
+            28721425,
+            33404679,
+            33052011,
+            34145554,
+            34499622,
+            35940014,
+            38012262,
+            38167511
+          ],
+          "p50_ns": 32649282,
+          "p95_ns": 38167511,
+          "requests": 100,
+          "withdrawal_checks": 26
+        }
+      },
+      "file": {
+        "sha256": "7084d1c11f7906d239535f8cf25349cb9e0c8ad1c31a1dd2b71eaf223ef3f288",
+        "observations": {
+          "delivery_ms": 1554.097,
+          "inbound_ms": 5594.481,
+          "incoming_poll_ns": 2309698343,
+          "outgoing_poll_ns": 2756399896,
+          "peak_kib": 43172
+        }
+      },
+      "legacy_sha256": {
+        "concurrent": "9137baeb978643739398b28119f053addf89fda8dd05cdb3e6f16c3e46689fee",
+        "continuous": "77a1c8a4ab513eeba1579aaf5b4e9a51f5bffbc4961ff0de85ae293eb6ea7d7c",
+        "csv": "cb44336058dcdc8ef8e4d02dd33e03d94c137973f5dd47043e921592a0b5d4bb",
+        "pipeline": "75e74b815736c70432738c60b450e39610c7167dd88ab547d9f0cc19ca1a3a66",
+        "recovery": "c5fd3ba596bca3e620dc8e8d44678c7151b27cb7727491c95efde037ddb0612a",
+        "resumed": "5e4271c37fd88eec39364c0a0671845358d19e758ac3cf8078753bc725f18cdc",
+        "team": "ba807b5e7cf9da30e5ee40f8fe60f6b479fe23665085619a264fbde20be2dde5",
+        "week-recovery": "ecba910ed7cfd731bad712a4d82fb7db32accbb4a8290bd7257b53ef7156228f",
+        "week": "96f8b6c16feedec0389268fc39d71bae7cadea8951a586225c66ff57bcd1acdc"
+      }
+    }
+  },
+  "team": {
+    "approved_reads": 14,
+    "catch_up": {
+      "after_restore": 22,
+      "batch": {
+        "complete": false,
+        "goal": 1047,
+        "position": 1046
+      },
+      "exits": [
+        3,
+        2,
+        0
+      ],
+      "final": {
+        "complete": true,
+        "goal": 1048,
+        "position": 1048
+      },
+      "pages": 66
+    },
+    "coordination": {
+      "after": {
+        "editor": [
+          "await_inputs"
+        ],
+        "lead": [
+          "await_inputs"
+        ],
+        "planner": [],
+        "qa": [
+          "check_erp"
+        ]
+      },
+      "alerted": [
+        "editor",
+        "lead",
+        "qa"
+      ],
+      "alerted_after_withdrawal": [],
+      "before": {
+        "editor": [
+          "coordinate"
+        ],
+        "lead": [
+          "coordinate"
+        ],
+        "planner": [],
+        "qa": [
+          "coordinate"
+        ]
+      }
+    },
+    "employees": 10,
+    "file_service": {
+      "download": 1,
+      "file": 1,
+      "list": 1
+    },
+    "fixture": "loopback-synthetic",
+    "inventory": {
+      "accepted": 4,
+      "attempts": [
+        {
+          "api": [
+            "9",
+            7
+          ],
+          "case": "accepted",
+          "cycle": 1,
+          "proof": [
+            "9",
+            7
+          ],
+          "status": 200
+        },
+        {
+          "api": [
+            "10",
+            7
+          ],
+          "case": "different_body",
+          "cycle": 1,
+          "proof": [
+            "9",
+            7
+          ],
+          "status": 502
+        },
+        {
+          "api": [
+            "9",
+            8
+          ],
+          "case": "different_revision",
+          "cycle": 1,
+          "proof": [
+            "9",
+            7
+          ],
+          "status": 502
+        },
+        {
+          "api": [
+            "10",
+            7
+          ],
+          "case": "reused_version",
+          "cycle": 1,
+          "proof": [
+            "10",
+            7
+          ],
+          "status": 409
+        },
+        {
+          "api": [
+            "9",
+            8
+          ],
+          "case": "offline",
+          "cycle": 1,
+          "proof": null,
+          "status": 503
+        },
+        {
+          "api": [
+            "9",
+            8
+          ],
+          "case": "withdrawn_pending",
+          "cycle": 1,
+          "proof": [
+            "9",
+            8
+          ],
+          "status": 403
+        },
+        {
+          "api": [
+            "9",
+            8
+          ],
+          "case": "accepted",
+          "cycle": 1,
+          "proof": [
+            "9",
+            8
+          ],
+          "status": 200
+        },
+        {
+          "api": [
+            "9",
+            7
+          ],
+          "case": "rollback",
+          "cycle": 2,
+          "proof": [
+            "9",
+            7
+          ],
+          "status": 409
+        },
+        {
+          "api": [
+            "9",
+            8
+          ],
+          "case": "accepted",
+          "cycle": 2,
+          "proof": [
+            "9",
+            8
+          ],
+          "status": 200
+        },
+        {
+          "api": [
+            "8",
+            8
+          ],
+          "case": "reused_version",
+          "cycle": 2,
+          "proof": [
+            "8",
+            8
+          ],
+          "status": 409
+        },
+        {
+          "api": [
+            "9",
+            8
+          ],
+          "case": "disputed_before_restart",
+          "cycle": 3,
+          "proof": [
+            "9",
+            8
+          ],
+          "status": 409
+        },
+        {
+          "api": [
+            "9",
+            9
+          ],
+          "case": "accepted",
+          "cycle": 3,
+          "proof": [
+            "9",
+            9
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": {
+        "different_body": 1,
+        "different_revision": 1,
+        "disputed_before_restart": 1,
+        "offline": 1,
+        "reused_version": 2,
+        "rollback": 1,
+        "withdrawn_pending": 1
+      },
+      "proofs": 11,
+      "reads": 12
+    },
+    "provider_processes": 4,
+    "recovery": {
+      "after": {
+        "feed_retires": 1,
+        "files": 0,
+        "goal": 22,
+        "observations": 4,
+        "position": 22,
+        "workspace_closes": 18
+      },
+      "before": {
+        "feed_retires": 0,
+        "files": 1,
+        "goal": 3,
+        "observations": 4,
+        "position": 3,
+        "workspace_closes": 1
+      },
+      "cuts": {
+        "after_commit": {
+          "feed_retires": 1,
+          "files": 0,
+          "goal": 21,
+          "observations": 4,
+          "position": 19,
+          "workspace_closes": 15
+        },
+        "before_commit": {
+          "feed_retires": 0,
+          "files": 1,
+          "goal": 3,
+          "observations": 4,
+          "position": 3,
+          "workspace_closes": 1
+        }
+      },
+      "offline_ready": false,
+      "requests": [
+        [
+          3,
+          0,
+          21
+        ],
+        [
+          3,
+          0,
+          21
+        ],
+        [
+          19,
+          21,
+          21
+        ],
+        [
+          21,
+          0,
+          22
+        ]
+      ],
+      "stale_admissions": 0
+    },
+    "redeemed": 14
+  },
+  "file": {
+    "after_withdrawal": 404,
+    "approvals": 4,
+    "bytes": 262144000,
+    "delivered_control_bytes": 262144000,
+    "delivered_prefix_bytes": 16384,
+    "employee_file_after_first_withdrawal": false,
+    "grants": 2,
+    "prefix_sha256": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe",
+    "sha256": "0a7acca7b06378ddcb45ccaa205cbdf167299f184e913969e052c1e0fa964a6c",
+    "withdrawn_after_checkpoint": 37748736
+  },
+  "upgrade": {
+    "4": {
+      "writer": "c8c4cf849cc03e5cd02f018a18b07193bd571009",
+      "result": {
+        "stages": [
+          "v4_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          4,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "c4a6d42ad1440f203f2d8962dad21569c38c8125bab890c9b1228d7aaf75e34f"
+    },
+    "5": {
+      "writer": "73766e06b5fe6922ad4835e5d64257a611753606",
+      "result": {
+        "stages": [
+          "v5_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          5,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "7a3c49743aceac02689fd6143ae5688de2785cbcfe925f97ba826cba05ee0e12"
+    },
+    "6": {
+      "writer": "c67ee05f49441e36079556dd0cade21a499eafb6",
+      "result": {
+        "stages": [
+          "v6_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          6,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "135be28df680a891caf45740b50246a23e2a487ae5b45030fac33a477a3d5a91"
+    },
+    "7": {
+      "writer": "5576805132d9b3d1a48d2c565c0dfbe161833a2f",
+      "result": {
+        "stages": [
+          "v7_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          7,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "9b9965d2829a9f82a9466b40091317dd1bc51def39e1e39f4b941075d33fb0be"
+    },
+    "8": {
+      "writer": "9d8eb99c582953f5cb4e5550c3d2b7b2f96f32c8",
+      "result": {
+        "stages": [
+          "v8_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          8,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "875a26c5436ae3600dfed3ed5c061f77a53ab13f2d0c3f2330cd661fe59f63e0"
+    },
+    "9": {
+      "writer": "8c9e5bcf093e757650e5f2ef39e49c9f976fc598",
+      "result": {
+        "stages": [
+          "v9_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          9,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "59df23defdcf8b94eec78b54260c50ff9309e32ff92fda42a37c358bf852d8c4"
+    },
+    "10": {
+      "writer": "15155a3ed9128fbd15bd3331cbdbda41f513c870",
+      "result": {
+        "stages": [
+          "v10_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          10,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "12cf3ba053c1cec738eb14806665172b6d16331b9fc6a2c3fd680c2a96b554c7"
+    },
+    "11": {
+      "writer": "0be35bede03b6454bc94eefb622f5a836ad2fa8a",
+      "result": {
+        "stages": [
+          "v11_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          11,
+          14
+        ],
+        "network": false,
+        "fixture_only": true
+      },
+      "sha256": "97b391f9e131b332327624eb5e489cd0095f3d04fa0dac44e5e138621a0a72f1"
+    },
+    "12": {
+      "writer": "9d51febde42f00a96e7bdddbb56ff73402525cc4",
+      "result": {
+        "stages": [
+          "v12_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          12,
+          14
+        ],
+        "network": false,
+        "fixture_only": true,
+        "drive": {
+          "hidden_before_reauthorization": 2,
+          "local_reads": [
+            [
+              4194304,
+              113
+            ]
+          ],
+          "recovered_sha256": "84710a152f4be46ba83a7953dad2946178e4a0ee2438e1bd0b43d68ed90fe60a",
+          "retired": 2
+        }
+      },
+      "sha256": "3e4acd560e8057929dd54e0fcf3fa843879081ad71a91dbbe1e06218dae59cea"
+    },
+    "13": {
+      "writer": "91674d868b9d098a5312d8597307e25fc17b7652",
+      "result": {
+        "stages": [
+          "v13_reviewed",
+          "rolled_back",
+          "v14_preserved",
+          "old_writer_refused",
+          "v14_preserved"
+        ],
+        "schema": [
+          13,
+          14
+        ],
+        "network": false,
+        "fixture_only": true,
+        "drive": {
+          "hidden_before_reauthorization": 2,
+          "local_reads": [
+            [
+              4194304,
+              113
+            ]
+          ],
+          "recovered_sha256": "84710a152f4be46ba83a7953dad2946178e4a0ee2438e1bd0b43d68ed90fe60a",
+          "retired": 2
+        }
+      },
+      "sha256": "05d0998d9bfe776443fe67515fec2072c682976d083c291928f8aefb21f960bc"
+    }
+  },
+  "diagnostic": {
+    "scope": "Earlier fixed-interval polling attempt. Observational only. Not the released reader.",
+    "file": {
+      "delivery_ms": 1895.471,
+      "inbound_ms": 5079.538,
+      "incoming_poll_ns": 5363154934,
+      "outgoing_poll_ns": 4633481257,
+      "peak_kib": 52448
+    }
+  }
+}
