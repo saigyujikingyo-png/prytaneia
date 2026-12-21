@@ -42,7 +42,10 @@ class _Staged:
 def referenced_blobs(db):
     # Backups from before file-backed workspaces can still be restored.
     sql = "SELECT DISTINCT blob FROM versions"
-    if db.execute("PRAGMA user_version").fetchone()[0] >= 3:
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version >= 12:
+        sql += " UNION SELECT blob FROM drive_parts"
+    if version >= 3:
         sql += " UNION SELECT blob FROM workspace_objects"
     return {row[0] for row in db.execute(sql)}
 
@@ -131,13 +134,25 @@ class Objects:
         return self.objects / digest
 
     @contextmanager
-    def stage(self, stream):
-        # Never wait on a client while holding either the writer or GC lock.
-        name = self.staging / uuid.uuid4().hex
+    def scratch(self, suffix=""):
+        """A GC-visible private scratch file. The caller opens it exclusively."""
+        if suffix and not re.fullmatch(r"\.[a-z0-9]{1,8}", suffix):
+            raise ValueError("Unsafe scratch type")
+        name = self.staging / (uuid.uuid4().hex + suffix)
         with self.lock:
             self.active_staging.add(name)
-        digest, size = hashlib.sha256(), 0
         try:
+            yield name
+        finally:
+            with self.lock:
+                self.active_staging.discard(name)
+                name.unlink(missing_ok=True)
+
+    @contextmanager
+    def stage(self, stream):
+        # Never wait on a client while holding either the writer or GC lock.
+        digest, size = hashlib.sha256(), 0
+        with self.scratch() as name:
             with open(name, "xb") as out:
                 self.fault("stage")
                 while chunk := stream.read(min(BLOCK, MAX_FILE + 1 - size)):
@@ -150,10 +165,6 @@ class Objects:
                 os.fsync(out.fileno())
                 self.fault("fsync")
             yield _Staged(digest.hexdigest(), size, name)
-        finally:
-            with self.lock:
-                self.active_staging.discard(name)
-                name.unlink(missing_ok=True)
 
     def install(self, stream):
         # The writer holds self.lock from promotion through the metadata commit.

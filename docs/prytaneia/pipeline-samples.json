@@ -1,0 +1,842 @@
+{
+  "file_intake": {
+    "authoritative_updates": 0,
+    "documents": {
+      "brief.pptx": {
+        "bytes": 28258,
+        "disposition": "review",
+        "engines": [
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "b7bf9597df2180476fa0f37440e8efc9ea1e72e6c0e7f6f5abb6b65bce1bcd78",
+        "pages": 1,
+        "worker_ms": 14039.759
+      },
+      "formatted.xlsx": {
+        "bytes": 5114,
+        "disposition": "review",
+        "engines": [
+          "ooxml",
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "docling_disagreement",
+          "formatted_number",
+          "print_disagreement",
+          "unconfirmed_table"
+        ],
+        "original_sha256": "44a657849a21a29f9abba4a5d5170ba13065362f599605d240d7b91e4b1cf872",
+        "pages": 1,
+        "quantity": {
+          "raw": "42",
+          "type": "n"
+        },
+        "worker_ms": 7765.273
+      },
+      "formula.xlsx": {
+        "bytes": 5117,
+        "disposition": "review",
+        "engines": [
+          "ooxml"
+        ],
+        "flags": [
+          "cell_disagreement",
+          "docling_disagreement",
+          "expected_number",
+          "formula",
+          "print_disagreement",
+          "unconfirmed_table",
+          "unrecognized_layout_or_value"
+        ],
+        "original_sha256": "fd7722c78fea2ca67d5c9cc6b74d852f37df0a2f6168e3f17773b4947458a375",
+        "pages": 0,
+        "quantity": {
+          "raw": "",
+          "type": "formula"
+        },
+        "worker_ms": 197.166
+      },
+      "hidden.xlsx": {
+        "bytes": 5111,
+        "disposition": "review",
+        "engines": [
+          "ooxml",
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "hidden_cells",
+          "print_disagreement",
+          "unconfirmed_table"
+        ],
+        "original_sha256": "99346f05e07330f60b61a85d9112bc3dfbcb8ed8363f5ec21d0341088674c3e1",
+        "pages": 1,
+        "quantity": {
+          "raw": "42",
+          "type": "n"
+        },
+        "worker_ms": 13808.369
+      },
+      "limit.xlsx": {
+        "bytes": 2188,
+        "disposition": "review",
+        "engines": [],
+        "flags": [
+          "archive_limit",
+          "unconfirmed_table",
+          "unrecognized_layout_or_value"
+        ],
+        "original_sha256": "8924f81a317e257463bdb41babe293dd0519e12e8b9e9ba6f1259b557ebc0290",
+        "pages": 0,
+        "worker_ms": 234.583
+      },
+      "link.xlsx": {
+        "bytes": 5465,
+        "disposition": "review",
+        "engines": [],
+        "flags": [
+          "external_link",
+          "unconfirmed_table",
+          "unrecognized_layout_or_value"
+        ],
+        "original_sha256": "8b5a3ee5348bdbf8e8764f052e4b9aa69dd7d501ab952401ea10b7d266af46c6",
+        "pages": 0,
+        "worker_ms": 190.931
+      },
+      "macro.xlsx": {
+        "bytes": 19109,
+        "disposition": "review",
+        "engines": [],
+        "flags": [
+          "active_content",
+          "unconfirmed_table",
+          "unrecognized_layout_or_value"
+        ],
+        "original_sha256": "8ef806db3d72eed7ac2fa6a5973e6a0fa259c60e78768a87e2b7dd165d669389",
+        "pages": 0,
+        "worker_ms": 243.884
+      },
+      "merged.xlsx": {
+        "bytes": 5122,
+        "disposition": "review",
+        "engines": [
+          "ooxml",
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "layout",
+          "merged_cells",
+          "unconfirmed_table",
+          "unrecognized_layout_or_value"
+        ],
+        "original_sha256": "d18726829a916c6b1abea732c7a70c5bc04ad90d71073adf3e6d148ef7c5a37e",
+        "pages": 1,
+        "quantity": {
+          "raw": "42",
+          "type": "n"
+        },
+        "worker_ms": 12190.377
+      },
+      "order.ods": {
+        "bytes": 11863,
+        "disposition": "review",
+        "engines": [
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "b7d1b47ec7c92f68ce9de0ea76bec80a55fec925918e65a4937f77615e8d63b3",
+        "pages": 1,
+        "worker_ms": 14876.902
+      },
+      "order.xlsx": {
+        "bytes": 5105,
+        "disposition": "candidate",
+        "engines": [
+          "ooxml",
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [],
+        "original_sha256": "3648608f750d492e8d3ee0326f02da8ef6d1cae4e38b71dd570f69c0719d986f",
+        "pages": 1,
+        "quantity": {
+          "raw": "42",
+          "type": "n"
+        },
+        "worker_ms": 15914.302
+      },
+      "quote.docx": {
+        "bytes": 36704,
+        "disposition": "review",
+        "engines": [
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "732e5cf044bdf9e4b644f50f913f4800c0aa378620f1bfdf1daef957e7ec1389",
+        "pages": 2,
+        "worker_ms": 11830.476
+      },
+      "quote.odt": {
+        "bytes": 13754,
+        "disposition": "review",
+        "engines": [
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "0d7eeca2fea9dac4bba4c342cebdd36c7c2d024f53db461fd34f1aba756ee5da",
+        "pages": 2,
+        "worker_ms": 10370.273
+      },
+      "quote.pdf": {
+        "bytes": 21862,
+        "disposition": "review",
+        "engines": [
+          "poppler"
+        ],
+        "flags": [
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "6a0b11d932acb1f8f753d6a67156d2c2d9d9c6974851d26c418b6bdcc08ebbcc",
+        "pages": 2,
+        "worker_ms": 191.29
+      },
+      "scan.jpg": {
+        "bytes": 42886,
+        "disposition": "review",
+        "engines": [
+          "paddleocr"
+        ],
+        "flags": [
+          "ocr_only",
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "4de852637037060fecf22fddf034d17025d8ce7cc04a0fa8b6ea9ba184a31d52",
+        "pages": 1,
+        "recognized": [
+          "订单001257",
+          "Order",
+          "数量 42 kg",
+          "納期",
+          "2030-01-02"
+        ],
+        "worker_ms": 19257.83
+      },
+      "scan.pdf": {
+        "bytes": 27922,
+        "disposition": "review",
+        "engines": [
+          "poppler",
+          "paddleocr"
+        ],
+        "flags": [
+          "ocr_only",
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "0e722f9236911f47e9401ae49ab2a87512711dbc093418e8e15c53cec87fa079",
+        "pages": 1,
+        "recognized": [
+          "订单001257",
+          "Order",
+          "数量42kg",
+          "納期",
+          "2030-01-02"
+        ],
+        "worker_ms": 16559.775
+      },
+      "scan.png": {
+        "bytes": 26253,
+        "disposition": "review",
+        "engines": [
+          "paddleocr"
+        ],
+        "flags": [
+          "ocr_only",
+          "unrecognized_layout_or_value",
+          "visual_review"
+        ],
+        "original_sha256": "3d9e5b23f033ea21083a99e084eb5ebad02a27113a4e68d8092e04d0d87351b3",
+        "pages": 1,
+        "recognized": [
+          "订单001257",
+          "Order",
+          "数量 42 kg",
+          "納期",
+          "2030-01-02"
+        ],
+        "worker_ms": 16356.64
+      },
+      "split.xlsx": {
+        "bytes": 5148,
+        "disposition": "review",
+        "engines": [
+          "ooxml",
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "print_disagreement",
+          "unconfirmed_table"
+        ],
+        "original_sha256": "a551cc98c94d3794149002e3dd19f9155113a8f858d56ba65891a2d1c9db8e6f",
+        "pages": 2,
+        "quantity": {
+          "raw": "42",
+          "type": "n"
+        },
+        "worker_ms": 10117.752
+      },
+      "stale.xlsx": {
+        "bytes": 18992,
+        "disposition": "review",
+        "engines": [
+          "ooxml"
+        ],
+        "flags": [
+          "cell_disagreement",
+          "docling_disagreement",
+          "expected_number",
+          "formula",
+          "print_disagreement",
+          "unconfirmed_table"
+        ],
+        "original_sha256": "374ee1a57ad439f6061bf6e9b8c27d9c2dfba07db54c886e84a14fdb3365bf13",
+        "pages": 0,
+        "quantity": {
+          "raw": "42",
+          "type": "formula"
+        },
+        "worker_ms": 76.452
+      },
+      "textnumber.xlsx": {
+        "bytes": 5104,
+        "disposition": "review",
+        "engines": [
+          "ooxml",
+          "docling",
+          "libreoffice",
+          "poppler"
+        ],
+        "flags": [
+          "cell_disagreement",
+          "expected_number",
+          "unconfirmed_table"
+        ],
+        "original_sha256": "6508c048b964968c230a7a815a61b9aa5d6f86ce5bdecd1673392cb4f54e0fa6",
+        "pages": 1,
+        "quantity": {
+          "raw": "42",
+          "type": "inlineStr"
+        },
+        "worker_ms": 12621.243
+      }
+    },
+    "host": "Linux CPU",
+    "network_in_worker": false,
+    "source_sha256": "fc0580d6b5b17645d1a0c5223b1226880585a4560127c0df61437927eab2e463",
+    "synthetic": true,
+    "versions": {
+      "bubblewrap": "bubblewrap 0.9.0",
+      "docling-core": "2.110.0",
+      "docling-slim": "2.159.1",
+      "libreoffice": "LibreOffice 24.2.7.2 420(Build:2)",
+      "openpyxl": "3.1.5",
+      "paddleocr": "3.8.0",
+      "paddlepaddle": "3.3.1",
+      "paddlex": "3.8.0",
+      "pillow": "13.0.0",
+      "poppler": "pdftotext version 24.02.0",
+      "python-docx": "1.2.0",
+      "python-pptx": "1.0.2"
+    }
+  },
+  "local_schema_comparison": {
+    "api_calls": 0,
+    "checked": {
+      "empty": null,
+      "exact": "42.000000",
+      "short": "9",
+      "uncertain": null,
+      "units": null
+    },
+    "pydantic": "2.14.4",
+    "synthetic": true
+  },
+  "migration": [
+    {
+      "fixture_only": true,
+      "from_commit": "28fc8deaa43d069847e4c8f3b00a728681a968b5",
+      "network": false,
+      "schema": [
+        4,
+        12
+      ],
+      "stages": [
+        "v4_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    },
+    {
+      "fixture_only": true,
+      "from_commit": "f9f5ec0eab81c89d481f5a43a2ca0b83bca28884",
+      "network": false,
+      "schema": [
+        5,
+        12
+      ],
+      "stages": [
+        "v5_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    },
+    {
+      "fixture_only": true,
+      "from_commit": "49257446e396cccf147dfbbdd3a1816f101a9406",
+      "network": false,
+      "schema": [
+        6,
+        12
+      ],
+      "stages": [
+        "v6_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    },
+    {
+      "fixture_only": true,
+      "from_commit": "5db60dc41730eaa03acbe99f85359cde0fef2a3d",
+      "network": false,
+      "schema": [
+        7,
+        12
+      ],
+      "stages": [
+        "v7_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    },
+    {
+      "fixture_only": true,
+      "from_commit": "62db7693c3b89c445bfe19137c0a391167fd6008",
+      "network": false,
+      "schema": [
+        8,
+        12
+      ],
+      "stages": [
+        "v8_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    },
+    {
+      "fixture_only": true,
+      "from_commit": "44854426581eef1fac701af342a904bff4a8117d",
+      "network": false,
+      "schema": [
+        9,
+        12
+      ],
+      "stages": [
+        "v9_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    },
+    {
+      "fixture_only": true,
+      "from_commit": "debe1deb9a83bac1c5400fcff57043ed8d65c2b6",
+      "network": false,
+      "schema": [
+        10,
+        12
+      ],
+      "stages": [
+        "v10_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    },
+    {
+      "fixture_only": true,
+      "from_commit": "67288a59645d7c05c82b1e5796362afd792f9b9a",
+      "network": false,
+      "schema": [
+        11,
+        12
+      ],
+      "stages": [
+        "v11_reviewed",
+        "rolled_back",
+        "v12_preserved",
+        "old_writer_refused",
+        "v12_preserved"
+      ]
+    }
+  ],
+  "not_run": [
+    "production",
+    "live_wecom",
+    "live_erp",
+    "gpu",
+    "physical_power_loss"
+  ],
+  "optional_faults": {
+    "synthetic": true,
+    "timed_out": true,
+    "wrong_model_accepted": false
+  },
+  "recovery": {
+    "external_requests": 0,
+    "large": {
+      "checkpoint": 37748736,
+      "committed_reads": 63,
+      "deliberate_short": 1,
+      "digest": "0a7acca7b06378ddcb45ccaa205cbdf167299f184e913969e052c1e0fa964a6c",
+      "elapsed_ms": 2157.602,
+      "peak_process_kib": 38432,
+      "restarts": 1,
+      "size": 262144000,
+      "step": 4194304
+    },
+    "process_cuts": [
+      {
+        "cut": "drive-after-claim",
+        "final": "complete",
+        "offsets": [
+          0
+        ],
+        "page_starts": [
+          1
+        ],
+        "reclaimed_staging": 0,
+        "reopened": "page",
+        "returncode": 71,
+        "stage": "page"
+      },
+      {
+        "cut": "drive-before-checkpoint",
+        "final": "complete",
+        "offsets": [
+          0
+        ],
+        "page_starts": [
+          1
+        ],
+        "reclaimed_staging": 0,
+        "reopened": "page",
+        "returncode": 71,
+        "stage": "page"
+      },
+      {
+        "cut": "drive-after-checkpoint",
+        "final": "complete",
+        "offsets": [
+          0
+        ],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "complete",
+        "returncode": 71,
+        "stage": "page"
+      },
+      {
+        "cut": "drive-after-claim",
+        "final": "complete",
+        "offsets": [
+          0
+        ],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "read",
+        "returncode": 71,
+        "stage": "read"
+      },
+      {
+        "cut": "drive-before-checkpoint",
+        "final": "complete",
+        "offsets": [
+          0
+        ],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "read",
+        "returncode": 71,
+        "stage": "read"
+      },
+      {
+        "cut": "drive-after-checkpoint",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "assemble",
+        "returncode": 71,
+        "stage": "read"
+      },
+      {
+        "cut": "drive-after-claim",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "assemble",
+        "returncode": 71,
+        "stage": "assemble"
+      },
+      {
+        "cut": "drive-before-checkpoint",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 1,
+        "reopened": "assemble",
+        "returncode": 71,
+        "stage": "assemble"
+      },
+      {
+        "cut": "drive-after-checkpoint",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "inspect",
+        "returncode": 71,
+        "stage": "assemble"
+      },
+      {
+        "cut": "drive-after-claim",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "inspect",
+        "returncode": 71,
+        "stage": "inspect"
+      },
+      {
+        "cut": "drive-before-checkpoint",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "inspect",
+        "returncode": 71,
+        "stage": "inspect"
+      },
+      {
+        "cut": "drive-after-checkpoint",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 0,
+        "reopened": "complete",
+        "returncode": 71,
+        "stage": "inspect"
+      },
+      {
+        "cut": "drive-inspection-copy",
+        "final": "complete",
+        "offsets": [],
+        "page_starts": [],
+        "reclaimed_staging": 1,
+        "reopened": "inspect",
+        "returncode": 71,
+        "stage": "inspect"
+      }
+    ],
+    "synthetic": true
+  },
+  "schema": 12,
+  "scope": "Synthetic local CPU. No inference, enterprise data, live accounts or external transactions.",
+  "source_sha256": {
+    "office_authority.py": "b7d28368f3e877a3924b12cac8a1845a8249bcd32d853dfb9dfb17515dcd1695",
+    "office_availability.py": "374bd0009c7fc49fd20afa66c08368a11c44764f3d851e89bebde03fd461338d",
+    "office_delegation.py": "dd90239fabee8c4e3001ae5137f002138424eededfabdd67187471433139c321",
+    "office_document_worker.py": "c40bb19c79c9688da3b7906a64494dcade9599e7578e745de08d41dab76863b6",
+    "office_documents.py": "a24221f3b7b701850d16c1fa5e020d11fca2c4263b18965356174999b2b4f760",
+    "office_drive.py": "140a7a806898cf689f5bf57b7c5aeaaa9e5fa03d07a13e8feed9b94ca2aabacf",
+    "office_files.py": "1d57b2fa3d0a743574b75ee6e412f41115799091863771a3e73a9195b1a016a3",
+    "office_schema.py": "0a3ef34c1e3cbb91661dc4d49a1784b17aef79b3bec5e55fcd2550990794d592",
+    "office_storage.py": "0690520b8ff1d9ac050da89988da05e38d53f3c2b1e69f10608719f2acd9265a",
+    "office_tools.py": "bc5209674b9e38bd62ffc394910da4e2814c8790a1f0158d2dd4a9fc8a471498",
+    "office_web.py": "539b6f821a8cb182b46337eee59bad6f6b35dc3a5cd76dbede5d6c067cc91645",
+    "office_wedrive.py": "e0d925143af4eaeafba001dfeb5ede80d13a06d39bbb525e645301d152a1207d",
+    "qa_office_pipelines.py": "20a8647380558dcc51da939777a3ff50851a96948a19b91dcf68c1c98fd04d43",
+    "qa_pipeline_documents.py": "fc0580d6b5b17645d1a0c5223b1226880585a4560127c0df61437927eab2e463",
+    "qa_pipeline_inputs.py": "f794fed29b8fd404ae65da07fc31f99ecd19e7e71b861f2218ce7f28d11cca7e",
+    "qa_pipeline_recovery.py": "23b7fa325d4e4e9edbf0d1095b436a75ec60c006e9e9db69e4c5a9870215a863",
+    "qa_upgrade.py": "b425c084c5be699031d881f189c62cc0b708f7db5f67f6d0c9a389cb1c2cf55f",
+    "test_alpha_files.py": "6f2f80c9e77ddcc27df50febf6e8431f733a3f6b9976c05a98359d7a5d56148b",
+    "test_prytaneia_availability.py": "3e2b47e17adf105d86ce0009ba7bd88a4428d31fae759ef740bdf8dfd72fc76b",
+    "test_prytaneia_document_evidence.py": "98343a4eba80735c7547de7054e87433d671ff64d8458d5972b2f30399ceeb0d",
+    "test_prytaneia_drive.py": "7a8f8e4e646b1470eb6dcdb3cd7da496c6af5a401ece88326f5ec04768698fda",
+    "test_prytaneia_lineage.py": "9643b1b0f0713e44e42c93941ff068e37d1fd827347bd0353f23adb75c15b608",
+    "test_prytaneia_transfers.py": "eb619b1986afcb658fb894cb6faeb38e9fe31ca3e7639e99c793ed0388dd7de8",
+    "tools/office-doc-cpu.lock": "382781006866d5ba79a62e19f2e266c526edc44073380ff4a2b064a3ab23f037",
+    "tools/office-ocr-cpu.lock": "ebef1d99fd4b311440ba50890fa3382ead529c608fddfbf36edc21f947d6aaf1",
+    "tools/prepare_office_ocr.py": "75ad593e2d95660a41b3568c324e5ec79a260740b00615a809b7fac597dfda47"
+  },
+  "suite": [
+    {
+      "elapsed_seconds": 173.69,
+      "local_log_sha256": "75b427423096d13067b93426f3b00af6906fac432d671f72fdfa3822cbc018d7",
+      "python": "3.10.22",
+      "result": "OK",
+      "tests": 777
+    },
+    {
+      "elapsed_seconds": 111.937,
+      "local_log_sha256": "f02acc7898541443ae84c06b4a591bbd7e3a7b175076eab8bb6b91b9cb4d4815",
+      "python": "3.12.3",
+      "result": "OK",
+      "tests": 777
+    }
+  ],
+  "synthetic": true,
+  "ten_employees": {
+    "csv": {
+      "alerted": [
+        "qa",
+        "lead",
+        "editor"
+      ],
+      "alerted_after_removal": [],
+      "approvals": 0,
+      "available": "9",
+      "denied_private_reads": 27,
+      "employees": 10,
+      "engine": [
+        "csv"
+      ],
+      "external_requests": 0,
+      "file_bytes": 93,
+      "http_checks": 61,
+      "local_ingest_ms": 19.311,
+      "original_sha256": "6fb2fcb13eb6b8c8c660eadf0a6062f55422eb9e7a42dee7ec91dc20b02fcc72",
+      "page_starts": [
+        0,
+        1,
+        1
+      ],
+      "preview_requests": 1,
+      "required": "42",
+      "restart_after_page": 1,
+      "synthetic": true,
+      "unit": "kg"
+    },
+    "xlsx": {
+      "alerted": [
+        "qa",
+        "lead",
+        "editor"
+      ],
+      "alerted_after_removal": [],
+      "approvals": 0,
+      "available": "9",
+      "denied_private_reads": 27,
+      "employees": 10,
+      "engine": [
+        "ooxml",
+        "docling",
+        "libreoffice",
+        "poppler"
+      ],
+      "external_requests": 0,
+      "file_bytes": 5105,
+      "http_checks": 61,
+      "local_ingest_ms": 12741.193,
+      "original_sha256": "6802d17005d1229e2bd7e4e9fc0ca8d0211804ad6c5c46a50a160927b4dfc8a4",
+      "page_starts": [
+        0,
+        1,
+        1
+      ],
+      "preview_requests": 1,
+      "required": "42",
+      "restart_after_page": 1,
+      "synthetic": true,
+      "unit": "kg"
+    }
+  },
+  "workflows": {
+    "continuity": {
+      "accepted_fixture_packets": 1,
+      "external_transactions": 0,
+      "model": "off",
+      "observable_by_unrelated_user": false,
+      "response_count": 61,
+      "returned_actions": [
+        "recheck",
+        "correct_delivery"
+      ],
+      "scope": "synthetic loopback HTTP only",
+      "service_exits": [
+        0,
+        0,
+        0
+      ],
+      "stale_packets": 0
+    },
+    "matched_repository_samples_sha256": {
+      "commitments": "fb3808cd2e2fe74932602a63403e15d2061ad11b7c6b78b57373f27eaec87d02",
+      "delegation": "fbd31814e46200e4bc292c89c5655b728c573b637f32728508b60c33349d7a58",
+      "dependency_map": "45a082d0f3b3c43269320fe8daa0b1e925ae4509bd58623f6d98f3446f53616a",
+      "followup": "fbdc2ae37c24e2db6382cf92d5b113c2dc1a01250d7f2341e8a1be2d758020c5",
+      "impact_matrix": "ea5bb9c6a61bc689e0035f3bc72382e4afdbb537e4d72ee3e92b695593bd1cef",
+      "intake": "62be2c2ef3e501a5e2488af6d00ad6a5783e5be79a347843d1ac9e38e23fd8fe",
+      "order_signals": "5f5dd2866b4ab5614989a685bcc274daaaa78664e7f6d7b07e7f2ce7b4ba311e",
+      "records": "4cac83de491caff588cd07297113bc6f5ebfefc99d385aebbec913289daf76f4",
+      "revalidation": "35ced1869dd2ac6dc2e4a7721e3c530787a9f0af5da4309b858e58aa0323aa90",
+      "shared_work": "6186251550912d17bda24803e0a00a10494063fe9721c01f67aff5e12bead664"
+    }
+  }
+}

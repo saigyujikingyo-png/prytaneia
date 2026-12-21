@@ -37,6 +37,11 @@ from office_tools import LocalFixtureSink
 MAX_BODY = 3 << 20
 # Mandatory and optional request fields are explicit. The actor never comes from a request.
 ROUTES = {
+    "drive.mine": ("", "before"),
+    "drive.status": ("run", ""),
+    "drive.catalog": ("feed scan", "after"),
+    "drive.report": ("run", ""),
+    "drive.cancel": ("run nonce", ""),
     "me": ("", ""),
     "org.mine": ("", ""),
     "flow.get": ("doc", ""),
@@ -134,6 +139,10 @@ GRAPH_READS = frozenset(
     }
 )
 READS = {
+    "drive.mine",
+    "drive.status",
+    "drive.catalog",
+    "drive.report",
     "me",
     *GRAPH_READS,
     "field.get",
@@ -340,6 +349,11 @@ def dispatch(a, actor, op, p, sink, *, login=None):
             actor, **p, sink=sink
         )
     fn = {
+        "drive.mine": a.drive.mine,
+        "drive.status": a.drive.status,
+        "drive.catalog": a.drive.catalog,
+        "drive.report": a.drive.report,
+        "drive.cancel": a.drive.cancel,
         "list": a.listing,
         "org.mine": a.organization,
         "flow.get": a.flow,
@@ -470,6 +484,9 @@ def stamp(a, op=None):
                 "workday.get",
                 "briefing",
             )
+            else None,
+            a.one("SELECT count(*) FROM drive_feeds WHERE expires<=?", (now,))[0]
+            if op and op.startswith("drive.")
             else None,
             a.one("SELECT count(*) FROM grants WHERE expires<=?", (now,))[0],
             a.one("SELECT count(*) FROM workspaces WHERE expires<=?", (now,))[0],
@@ -662,14 +679,23 @@ class Handler(JsonHandler):
                 data["body"] = _Upload(self.rfile, n, session_check)
             login = sha(token.encode()) if self.server.gateway is None else None
             binding = a._session_check.set(session_check)
+            drive_binding = a.drive.login.set(login)
             try:
                 result = dispatch(a, actor, op, data, self.server.sink, login=login)
             finally:
+                a.drive.login.reset(drive_binding)
                 a._session_check.reset(binding)
 
             unchanged = result.unchanged if isinstance(result, Attachment) else None
 
             def guard():
+                binding = a.drive.login.set(login)
+                try:
+                    recheck()
+                finally:
+                    a.drive.login.reset(binding)
+
+            def recheck():
                 nonlocal unchanged, current
                 with a.cv:
                     session_check()
@@ -1081,6 +1107,7 @@ def main():
             print(
                 encode(
                     {
+                        "expired_drive_grants": a.drive.expire(),
                         "expired_workspace": a.clean_workspace(),
                         "orphans": a.collect_orphans(),
                     }

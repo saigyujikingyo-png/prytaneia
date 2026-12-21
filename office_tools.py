@@ -66,7 +66,10 @@ class Tools:
 
     def _workspace_visible(self, actor, row):
         if row["task"] is None:
-            return True
+            sig = row["source_signature"]
+            if sig is None:
+                return True
+            return sig.startswith("drive:") and self.drive.visible(actor, sig)
         from central import Rejected
 
         try:
@@ -268,6 +271,8 @@ class Tools:
                     }
                     if r["imported"]:
                         entry["origin"] = "local-operator"
+                    elif r["task"] is None and r["source_signature"]:
+                        entry["origin"] = "drive"
                     page.append(entry)
                     if len(page) == 100:
                         break
@@ -305,6 +310,8 @@ class Tools:
 
     def _draft_origin(self, actor, item, doc):
         row = self._item(actor, item)
+        if row["task"] is None and row["source_signature"]:
+            fail(403, "Source-scoped imports cannot become independent drafts")
         if row["task"] is not None:
             work, _ = self._work_info(row["task"])
             if work["doc"] != doc:
@@ -353,6 +360,7 @@ class Tools:
         with self.tx():
 
             def save():
+                self.drive.clearing(actor, item)
                 self.db.execute(
                     "DELETE FROM workspaces WHERE id=? AND owner=?", (item, actor)
                 )

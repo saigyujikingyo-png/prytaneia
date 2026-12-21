@@ -8,6 +8,7 @@ from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
 from office_briefing import Briefing
 from office_day import ShiftPreparation
+from office_drive import Drive
 from office_contacts import Contacts
 from office_flow import WorkFlow
 from office_followup import Followup
@@ -66,6 +67,7 @@ class Office(
         # and offline commands continue to use the durable authority directly.
         self._session_check = ContextVar("session_check", default=None)
         self.erp = DelegatedERP(self)
+        self.drive = Drive(self)
         self._waiting = set()
         self._prepared = {}
         self._preparer = None

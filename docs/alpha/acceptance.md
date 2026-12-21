@@ -50,7 +50,7 @@ These are protocol tests on synthetic inputs with the model disabled. The [paire
 | Approved copies versus live dependencies | 8 paired schedules, 12 attempts between a change and the human check. 12 obsolete packets delivered manually, zero with the guard. Both workflows replaced 24 versions. A new revision with the same date required three extra reviews in a separate control | [Schedule records](../prytaneia/commitments-samples.json). Local packet hashes and attachment bytes checked. A packet valid at submission may still need correction later |
 | Recheck only affected uses | PASS on 8 paired sets of changes. Prior approvals still required for all 24 materials per arm. On revision, strict handling required 24 rechecks, scoped handling required 16. Neither arm delivered an obsolete material | [Records](../prytaneia/revalidation-samples.json) and [failure cases](../../test_prytaneia_revalidation.py). Loopback only. The reported unit is one document under one change, irrespective of the number of people involved |
 | Settlement | PASS under local failure injection. Loss before sink reservation prevents submission. Receipt loss after invocation retains uncertainty | The delivery tests check the independent local receipt. An invoked operation is never silently retried |
-| Database upgrade | PASS from schema 4 through 10 writers using synthetic records. Each case exercises rollback, upgrade, older writer refusal and v11 reopen. A pending review, scheduled return and an explicit v10 contact choice survive. No volunteer or contact consent is inferred. | [Upgrade instructions](operations.md#follow-up-in-schema-11), [review recovery](../../test_prytaneia_reviews.py) and [contact recovery](../../test_prytaneia_contacts.py) |
+| Previous schema 11 release | PASS from schema 4 through 10 writers using synthetic records. Each case exercises rollback, upgrade, older writer refusal and v11 reopen. A pending review, scheduled return and an explicit v10 contact choice survive. No volunteer or contact consent is inferred. | [Upgrade instructions](operations.md#follow-up-in-schema-11), [review recovery](../../test_prytaneia_reviews.py) and [contact recovery](../../test_prytaneia_contacts.py) |
 | Job relationships | PASS on 10 local principals and three service starts. A restricted steward can see one direct use and a separately authorized colleague can see a second. The consumer cannot read either source document. The previous delivery remains visible as a correction until the new local receipt. | [Flow tests](../../test_prytaneia_flow.py) and [observations](../prytaneia/dependency-map-samples.json) |
 | Publication impact | PASS on 16 independent factory instances. All 48 visible forecasts agree with the active bases, work cues and fixture deliveries. Of 24 jobs per arm, 24 need recheck under exact-version policy and 12 under predeclared field policy. No obsolete action succeeds. A hidden use is independently invalidated on a material edit. | [Cases](../prytaneia/impact-matrix-samples.json) and [procedure](../../qa_impact_matrix.py) |
 | Finding a colleague | PASS on opt-in names scoped to role, document, slot, entity and current permissions. Withdrawal before the first response byte suppresses the body. Unrelated changes retain identical views. Ten concurrent clients made 200 local reads over 20 contact changes. | [Contact tests](../../test_prytaneia_contacts.py), [timings](../prytaneia/dependency-map-load.json) and [limitations](../prytaneia/dependency-map.md) |
@@ -77,7 +77,7 @@ The [scope and limits](../prytaneia/followup.md) cover the synthetic cases above
 
 ## Hestia target host
 
-[Procedure and measurements](../prytaneia/target-host.md) and [sanitized synthetic samples](../prytaneia/host-samples.json) cover a separate Linux run. Schema 11 is unchanged.
+[Procedure and measurements](../prytaneia/target-host.md) and [sanitized synthetic samples](../prytaneia/host-samples.json) cover a separate Linux run on schema 11. Schema 12 was verified on a separate CPU test machine.
 
 | Check | Observed | Remaining boundary |
 | --- | --- | --- |
@@ -182,3 +182,16 @@ The tests use explicitly generated files, simulated employee identities and loca
 * Document search and content extraction use bounded local resources. Office does not index private desktops, process executable uploads or inherit arbitrary connector credentials.
 * Check error and incomplete output separately. A successful file operation proves no model quality property. A real GPU model result proves no legal grant or approved external operation.
 * Before release, independently inspect the permission predicates, migration and restore fence, derived workspace handling, native prompt admission, disclosure cutoffs, subprocess lifecycle, and data/telemetry paths. Never import an unrelated system's research data to complete a gate.
+
+## Resumable intake and inventory preview
+
+[Operator guide and reproduction](../prytaneia/office-pipelines.md) · [Synthetic measurements, failures and source hashes](../prytaneia/pipeline-samples.json) · [Session API](api.md#personal-drive-intake)
+
+| Boundary | Exercised on Linux CPU | Still open |
+| --- | --- | --- |
+| [Directory and recovery](../../qa_pipeline_recovery.py) | 13 real process exits and resumes. The 250 MiB run committed 63 blocks despite a short read and restart. Hash matched. Tests include expired or superseded grants, stale callbacks, hidden items and damaged originals. | Real provider identity, tenant pagination and permission events, physical power loss and WAN throughput |
+| [Originals and review](../../qa_pipeline_documents.py) | 19 synthetic files through native programs. One XLSX candidate and 18 review outcomes. Three OCR readings produced no automatic orders. Damaged model input rejected and real sandbox timeout exercised separately. | Other layouts, document authenticity, malicious input containment under production resource controls and real OCR accuracy |
+| [Employee to inventory](../../qa_office_pipelines.py) | Separate CSV and XLSX runs, each with 10 identities, 61 HTTP checks, 27 blocked private reads, one preview and 3 authorized conflict labels. None remained after source removal. No release. | Issuer-approved identity and revision proof, enterprise delivery and production policy |
+| Migration | Eight prior writers, schemas 4 through 11, tested on isolated stores upgraded to 12. Rollback after an injected error, reopen, previous writer refused. | Target host upgrade and production restore exercise |
+
+The API runs on loopback with synthetic source and preview replies. Document throughput and OCR accuracy cannot be inferred from these fixtures. The CPU scripts do not load Gemma. The model choice and target-host measurements above retain their original scope.
