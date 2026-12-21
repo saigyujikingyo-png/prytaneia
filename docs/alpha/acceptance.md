@@ -206,3 +206,15 @@ The API runs on loopback with synthetic source and preview replies. Document thr
 | [Read ports](../../test_prytaneia_connectors.py) | TLS loopback, denied identities, redirects, incorrect certificates, ambiguous framing, interrupted or oversized responses, loss of access during reads and missing proof. | Real delegated accounts, revision witness and propagation of revocation NOT_RUN |
 | [Five logical days](../../qa_workweek.py) | Ten distinct employees. 448 HTTP checks and 21 TLS requests. 40 overnight preparations. Both prior logins declined on transfer. Six private rechecks denied. Downstream desks wait until new evidence. No release or proposal. | Single synthetic scenario, simulated clock, no claim of continuous load or user productivity |
 | [Recovery](../../qa_workweek_recovery.py) | Forced exit in the middle of a handoff, before commit and after commit. Each recovery left one event. 250 MiB file checked over two TLS streams after a 36 MiB break. | No physical power loss or live network performance claim |
+
+## Enterprise identity and employee-triggered reads
+
+[Operating guide and commands](../prytaneia/enterprise-workspace.md) · [Observed data, per-call timings and source hashes](../prytaneia/enterprise-samples.json)
+
+| Scenario | Local result | Limit |
+| --- | --- | --- |
+| Full backend | 850 tests passed on each of CPython 3.10.22 and 3.12.3. 41 focused tests in the two new modules. Prior five-day output byte-identical on both. | Synthetic Linux only |
+| Ten employees | 156 HTTP operations and 156 HTTPS token inspections. 45 foreign reads and 3 duplicate claims denied. 3 narrow exchanges, 1 inventory receipt. Only the steward and two authorized downstream desks got the coordination prompt. | Four HTTPS origins on loopback. No real tenant or business write |
+| Revocation | 9 logouts, 1 owner retirement and 12 denied follow-up calls. Revocation during first admission won. Two process stops before and after commit left no receipt and different durable results. Loss of the private owner channel stopped service. | No remote atomicity, hardware loss or cross-host propagation claim |
+| Personal attachment | 250 MiB continuous and interrupted at 36 MiB. In each case all 63 blocks and the employee's full binary read matched. Source withdrawal denied the next fetch. Both fixtures required review. | Throughput and memory measurements are separate from logical checks |
+| Morning load | Four runs of 100 healthy workday reads, plus a ten-client issuer outage and one live withdrawal in each run. The other nine employees retained access on recovery. | Issuer backlog varied only on the synthetic service. No production capacity rating |

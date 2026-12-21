@@ -1,6 +1,6 @@
 # Prytaneia HTTP API
 
-The [route table and dispatcher](../../office_web.py) are the canonical request-field contract. Send `POST /api/<operation>` with an explicit content length and one `Authorization: Bearer <session>` header. The default body is a single JSON object with `Content-Type: application/json`. Only `draft` and `space.put` also accept [binary upload](#binary-file-transfers). The service derives the principal from a provisioned session or the configured gateway. Caller-supplied actors, conflicting origins and duplicate or unknown fields are rejected. No cookie, form or interactive login is involved.
+The [route table and dispatcher](../../office_web.py) are the canonical request-field contract. Send `POST /api/<operation>` with an explicit content length and one `Authorization: Bearer <session>` header. The default body is a single JSON object with `Content-Type: application/json`. Only `draft` and `space.put` also accept [binary upload](#binary-file-transfers). The service derives the principal from a provisioned session, the configured gateway or the optional [enterprise identity service](#enterprise-workspaces). Caller-supplied actors, conflicting origins and duplicate or unknown fields are rejected. No cookie, form or interactive login is involved.
 
 Normal replies and errors use JSON. An authorized `download` returns `application/octet-stream` as an attachment. Reading a version and downloading bytes require separate rights. All responses are non-cacheable. There is no HTML rendering or static file path. A request to `GET /` returns JSON 404 even with an active session. Check `POST /api/health` instead. Never treat a partial response as a successful result.
 
@@ -431,3 +431,18 @@ Keep separate the progress states `page`, `read`, `assemble`, `inspect`, `comple
 A changed assignment invalidates existing local logins and the previous gateway revision. A new gateway bearer must include the exact signed integer claim `staff_revision` for managed users and omit it for unmanaged users. Inactive subjects cannot log in. Re-read the projection after sign-in. Discard cached private reports on authorization loss. There are no employee routes for managing the roster, issuing credentials or submitting URLs.
 
 An authorized host can fetch directory pages or the selected original and run a single inventory preview. `drive.report`, `space.get` and `erp.check` retain their personal scope. A visible `coordinate` item never transfers a source grant. A subsequent `check_erp` asks the current steward to obtain new evidence. `await_inputs` tells a downstream desk to wait for a decision. `decide` still requires the regular authorization and release process. The preview itself cannot satisfy it. See [the five-day exercise](../prytaneia/workweek.md).
+
+## Enterprise workspaces
+
+The [employee login and read contract](../prytaneia/enterprise-workspace.md) is opt-in. A trusted client sends the access token on every call, including the four commands below. The service does not issue a replacement bearer to the caller. Reopen after service restart. Treat all identifiers as opaque.
+
+| Command | JSON body | Successful result |
+| --- | --- | --- |
+| `workspace.open` | `{}` | `session`, `principal`, `staff_revision` and `expires` in Unix seconds. Repeating a current admission returns the same binding. |
+| `workspace.jobs` | `{}` | `jobs` lists this login's outstanding read offers. An entry contains `job`, `run`, `operation` (`directory`, `file` or `inventory`), `expires`, `scope` (null except for inventory) and the maximum `steps` for that offer. |
+| `workspace.read` | `{"job":"<handle>"}` | The claimed entry. The scope and run identify where to check the result. The employee cannot set parameters, increase a budget or approve a new attempt. |
+| `workspace.close` | `{}` | `{"closed":true}` for this login. Later requests using that grant fail. |
+
+`workspace.jobs` and `workspace.read` require an installed [trusted read port](../../office_read_port.py). A job is consumed on claim even on interruption. Rechecking a claimed, unknown or foreign handle yields 404. An expired or changed source may also yield 403 or 409. For an incomplete or missing response check `drive.status` or `erp.check` before taking any further action. A successful step may leave work pending. It never publishes the file, changes stock or authorizes an external effect.
+
+No successful result is cached for authentication. A service outage can return 503 without closing the login. A denial can return 401 and require a new authorization. A caller that loses permission during a download can receive an incomplete body even after status 200. Check the entire declared length, discard partial bytes and reacquire authority. See [operation and recovery](operations.md#enterprise-login-and-read-only-delegation).

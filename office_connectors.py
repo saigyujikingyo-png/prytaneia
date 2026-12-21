@@ -119,7 +119,8 @@ def _cookie(data):
 class WeDrive:
     """A bounded directory scan or one selected file per resume, on demand."""
 
-    def __init__(self, issue, *, downloads, api=WEWORK, ca_file=None, timeout=60):
+    @staticmethod
+    def destinations(api, downloads):
         host, _ = origin(api)
         if api != WEWORK and host != "127.0.0.1":
             fail(400, "Unexpected WeDrive API origin")
@@ -130,12 +131,17 @@ class WeDrive:
                 server
             ) == origin(api):
                 fail(400, "Use a separate download origin in the same environment")
-        self.downloads = tuple(downloads)
+        return tuple(downloads)
+
+    def __init__(self, issue, *, downloads, api=WEWORK, ca_file=None, timeout=60):
+        self.downloads = self.destinations(api, downloads)
         self.api = api
         self.issue = issue
         self.transport = Transport(ca_file=ca_file, timeout=timeout)
 
-    def resume(self, app, token, run, *, reviewer=None, limit=64):
+    def resume(
+        self, app, token, run, *, reviewer=None, limit=64, expected_revision=None
+    ):
         """Do not persist a download URL, cookie, token or open stream."""
         with app.cv:
             actor = app.identity(token)
@@ -148,7 +154,12 @@ class WeDrive:
         with ExitStack() as stack:
             read = _DriveRead(self, stack, app, token, run, folder, feed, binding)
             return app.drive.resume(
-                actor, run, reader=read, reviewer=reviewer, limit=limit
+                actor,
+                run,
+                reader=read,
+                reviewer=reviewer,
+                limit=limit,
+                expected_revision=expected_revision,
             )
 
 
@@ -275,7 +286,10 @@ class _DriveRead:
                 raise ConnectionError("Short drive transfer")
             self.offset += n
         self._check()
-        return Reply(query.fingerprint, raw)
+        lease, request = self.lease, self.request
+        return Reply(
+            query.fingerprint, raw, check_source=lambda: lease.check(self.app, request)
+        )
 
 
 class Inventory:
@@ -348,7 +362,11 @@ class Inventory:
             ):
                 fail(502, "Missing current source confirmation")
             return office_availability.Snapshot(
-                query.fingerprint, proof.revision, proof.valid_until, body
+                query.fingerprint,
+                proof.revision,
+                proof.valid_until,
+                body,
+                check_source=lambda: lease.check(app, read),
             )
 
         return office_availability.check(app, token, scope, run, item, preview)
