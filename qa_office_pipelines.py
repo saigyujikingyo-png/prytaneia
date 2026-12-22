@@ -58,7 +58,7 @@ def company(a):
     return c
 
 
-def order(a, c):
+def order(a, c, *, item=ITEM):
     source = c.call("qa", "create", project="works", title="Order")["doc"]
     version = c.issue("qa", source, "Review the approved quantity for 001257")
     target = c.call("lead", "create", project="sales", title="Offer")["doc"]
@@ -82,12 +82,12 @@ def order(a, c):
                 topic="stock.required",
                 erp=dict(
                     view="inventory.available",
-                    resource=ITEM.resource,
-                    unit=ITEM.unit,
+                    resource=item.resource,
+                    unit=item.unit,
                 ),
             )
         ],
-        {"works": "factory", "sales": "trader"},
+        {"works": item.company, "sales": "trader"},
         "plan",
     )
     return source, version, target

@@ -233,3 +233,14 @@ Recorded at commit `91674d8`.
 | Recovery | Hard exits either side of commit kept the position at 3 or advanced it to 19. Fresh synchronization reached 22. The restored copy drained to 1046, stopped offline and resumed to 1048. | Application exit and link outage. Physical power loss untested |
 | File | At 36 MiB, withdrawal removed the committed prefix references. A fresh 250 MiB control matched end to end. A separate interrupted download stopped after 16 KiB and a later fetch returned 404. | Controlled pauses. No network timing guarantee |
 | Migration | Writers for versions 4–13 each generated a database. Interrupted upgrade rolled back. Upgraded state reopened with the new writer, previous writer declined. | Local synthetic ledgers only |
+
+## Inventory provider interoperability
+
+[Reproduction instructions](../prytaneia/inventory-interop.md) and [synthetic results](../prytaneia/inventory-samples.json). The provider contract adds no new Office schema or default service.
+
+| Check | Observation | Limit |
+| --- | --- | --- |
+| Existing ERP application in isolation | 13 pairs of responses from synthetic stock. Seven comparable, six requiring review. No revision header on any pair. | INCOMPLETE. An identical response after reservation and release cannot attest a new revision. |
+| Three separate boundary checks | Exchange rejected, fixture ticket rejected, stock response missing a revision. Zero Office stock receipts. | No fallbacks, production credentials or live tenant. |
+| Local provider reference | 12 claims, 11 observations, six proofs and four advisory results. Revoking the shortage removed three coordination reminders. | Synthetic clients, permissions, issuer, stock service and witness on loopback. |
+| Consumption and recovery | One winner per six contenders for each of use and proof. Exiting after either commit left the spent ticket unavailable on restart. | Process failure only. Distributed atomic revocation and power loss remain unverified. |

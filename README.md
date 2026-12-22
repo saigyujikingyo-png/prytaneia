@@ -42,12 +42,14 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 **断网期间撤了库存权限，明早还能按旧数字报价吗？** [服务间核验和断线恢复](docs/prytaneia/service-recovery.md)让后端先查完撤销记录。库存依据失效后，质检重新核数，销售和负责人等待新依据。若同一库存版本出现两份相互矛盾的已核回件，依赖这份库存的报价一起暂停。
 
+**库存先被占用再释放，原来的 42 kg 还算数吗？** [库存对接验收](docs/prytaneia/inventory-interop.md)重现了库存变化后回到相同数字和相同报文的情形。缺少可核实的新版本时，Hestia 保留订单并请人复核。对接方可在隔离环境验证授权、一次性读取和撤回。
+
 ## 获取这个版本
 
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-service-recovery-20261221 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-aegis-interoperability-20261222 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 

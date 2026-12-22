@@ -17,6 +17,9 @@ from office_files import fail, finite, sha
 from office_wedrive import digest, read_json
 
 
+PREVIEW_PATH = "/api/inventory/availability/preview"
+
+
 @dataclass(frozen=True)
 class Item:
     company: str
@@ -83,20 +86,38 @@ def _validate(condition):
         fail(502, "Inconsistent inventory preview")
 
 
+def preview_arguments(body):
+    """One exact outbound question. Disallow wider provider-side filters."""
+    data = read_json(body, 1024)
+    _validate(
+        set(data)
+        == {"company_code", "sku_code", "warehouse_code", "required_quantity", "unit"}
+        and encode(data).encode() == body
+        and len(ident(data["company_code"])) <= 32
+        and len(ident(data["sku_code"])) <= 64
+        and ident(data["warehouse_code"])
+        and len(ident(data["unit"])) <= 32
+        and _quantity(data["required_quantity"]) > 0
+    )
+    return data
+
+
 def project(request, reply):
-    """Use only a single SKU, warehouse and unit. Never add mixed balances."""
-    # Isolate this comparison from precision or rounding preferences of the host.
-    with localcontext(Context(prec=32)):
-        return _project(request, reply)
-
-
-def _project(request, reply):
+    """Bind a verified ERP snapshot to this request before using its contents."""
     _validate(
         isinstance(reply, Snapshot) and reply.request_sha256 == request.fingerprint
     )
     integer(reply.revision, 1)
-    q = json.loads(request.body)
-    data = read_json(reply.body)
+    return inspect_preview(request.body.encode(), reply.body)
+
+
+def inspect_preview(question, body):
+    """Decode only. This cannot attest a revision, authorize use or publish."""
+    with localcontext(Context(prec=32)):
+        return _project(preview_arguments(question), read_json(body))
+
+
+def _project(q, data):
     _validate(
         set(data) == _KEYS
         and data["company_code"] == q["company_code"]
@@ -126,6 +147,7 @@ def _project(request, reply):
     _validate(type(buckets) is list and len(buckets) == count <= 1024)
     lots_by_id = {}
     warehouses = set()
+    products = set()
     places = set()
     total = Decimal(0)
     for b in buckets:
@@ -172,12 +194,19 @@ def _project(request, reply):
             )
         )
         _validate(lots_by_id.setdefault(lot, reference) == reference)
+        # A single SKU in this company cannot stand for two products across lots.
+        products.add((b["product_id"], b["product_sku_id"], b["product_code"]))
         warehouses.add(point[1])
         places.add(point)
         n = _quantity(b.get("quantity"))
         _validate(n > 0)
         total += n
-    _validate(total == have and len(lots_by_id) <= lots and len(warehouses) <= 1)
+    _validate(
+        total == have
+        and len(lots_by_id) <= lots
+        and len(warehouses) <= 1
+        and len(products) <= 1
+    )
     if (
         not buckets
         or unknown
