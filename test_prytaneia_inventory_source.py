@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import json
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
@@ -327,6 +328,56 @@ class OwnerTransactions(unittest.TestCase):
         self.token = self.book.issue(FIELDS)["access_token"]
         self.args = (self.token, "POST", PREVIEW_PATH, QUESTION)
 
+    def test_no_new_read_needed_to_discover_withdrawals(self):
+        self.book.read(*self.args)
+        self.book.verify(CHALLENGE)
+        other = fields(attempt="c" * 32, withdraw={"inventory_scope": "next"})
+        token = self.book.issue(other)["access_token"]
+        self.book.authorize(RIGHT)
+        self.assertEqual(self.book.withdrawals(), [])
+        # Only issued proofs depend on the previous stock. An unspent lease
+        # may read the new revision if the same authority is still live.
+        self.book.change(BODY)
+        self.assertEqual(Book(self.path).withdrawals(), ["opaque"])
+        self.assertEqual(self.book.read(token, *self.args[1:]), (BODY, 2))
+        self.book.verify(CHALLENGE | {"attempt": "c" * 32})
+        self.book.authorize(None)
+        self.book.authorize(replace(RIGHT, generation=sha(b"second")))
+        self.book.revoke("opaque")
+        self.book.revoke("next")
+        self.assertEqual(Book(self.path).withdrawals(), ["opaque", "next"])
+        self.assertRaises(PermissionError, self.book.revoke, "absent")
+
+    def test_right_change_retires_unused_lease(self):
+        self.book.authorize(None)
+        self.book.authorize(replace(RIGHT, generation=sha(b"second")))
+        self.assertRaises(PermissionError, self.book.read, *self.args)
+        self.assertEqual(self.book.counts()["spent"], 0)
+        self.assertEqual(self.book.withdrawals(), ["opaque"])
+
+    def test_failed_withdrawal_rolls_back_source_and_permission_change(self):
+        self.book.read(*self.args)
+        self.book.verify(CHALLENGE)
+        with self.book.transaction() as db:
+            db.execute("""CREATE TRIGGER blocked AFTER UPDATE OF withdrawal ON leases
+                BEGIN SELECT RAISE(ABORT, 'synthetic write failure'); END""")
+        self.assertRaises(sqlite3.IntegrityError, self.book.change, b"changed")
+        self.assertRaises(sqlite3.IntegrityError, self.book.authorize, None)
+        self.assertEqual(self.book.withdrawals(), [])
+        with self.book.transaction() as db:
+            original = db.execute("SELECT revision,body FROM source").fetchone()
+            self.assertEqual(original, (1, BODY))
+            self.assertEqual(self.book._current(db), RIGHT)
+            db.execute("DROP TRIGGER blocked")
+        self.book.change(BODY)
+        self.assertEqual(self.book.withdrawals(), ["opaque"])
+
+    def test_withdrawal_gaps_are_not_renumbered(self):
+        self.book.revoke("opaque")
+        with self.book.transaction() as db:
+            db.execute("UPDATE leases SET withdrawal=2")
+        self.assertRaises(PermissionError, self.book.withdrawals)
+
     def test_single_issue_and_single_confirmation_after_reopen(self):
         for duplicate in (
             FIELDS,
@@ -439,6 +490,35 @@ os._exit(81)
         self.assertEqual(reopened.counts()["verified"], 1)
         self.assertRaises(PermissionError, reopened.verify, CHALLENGE)
         self.assertRaises(PermissionError, reopened.read, *self.args)
+
+    def test_committed_change_survives_exit_before_sending_notice(self):
+        self.book.read(*self.args)
+        self.book.verify(CHALLENGE)
+        code = """import os, sys
+sys.path.insert(0,sys.argv[1])
+from qa_inventory_partner import Book
+from pathlib import Path
+Book(Path(sys.argv[2])).change(sys.stdin.buffer.read())
+os._exit(82)
+"""
+        child = subprocess.run(
+            [
+                sys.executable,
+                "-ISB",
+                "-c",
+                code,
+                str(Path(__file__).resolve().parent),
+                str(self.path),
+            ],
+            input=BODY,
+            timeout=10,
+        )
+        self.assertEqual(child.returncode, 82)
+        reopened = Book(self.path, clock=lambda: 103)
+        self.assertEqual(reopened.withdrawals(), ["opaque"])
+        reopened.change(BODY)
+        self.assertEqual(reopened.withdrawals(), ["opaque"])
+        self.assertRaises(PermissionError, reopened.verify, CHALLENGE)
 
     def test_same_contents_newer_version_still_requires_new_query(self):
         self.book.read(*self.args)

@@ -23,6 +23,8 @@ def _present(row):
 
 
 class Book:
+    """One synthetic employee, one approved query and one stock revision stream."""
+
     def __init__(self, path, *, clock=time.time):
         self.path = path
         self.clock = clock
@@ -44,29 +46,59 @@ class Book:
             )
             db.execute("""CREATE TABLE leases(
                 token_hash TEXT PRIMARY KEY, attempt TEXT UNIQUE, handle TEXT UNIQUE,
-                permit TEXT, spent INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0)""")
+                permit TEXT, spent INTEGER DEFAULT 0,
+                withdrawal INTEGER UNIQUE CHECK(withdrawal>0))""")
             db.execute("""CREATE TABLE observations(
                 attempt TEXT PRIMARY KEY, revision INTEGER, response_hash TEXT,
                 seen REAL, valid REAL, confirmed INTEGER DEFAULT 0)""")
 
+    @staticmethod
+    def _withdraw(db, handles):
+        # Store the position on the lease itself. BEGIN IMMEDIATE serializes
+        # writers. If this fails the stock or rights change rolls back too.
+        position = db.execute("SELECT count(withdrawal) FROM leases").fetchone()[0]
+        for handle in handles:
+            position += 1
+            _present(
+                db.execute(
+                    "UPDATE leases SET withdrawal=? WHERE handle=? AND withdrawal IS NULL",
+                    (position, handle),
+                ).rowcount
+            )
+
     def change(self, body):
         with self.transaction() as db:
             db.execute("UPDATE source SET revision=revision+1, body=?", (body,))
+            rows = db.execute("""SELECT handle FROM leases JOIN observations USING(attempt)
+                WHERE confirmed AND withdrawal IS NULL ORDER BY leases.rowid""").fetchall()
+            self._withdraw(db, [handle for (handle,) in rows])
 
     def authorize(self, right):
+        replacement = encode(asdict(right)) if right else None
         with self.transaction() as db:
-            db.execute(
-                "UPDATE source SET authority=?",
-                (encode(asdict(right)) if right else None,),
-            )
+            if db.execute("SELECT authority FROM source").fetchone()[0] == replacement:
+                return
+            db.execute("UPDATE source SET authority=?", (replacement,))
+            rows = db.execute(
+                "SELECT handle FROM leases WHERE withdrawal IS NULL ORDER BY rowid"
+            ).fetchall()
+            self._withdraw(db, [handle for (handle,) in rows])
 
     def revoke(self, handle):
         with self.transaction() as db:
-            _present(
-                db.execute(
-                    "UPDATE leases SET revoked=1 WHERE handle=?", (handle,)
-                ).rowcount
-            )
+            row = db.execute(
+                "SELECT withdrawal FROM leases WHERE handle=?", (handle,)
+            ).fetchone()
+            if _present(row)[0] is None:
+                self._withdraw(db, [handle])
+
+    def withdrawals(self):
+        """Replay the committed order, including after an owner restart."""
+        with self.transaction() as db:
+            rows = db.execute("""SELECT withdrawal, handle FROM leases
+                WHERE withdrawal IS NOT NULL ORDER BY withdrawal""").fetchall()
+        _present(all(n == expected for expected, (n, _) in enumerate(rows, 1)))
+        return [handle for _, handle in rows]
 
     @staticmethod
     def _current(db):
@@ -98,7 +130,7 @@ class Book:
         with self.transaction() as db:
             _present(
                 db.execute(
-                    "UPDATE leases SET spent=1 WHERE token_hash=? AND spent=0 AND revoked=0",
+                    "UPDATE leases SET spent=1 WHERE token_hash=? AND spent=0 AND withdrawal IS NULL",
                     (credential,),
                 ).rowcount
             )
@@ -106,7 +138,7 @@ class Book:
             after_claim()
         with self.transaction() as db:
             row = db.execute(
-                "SELECT permit FROM leases WHERE token_hash=? AND spent=1 AND revoked=0",
+                "SELECT permit FROM leases WHERE token_hash=? AND spent=1 AND withdrawal IS NULL",
                 (credential,),
             ).fetchone()
             grant = Permit(**json.loads(_present(row)[0]))
@@ -140,7 +172,7 @@ class Book:
             row = db.execute(
                 """SELECT l.permit, o.revision,o.response_hash,o.seen,o.valid
                      FROM leases l JOIN observations o USING(attempt)
-                    WHERE l.attempt=? AND l.spent AND NOT l.revoked AND NOT o.confirmed""",
+                    WHERE l.attempt=? AND l.spent AND l.withdrawal IS NULL AND NOT o.confirmed""",
                 (fields.get("attempt"),),
             ).fetchone()
             permit = Permit(**json.loads(_present(row)[0]))
@@ -159,7 +191,7 @@ class Book:
     def counts(self):
         with self.transaction() as db:
             issued, spent, revoked = db.execute(
-                "SELECT count(*),total(spent),total(revoked) FROM leases"
+                "SELECT count(*),total(spent),count(withdrawal) FROM leases"
             ).fetchone()
             recorded, verified = db.execute(
                 "SELECT count(*),total(confirmed) FROM observations"

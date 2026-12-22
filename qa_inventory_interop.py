@@ -11,7 +11,6 @@ from pathlib import Path
 import secrets
 import sys
 import tempfile
-import threading
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,7 +47,6 @@ class Partner(Tenant):
         super().__init__()
         self.book = Book(root / "fixture.db")
         self.verifier = secrets.token_urlsafe(40)
-        self.lock = threading.Lock()
         self.fault = None
 
     def issue(self, method, path, headers, raw):
@@ -56,8 +54,10 @@ class Partner(Tenant):
             return self._owner(method, path, headers, raw)
         fields = _form_request(method, headers, raw, "test-server", self.secret)
         if path == PATH:
-            with self.lock:
-                return answer(self.log.page(fields))
+            history = Notices(self.owner)
+            for handle in self.book.withdrawals():
+                history.append(dict(inventory_scope=handle))
+            return answer(history.page(fields))
         require(path == "/oauth2/token", "unexpected exchange")
         token = fields.pop("subject_token", None)
         login = self.tokens.get(token)
@@ -73,9 +73,7 @@ class Partner(Tenant):
             return Response(b"", 403)
 
     def withdraw(self):
-        with self.lock:
-            self.book.revoke(self.handle)
-            self.log.append(dict(inventory_scope=self.handle))
+        self.book.revoke(self.handle)
 
     def regrant(self):
         self.book.authorize(None)
@@ -135,7 +133,6 @@ class Partner(Tenant):
         api = stack.enter_context(_server(tls, self.read))
         independent, tls = certificate(root / "proof")
         witness = stack.enter_context(_server(tls, self.prove))
-        self.log = Notices(self.owner)
         self.full, self.short = full, short
         accounts = {p: self.credential(app, p) for p in TEAM}
         self.employee = accounts["qa"]
@@ -263,14 +260,15 @@ def exercise(item, full, short, empty):
 
         first = attempt("full", 200, "compatible", 42)
         p.book.change(short)
-        attempt("reserved", 200, "conflict", 9)
+        # No new job or delegation may hide a missing source withdrawal.
         c.call("qa", "erp.check", 404, scope=first)
+        reserved = attempt("reserved", 200, "conflict", 9)
         before, _ = handoff(c, "qa", "coordinate")
         require(before == ["editor", "lead", "qa"], "wrong conflict recipients")
-        p.withdraw()
+        p.regrant()
+        c.call("qa", "erp.check", 404, scope=reserved)
         after, _ = handoff(c, "qa", "check_erp")
         require(not after, "stale conflict after withdrawal")
-        c.call("qa", "erp.check", 404, scope=p.handle)
         p.book.change(empty)
         attempt("no_buckets", 200, "unverified")
         p.book.change(full)
@@ -282,15 +280,25 @@ def exercise(item, full, short, empty):
         attempt("no_revision", 502)
         attempt("overflow", 502)
         attempt("withdraw_after_proof", 403)
-        attempt("fresh", 200, "conflict", 9)
+        fresh = attempt("fresh", 200, "conflict", 9)
         require(handoff(c, "qa", "coordinate")[0] == before, "fresh conflict missing")
+        p.book.change(full)
+        c.call("qa", "erp.check", 404, scope=fresh)
+        require(
+            not handoff(c, "qa", "check_erp")[0], "released stock still in conflict"
+        )
+        handles = Book(p.book.path).withdrawals()
+        require(
+            handles[:2] == [first, reserved] and handles[-1] == fresh,
+            "missing committed withdrawal after restart",
+        )
         require(
             c.call("qa", "drive.report", run=run)["order"]["quantity"] == "42",
             "inventory failure damaged order",
         )
         receipts = p.book.counts()
         require(
-            receipts == dict(issued=12, spent=12, recorded=11, verified=6, revoked=2),
+            receipts == dict(issued=12, spent=12, recorded=11, verified=6, revoked=8),
             "wrong number of claims, reads or proofs",
         )
         return dict(
@@ -302,6 +310,7 @@ def exercise(item, full, short, empty):
             after=after,
             source=receipts,
             office_previews=count(a),
+            withdrawn_before_next_job=["reservation", "regrant", "release"],
         )
 
 

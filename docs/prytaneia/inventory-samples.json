@@ -14,13 +14,13 @@
     {
       "python": "3.10.22",
       "sqlite": "3.53.1",
-      "tests_passed": 905,
+      "tests_passed": 910,
       "warnings_as_errors": true
     },
     {
       "python": "3.12.3",
       "sqlite": "3.45.1",
-      "tests_passed": 905,
+      "tests_passed": 910,
       "warnings_as_errors": true
     }
   ],
@@ -167,11 +167,16 @@
     "source": {
       "issued": 12,
       "recorded": 11,
-      "revoked": 2,
+      "revoked": 8,
       "spent": 12,
       "verified": 6
     },
-    "synthetic": true
+    "synthetic": true,
+    "withdrawn_before_next_job": [
+      "reservation",
+      "regrant",
+      "release"
+    ]
   },
   "source_sha256": {
     "blackwell.py": "b8b6bc6a908757ade6c87cad81f61f4e3ed8ffc9e351095d62ef36f00e168a7c",
@@ -222,8 +227,8 @@
     "qa_enterprise.py": "42ddbe4d4e205e26ccbfda22a3f3de0f48a8ed34ec33ae5aa3a2de30935c1ed7",
     "qa_enterprise_recovery.py": "741425b9c586f7cb9c7a3ade14a4b688b950fe19bcccbeb50cd16ee38f6bf8c2",
     "qa_enterprise_transfer.py": "0d7e3d46867c404092fa3e1c617b562f9cda1f1bfa846154307402fc9b9fd1fa",
-    "qa_inventory_interop.py": "db6734d5d6251ba69aa82474ebcaff2d9a1e7f98e958190328721e6abf759800",
-    "qa_inventory_partner.py": "7bc7ab304db5246edb559eda803e43c2877b8eeb8bcdc79eae9e46eb5b9212df",
+    "qa_inventory_interop.py": "0f1c7ab11b9155a7de54f05a78334a9a3e307236009e7871364a6bde6bdde050",
+    "qa_inventory_partner.py": "f939fdf52ce427cb88c8c12fe20579aa4dcf985ba6eaf948c3f1ad242daa48a4",
     "qa_inventory_probe.py": "419f8b412efac8fa268c3954cbfd705151ccb5cee6dc0c2c40d1b09b2574ddd8",
     "qa_model_candidates.py": "c18e88fd8abf51603f52f1196db21d75507703b4a42f29b93fa52240edf8b313",
     "qa_office_pipelines.py": "68ac6f4c6ae1925a4da81e41a669b8a7fa4826afe0b6a9bab8d4b8a5b015bbdc",
@@ -244,7 +249,7 @@
     "test_prytaneia_enterprise.py": "c22d57fa879dd68d9fc9044745e34e6941db29a2d044701aa987f8f43d818269",
     "test_prytaneia_inventory_probe.py": "5ca40a72e07a393cb3f6a84a56a20f699fdeec746d44f00cdcc43c010b0d49db",
     "test_prytaneia_inventory_proof.py": "80aab79802f8466d8ed0098c600b18e1dd82bb326293d7d772ccec49bb40a615",
-    "test_prytaneia_inventory_source.py": "b895c3f3bcea5ee6217cf0ee16e3c456b15e45333a85d16f751411df245929c7",
+    "test_prytaneia_inventory_source.py": "502af367912fe30384b12088e9f98ac4299e13d57ac9c7c5c4cbca8d16c5ee70",
     "test_prytaneia_lineage.py": "d06a32bbae8691f8e3bba8ba8e2b6b127967d24b783ae5a46c3204caac9d1c98",
     "test_prytaneia_read_port.py": "1aea4705b445320a485597f9e060b85d18e9f3d3776a85d6a7ea506d675e33e0",
     "test_prytaneia_sessions.py": "47ea6635d4af7d9c8e42f0823207aacb99b9a7fd5c3a95492b2b8c6c803407ca",
