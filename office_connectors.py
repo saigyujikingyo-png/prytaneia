@@ -292,6 +292,24 @@ class _DriveRead:
         )
 
 
+INVENTORY_REVISION = "X-Prytaneia-Inventory-Revision"
+
+
+def inventory_revision(values):
+    """Accept exactly one positive signed-64-bit integer on the wire."""
+    if (
+        type(values) is not list
+        or len(values) != 1
+        or type(values[0]) is not str
+        or not re.fullmatch(r"[1-9][0-9]{0,18}", values[0])
+    ):
+        fail(502, "Missing inventory revision")
+    revision = int(values[0])
+    if revision >= 2**63:
+        fail(502, "Out-of-range inventory revision")
+    return revision
+
+
 class Inventory:
     """An operator-configured preview route with per-employee authority."""
 
@@ -346,7 +364,7 @@ class Inventory:
 
             lease = _authorize(self.issue, read, current)
             current()
-            path = "/api/inventory/availability/preview"
+            path = office_availability.PREVIEW_PATH
             headers = {"Authorization": "Bearer " + lease.credential}
             source = None
             if self.independent:
@@ -357,14 +375,9 @@ class Inventory:
                     current,
                     body=query.body.encode(),
                 ) as stream:
-                    values = stream.reply.headers.get_all(
-                        "X-Prytaneia-Inventory-Revision", []
+                    revision = inventory_revision(
+                        stream.reply.headers.get_all(INVENTORY_REVISION, [])
                     )
-                    if len(values) != 1 or not re.fullmatch(
-                        r"[1-9][0-9]{0,18}", values[0]
-                    ):
-                        fail(502, "Missing inventory revision")
-                    revision = int(values[0])
                     body = stream.read(MAX_JSON, final=True)
                 # Stable for this provider account and exact query across logins.
                 # Never compare different scopes of visibility against each other.

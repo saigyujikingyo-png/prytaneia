@@ -29,9 +29,9 @@ from qa_provider import Providers, Response, _server, certificate
 from qa_workweek import OP, apply, delegate, directory, handoff, initialize, select
 
 
-def enroll(app):
+def enroll(app, *, item=ITEM):
     """Adopt the existing synthetic project's exact memberships."""
-    client, source, version, target = initialize(app)
+    client, source, version, target = initialize(app, item=item)
     records = []
     for person in TEAM:
         if person != "qa":

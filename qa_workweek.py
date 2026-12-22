@@ -44,10 +44,10 @@ def apply(a, rows, nonce):
     return a.staff.apply(OP, rows, plan["pin"], nonce)
 
 
-def initialize(a):
+def initialize(a, *, item=ITEM):
     client = company(a)
     with loopback(a, client, None):
-        source, version, target = order(a, client)
+        source, version, target = order(a, client, item=item)
     for action in ("read", "discover", "edit", "publish", "grant"):
         a.rule("qa", source, "g:quality", action, True, None, "team-" + action)
     apply(a, [role("qa", "member1", keep=[source])], "start")
@@ -71,17 +71,17 @@ def select(a, actor, feed, scan, expected):
     return a.drive.select(actor, feed, scan, file, "select-" + scan)["run"]
 
 
-def delegate(a, token, source, target, *, desk=None):
+def delegate(a, token, source, target, *, desk=None, item=ITEM):
     if desk is None:
         desk = a.erp.workspace(
-            token, "factory", policy_revision="plan-1", catalog=ITEM.catalog
+            token, item.company, policy_revision="plan-1", catalog=item.catalog
         )
     return a.erp.delegate(
         desk,
         document=source,
         purpose="offer",
         view="inventory.available",
-        resource=ITEM.resource,
+        resource=item.resource,
         expires=a.now() + 240,
         target=target,
         slot="product",

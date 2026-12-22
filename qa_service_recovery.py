@@ -49,7 +49,7 @@ def store(root):
 
 
 @contextmanager
-def opened(root, client, routes):
+def opened(root, client, routes, *, item=ITEM):
     with store(root) as a:
         spaces = Workspaces(a, Issuer.load(root / "issuer.json"))
         port = ReadPort(
@@ -67,9 +67,9 @@ def opened(root, client, routes):
                 actor = spaces.for_host(session["session"])
                 desk = a.erp.workspace(
                     actor.token,
-                    "factory",
+                    item.company,
                     policy_revision="plan-1",
-                    catalog=ITEM.catalog,
+                    catalog=item.catalog,
                 )
                 yield a, port, actor, desk, server
             finally:

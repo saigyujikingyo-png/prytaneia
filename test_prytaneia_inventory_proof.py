@@ -192,6 +192,7 @@ class StockTests(unittest.TestCase):
             {HEADER: "+1"},
             {HEADER: "01"},
             {HEADER: "1 "},
+            {HEADER: str(2**63)},
             {HEADER: "9" * 20},
         ):
             self.header = headers

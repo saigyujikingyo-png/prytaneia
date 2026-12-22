@@ -1,0 +1,259 @@
+{
+  "scope": "Synthetic inventory only. Sample messages, detections without version headers and one local ten-desk loopback run per interpreter. No live backend.",
+  "base": "5622bc838b3da7461ac87990cf8aa42d82fc6f6a",
+  "schema": 14,
+  "not_run": [
+    "live enterprise credentials, client registration and source access",
+    "independent production audit service",
+    "external writes, reservation or delivery",
+    "real network and revocation timing",
+    "physical power failure",
+    "inference and target hardware"
+  ],
+  "runs": [
+    {
+      "python": "3.10.22",
+      "sqlite": "3.53.1",
+      "tests_passed": 910,
+      "warnings_as_errors": true
+    },
+    {
+      "python": "3.12.3",
+      "sqlite": "3.45.1",
+      "tests_passed": 910,
+      "warnings_as_errors": true
+    }
+  ],
+  "plan_sha256": "cd3fac9ffe39c25542bc48e7531f3f1133ae1b86eabbcc9efb85c7023e5a42cf",
+  "sample_sha256": "31cd1854fac5971158ec1bbb47388911da6b04621ad02a4fd0dc5e0de68a6b9a",
+  "report": {
+    "delegation": "NOT_RUN",
+    "independent_proof": "NOT_RUN",
+    "invalid_or_unstable": {},
+    "paired": 13,
+    "production": false,
+    "restored_same_bytes": true,
+    "results": {
+      "all_reserved": "review",
+      "debt": "comparable",
+      "exact": "comparable",
+      "excess": "comparable",
+      "fraction": "comparable",
+      "line": "review",
+      "no_sku": "review",
+      "only_line": "review",
+      "only_line_side": "review",
+      "other_unit": "review",
+      "reserved": "comparable",
+      "restored": "comparable",
+      "two_lots": "comparable"
+    },
+    "revision_gaps": [],
+    "wire": "PASS",
+    "withdrawal": "NOT_RUN"
+  },
+  "no_headers": {
+    "paired": 13,
+    "restored_same_bytes": true,
+    "results": {
+      "exact": "comparable",
+      "line": "review",
+      "no_sku": "review",
+      "other_unit": "review",
+      "fraction": "comparable",
+      "excess": "comparable",
+      "reserved": "comparable",
+      "restored": "comparable",
+      "all_reserved": "review",
+      "two_lots": "comparable",
+      "debt": "comparable",
+      "only_line": "review",
+      "only_line_side": "review"
+    },
+    "invalid_or_unstable": {},
+    "revision_gaps": [
+      "exact",
+      "line",
+      "no_sku",
+      "other_unit",
+      "fraction",
+      "excess",
+      "reserved",
+      "restored",
+      "all_reserved",
+      "two_lots",
+      "debt",
+      "only_line",
+      "only_line_side"
+    ],
+    "wire": "INCOMPLETE",
+    "delegation": "NOT_RUN",
+    "independent_proof": "NOT_RUN",
+    "withdrawal": "NOT_RUN",
+    "production": false
+  },
+  "control": {
+    "after": [],
+    "before": [
+      "editor",
+      "lead",
+      "qa"
+    ],
+    "cases": [
+      {
+        "case": "full",
+        "comparison": "compatible",
+        "status": 200
+      },
+      {
+        "case": "reserved",
+        "comparison": "conflict",
+        "status": 200
+      },
+      {
+        "case": "no_buckets",
+        "comparison": "unverified",
+        "status": 200
+      },
+      {
+        "case": "regrant_before_read",
+        "comparison": null,
+        "status": 403
+      },
+      {
+        "case": "regrant_before_proof",
+        "comparison": null,
+        "status": 403
+      },
+      {
+        "case": "reserved_then_restored",
+        "comparison": null,
+        "status": 403
+      },
+      {
+        "case": "reservation_before_proof",
+        "comparison": null,
+        "status": 403
+      },
+      {
+        "case": "changed_bytes",
+        "comparison": null,
+        "status": 502
+      },
+      {
+        "case": "no_revision",
+        "comparison": null,
+        "status": 502
+      },
+      {
+        "case": "overflow",
+        "comparison": null,
+        "status": 502
+      },
+      {
+        "case": "withdraw_after_proof",
+        "comparison": null,
+        "status": 403
+      },
+      {
+        "case": "fresh",
+        "comparison": "conflict",
+        "status": 200
+      }
+    ],
+    "desks": 10,
+    "office_previews": 4,
+    "production": false,
+    "source": {
+      "issued": 12,
+      "recorded": 11,
+      "revoked": 8,
+      "spent": 12,
+      "verified": 6
+    },
+    "synthetic": true,
+    "withdrawn_before_next_job": [
+      "reservation",
+      "regrant",
+      "release"
+    ]
+  },
+  "source_sha256": {
+    "blackwell.py": "b8b6bc6a908757ade6c87cad81f61f4e3ed8ffc9e351095d62ef36f00e168a7c",
+    "central.py": "b430ca4eda3fdb5a6e8601621e13d295c8506f40c7b5978858f3676b2b590371",
+    "inference.py": "a2075e626f8dbe1c507ba9d96f928e7f74cd0739a6984152438a114c0295183d",
+    "office_authority.py": "ee95225d0de06168d0625cbcdd8238561b7577091a704b0174b49d32bb7af415",
+    "office_availability.py": "921f3ef1cef810e66199234c1ce658ec0eea17e58b7d5468c81356d48af7ee3a",
+    "office_briefing.py": "444627a0d18fbcc327a92c4f6be1bacf90d2b595f5e1bd8146ed354c0de2a47d",
+    "office_comparisons.py": "b3224eefce5eb28c967734a52b703d45dc25389956497d0d1914c15b525c21a6",
+    "office_compute.py": "fce301de3b1530e3fa85e18241408d0684dee6d2cc293dedbddc0f48332f70bd",
+    "office_connectors.py": "5971440706233345abb29c193904d651876c4eda60fc77ae953cd03ccc4e9c64",
+    "office_contacts.py": "2ed21040ab004428024760a9229895998b13cd8011fd13f018841a3b94ac0fd1",
+    "office_coordination.py": "8a3c9ed1b4ee0e51ff1cce70893af2638b73c37130ce0de48b70993c3526a525",
+    "office_day.py": "cce1002b6abc47107d7f4fc2825a6d05c45128e25d665da01f198c0b1d6ca34d",
+    "office_delegation.py": "92ed01b98ae97cfe93b16b74f2f3b5ed0a9e3ad5bb745316bd8290e9d512ae74",
+    "office_document_worker.py": "c40bb19c79c9688da3b7906a64494dcade9599e7578e745de08d41dab76863b6",
+    "office_documents.py": "a24221f3b7b701850d16c1fa5e020d11fca2c4263b18965356174999b2b4f760",
+    "office_drafts.py": "42ccf938eaf03de6d62bfe87063e19e956ca2c976dc52ca8a9ff7794e459d1e1",
+    "office_drive.py": "c75725324058ba4db01479914e8e9a5274a51e4ac12461eb83832fcad4a614ac",
+    "office_erp.py": "397efef69ebfc4b8241c8e81d07fdcdd0b284a21303a60740e7541cbb7a1f232",
+    "office_fields.py": "417d734a4a19ecf1636efd855d159e5f415316ec6c27f3eb913aa10439fa4b7b",
+    "office_files.py": "366b0ad637e35f8002033b4fa43ad02fdc6ae5d4a06cc232815a1861be703823",
+    "office_flow.py": "f6f35a5ec00ad01f70908b1ba763bf9141be7faaa89ece41b3a7034f9921e8f4",
+    "office_followup.py": "938e0dd3d7cfff368b27ad62a07f1735e374c8619afee6b98239c1c247b5618f",
+    "office_https.py": "a79445d8eb8a4b9532191d361089913dece04c36b27e185dc9ce108621775374",
+    "office_identity.py": "82795113906094a27ad68ee5fccd80e14ac5c15f32ddf270c647aa42f06f9a4d",
+    "office_intake.py": "09448f43405c95c0687a5323a40c543e99f29ce92c817bebb8492eb33886e818",
+    "office_inventory_source.py": "d231b1b1fb90bdead16d7cafc5e7b125f552250cbfafc376d9f2081b20976191",
+    "office_kv.py": "32298cc8afeef4426023e0e72b30b09fe500c6fa616f56590a3f51bdd1733103",
+    "office_merge.py": "689564e3a19ae0360181205f59e604c2d3cd1c7dfb7e559e056b890350535454",
+    "office_models.py": "0411fbd3ad7cd06439024931358f6e4a5266c024a82cdba969e21209e4326a5a",
+    "office_read_port.py": "baf1f1e17eb1c61f9d2e6cce4f9279262b8ee6724eb9fdefae4b3b27014f7e0d",
+    "office_records.py": "a926e5f87adefa369b7d953b13aeed098c7920de87acdc2ba65f5a46f0f26f24",
+    "office_resident.py": "6cd9e47818c5ba6b036655f0dee3e6bcd46333c6d6af7e787b924eae7fd6f7ef",
+    "office_reviews.py": "17a59d38ce6ebed71d7b8652f79019a1575b064666986591a825800d27394af6",
+    "office_revocation.py": "bd68278ef6aa64f732071266515ea82afc9ab9e9d7aef5ead473f780c0cf1490",
+    "office_schema.py": "b4573b6d1b54949c4f303c214aa4550a15020c3a16032b9b3da11c277f4eb59f",
+    "office_security.py": "81e66b41f505f744ec0a06f437edaa7636c55fc82b0484765a4df808a8ce0a0a",
+    "office_shared.py": "002ae86d450709cc9338ceb27b5f784093d999263397514554484b9568b1fc87",
+    "office_staff.py": "5a7b511f0fa468610e8491eb8cc8d61fca963af8714df11d08946a0208d63a6b",
+    "office_storage.py": "0690520b8ff1d9ac050da89988da05e38d53f3c2b1e69f10608719f2acd9265a",
+    "office_tools.py": "bc5209674b9e38bd62ffc394910da4e2814c8790a1f0158d2dd4a9fc8a471498",
+    "office_web.py": "b7d59e8fb96befab52b79d90f27472f0eecf850b1d8c73b68c93657ee9331a71",
+    "office_wedrive.py": "ead547d9559f3fa69db2ad107cecb06b4ec465617687375ef5625f0384ce58fd",
+    "office_withdrawals.py": "db5f5cbfe550b263bab48e1756e43c88b90b1943087679ea8581b41053aef147",
+    "qa_backend.py": "9cdade905a881793d465b4d4c4e21aa2abb7d997d3f4f1f80d8b4a9555406db2",
+    "qa_coordination.py": "2e4a6192c9b68a46db7b0e697e3953b7d2440d94cd831adb0a4908195060db61",
+    "qa_enterprise.py": "42ddbe4d4e205e26ccbfda22a3f3de0f48a8ed34ec33ae5aa3a2de30935c1ed7",
+    "qa_enterprise_recovery.py": "741425b9c586f7cb9c7a3ade14a4b688b950fe19bcccbeb50cd16ee38f6bf8c2",
+    "qa_enterprise_transfer.py": "0d7e3d46867c404092fa3e1c617b562f9cda1f1bfa846154307402fc9b9fd1fa",
+    "qa_inventory_interop.py": "0f1c7ab11b9155a7de54f05a78334a9a3e307236009e7871364a6bde6bdde050",
+    "qa_inventory_partner.py": "f939fdf52ce427cb88c8c12fe20579aa4dcf985ba6eaf948c3f1ad242daa48a4",
+    "qa_inventory_probe.py": "419f8b412efac8fa268c3954cbfd705151ccb5cee6dc0c2c40d1b09b2574ddd8",
+    "qa_model_candidates.py": "c18e88fd8abf51603f52f1196db21d75507703b4a42f29b93fa52240edf8b313",
+    "qa_office_pipelines.py": "68ac6f4c6ae1925a4da81e41a669b8a7fa4826afe0b6a9bab8d4b8a5b015bbdc",
+    "qa_order_signals.py": "18298757b89b06a2d93b1f7bf672bed97c229c30ec70a0129d1d1700228cc8c6",
+    "qa_pipeline_documents.py": "fc0580d6b5b17645d1a0c5223b1226880585a4560127c0df61437927eab2e463",
+    "qa_pipeline_inputs.py": "f794fed29b8fd404ae65da07fc31f99ecd19e7e71b861f2218ce7f28d11cca7e",
+    "qa_pipeline_recovery.py": "23b7fa325d4e4e9edbf0d1095b436a75ec60c006e9e9db69e4c5a9870215a863",
+    "qa_provider.py": "4897f2074aab15c4c2a1224782e1f8e358afedaf7417232ead1f6537412e01b9",
+    "qa_service_recovery.py": "1280c74259d8dd563da465b8de3c679f1d9ab4f6e53eaf781a450b89395584a8",
+    "qa_service_sources.py": "6a3117661717244d9f05d4bcdd7948abfae077bdad6d0bdab2f8fd85d1953017",
+    "qa_service_transfer.py": "a6cc86b8a2ae855df4883c6d3d0493812e4c098ff3b3fa3fdb307554eb9bbc99",
+    "qa_shared_work.py": "ce074a64442dd9d4e30a6bac2ab3362b8732f45e8a2b882a4cb9affea3e8de39",
+    "qa_tp2_snapshot.py": "fb26960b98a97d414d2ae5b4a73fcef3b38d629230f32315ffcca08e58940d95",
+    "qa_upgrade.py": "fbc8776349829302bbe706871b2f83795a1fb34472646dffa967e0bb70739051",
+    "qa_workweek.py": "16b569f4c1ce890a783cd21c899cc48f064d42ff2a82effb777fed0a0ad20f6d",
+    "qa_workweek_recovery.py": "bccbd8b19ded14d1cebab8e14e93016c8a88f4456582f984894fdf8ffef64228",
+    "test_alpha_files.py": "f24b958e87bf3d07fd2f4b55902410b612a84fe98a9ad266f4de7fd6ab0b6062",
+    "test_prytaneia_enterprise.py": "c22d57fa879dd68d9fc9044745e34e6941db29a2d044701aa987f8f43d818269",
+    "test_prytaneia_inventory_probe.py": "5ca40a72e07a393cb3f6a84a56a20f699fdeec746d44f00cdcc43c010b0d49db",
+    "test_prytaneia_inventory_proof.py": "80aab79802f8466d8ed0098c600b18e1dd82bb326293d7d772ccec49bb40a615",
+    "test_prytaneia_inventory_source.py": "502af367912fe30384b12088e9f98ac4299e13d57ac9c7c5c4cbca8d16c5ee70",
+    "test_prytaneia_lineage.py": "d06a32bbae8691f8e3bba8ba8e2b6b127967d24b783ae5a46c3204caac9d1c98",
+    "test_prytaneia_read_port.py": "1aea4705b445320a485597f9e060b85d18e9f3d3776a85d6a7ea506d675e33e0",
+    "test_prytaneia_sessions.py": "47ea6635d4af7d9c8e42f0823207aacb99b9a7fd5c3a95492b2b8c6c803407ca",
+    "test_prytaneia_transfers.py": "0dc3b3d89c64134f006d8d262b409d551442597c3ab32cd5c6db6b534f37b071",
+    "test_prytaneia_withdrawals.py": "8c5b91b842789c77071a5aa6de3a46e2016e8924524b4b351885547348a88437"
+  }
+}
