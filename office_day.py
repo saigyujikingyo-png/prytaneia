@@ -10,7 +10,7 @@ from office_briefing import ACTION_LIMIT, _fingerprint
 from office_files import fail, finite
 
 
-def _order(items, links, shared, expiring):
+def _order(items, links, shared, expiring, *, stock=None):
     """Coalesce only identical work. Preserve every underlying cue for inspection."""
     by_ref = {i["ref"]: i for i in items}
     if len(by_ref) != len(items):
@@ -27,6 +27,19 @@ def _order(items, links, shared, expiring):
                 key = row["doc"], row["comparison"]
                 if key in comparisons:
                     groups[comparisons[key]] = ref
+    # A group can cover an existing single ERP shortage. Keep the individual
+    # link in the agenda. Never fold in an unrelated slot or a delivery repair.
+    by_input = {
+        (job["doc"], job["slot"]): ref
+        for ref, detail in (stock or {}).items()
+        for job in detail["jobs"]
+    }
+    if by_input:
+        for item in items:
+            if item["action"] == "coordinate" and len(item.get("affected", ())) == 1:
+                match = by_input.get((item["doc"], item["affected"][0]))
+                if match:
+                    groups[item["ref"]] = match
     assignments = {
         draft: ref for ref, draft in links.items() if "assignment" in by_ref[ref]
     }
@@ -121,7 +134,9 @@ class ShiftPreparation:
                 )
         return sorted(result, key=lambda x: x["expires"])
 
-    def _day(self, actor, return_at, *, ahead=False, shared_details=None):
+    def _day(
+        self, actor, return_at, *, ahead=False, shared_details=None, stock_details=None
+    ):
         # Caller holds the authority lock. Even on a warm read the current
         # view and its permissions must match before using the saved order.
         mark = self._mark(actor)
@@ -129,8 +144,13 @@ class ShiftPreparation:
             return_at = mark["return_at"]
         links, deadlines = {}, {}
         details = {} if shared_details is None else shared_details
+        stock = {} if stock_details is None else stock_details
         view, _ = self._brief(
-            actor, shared_details=details, links=links, deadlines=deadlines
+            actor,
+            shared_details=details,
+            links=links,
+            deadlines=deadlines,
+            stock_details=stock,
         )
         future = return_at is not None and self.now() < return_at
         extras = self._expiring(actor, return_at) if future else []
@@ -153,7 +173,9 @@ class ShiftPreparation:
         if old and old[0] == revision:
             agenda = json.loads(old[1])
         else:
-            agenda = _order(view["items"] + extras, links, details, set(expiring))
+            agenda = _order(
+                view["items"] + extras, links, details, set(expiring), stock=stock
+            )
         if ahead:
             # Memory holds opaque links and priority labels only. A fresh
             # login never receives a cached field, title, permission or body.

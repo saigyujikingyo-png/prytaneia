@@ -372,6 +372,7 @@ These projections require document discovery at each end. Coordinators must be r
 - `work` contains the personal flow for this job.
 - `source` contains one route for this specific source duty.
 - `shared` contains visible job and comparison identifiers for individual `flow.get` calls. Use `shared.get` separately for quantities.
+- `inventory` resolves a `coordinate` item marked `inventory="combined_shortfall"`. The item gives the number of orders. The trace includes `jobs` (one `doc` and `slot` per target), positive decimal-string `shortfall`, `unit`, `preview_only=true` and `operation="flow.get"`. Request each flow separately for current contacts. No authority to reserve, release, assign, send or follow up accompanies the ref.
 - `intake` contains a summary and points to `space.list`. It has no file names or item keys.
 
 ### Previewing the effect of publication
@@ -439,9 +440,11 @@ The [employee login and read contract](../prytaneia/enterprise-workspace.md) is 
 | Command | JSON body | Successful result |
 | --- | --- | --- |
 | `workspace.open` | `{}` | `session`, `principal`, `staff_revision` and `expires` in Unix seconds. Repeating a current admission returns the same binding. |
-| `workspace.jobs` | `{}` | `jobs` lists this login's outstanding read offers. An entry contains `job`, `run`, `operation` (`directory`, `file` or `inventory`), `expires`, `scope` (null except for inventory) and the maximum `steps` for that offer. |
-| `workspace.read` | `{"job":"<handle>"}` | The claimed entry. The scope and run identify where to check the result. The employee cannot set parameters, increase a budget or approve a new attempt. |
+| `workspace.jobs` | `{}` | `jobs` lists this login's outstanding read offers. An entry contains `job`, `run`, `operation` (`directory`, `file` or `inventory`), `expires`, `scope` (null except for inventory) and the maximum `steps` for that offer. An opt-in inventory job also carries `stock_review`. |
+| `workspace.read` | `{"job":"<handle>"}` plus `"accept_stock":"<pin>"` only for a joint review | The claimed entry. The scope and run identify where to check the result. The employee cannot set parameters, increase a budget or approve a new attempt. |
 | `workspace.close` | `{}` | `{"closed":true}` for this login. Later requests using that grant fail. |
+
+For a [combined stock review](../prytaneia/stock-groups.md), show `stock_review.use` (`combined_shortfall`), `team` and `discloses` (`targets`, `shortfall`, `unit`) to the operator before each read. Use that job's `stock_review.pin` as `accept_stock` only on explicit acceptance. The value binds this login, job and set. It conveys no right to other employees' records. A missing or mismatched confirmation returns 409 before claim. Supplying one to an ordinary job returns 400. The server never upgrades a previous single read.
 
 `workspace.jobs` and `workspace.read` require an installed [trusted read port](../../office_read_port.py). A job is consumed on claim even on interruption. Rechecking a claimed, unknown or foreign handle yields 404. An expired or changed source may also yield 403 or 409. For an incomplete or missing response check `drive.status` or `erp.check` before taking any further action. A successful step may leave work pending. It never publishes the file, changes stock or authorizes an external effect.
 
@@ -449,7 +452,7 @@ No successful result is cached for authentication. A service outage can return 5
 
 ### Subscribed employee sessions
 
-An issuer configured with `revocation_stream` adds a [withdrawal check and independent inventory proof](../prytaneia/service-recovery.md) to the same four commands. No new employee routes or request fields are required. Only the trusted operator configures these services. Do not send provider URLs, approval material or withdrawal notices to the employee API.
+An issuer configured with `revocation_stream` adds a [withdrawal check and independent inventory proof](../prytaneia/service-recovery.md) to the same four commands. Ordinary reads keep their existing request fields. Only the trusted operator configures these services. Do not send provider URLs, approval material or withdrawal notices to the employee API.
 
 - A failed owner synchronization invalidates existing in-process admissions and unclaimed offers. After recovery, repeat `workspace.open` with a valid credential. A withdrawn session remains denied even when token inspection still reports active. Recheck status before requesting a fresh job.
 - A preview may be rejected for missing rights, mismatched evidence, a lower or disputed version, or an unavailable service. A 409 on a disputed inventory revision calls for a higher confirmed revision. A 502 or 503 provides no usable stock confirmation. No status code makes the claimed offer reusable.

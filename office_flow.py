@@ -166,8 +166,10 @@ class WorkFlow:
         def resolve():
             if return_at is not None and return_at <= self.now():
                 fail(409, "Return time passed")
-            details = {}
-            day = self._day(actor, return_at, shared_details=details)
+            details, stock = {}, {}
+            day = self._day(
+                actor, return_at, shared_details=details, stock_details=stock
+            )
             if day["revision"] != revision:
                 fail(409, "Refresh the workday")
             item = next(
@@ -186,6 +188,8 @@ class WorkFlow:
                     operation="space.list",
                     summary=day["briefing"]["intake"],
                 )
+            if "inventory" in item:
+                return stock[ref]
             if "shared" in item:
                 # Give only the already authorized jobs. Expand one diagram
                 # at a time. No merged contact list or field values.

@@ -41,6 +41,8 @@ git ls-remote origin HEAD
 
 [员工登录与授权取件](enterprise-workspace.md)沿用同一个 Office Git 账本。在本机合成组织内可以验证每次访问的身份、一次一件的批准、来源撤回后的待办变化和大文件断点恢复。生产租户未接入。
 
+[跨订单库存联查](stock-groups.md)把不同文件里的订单与同一份可用库存对齐。两笔分别要 30 kg 和 20 kg，单看都够，合计短缺 8 kg。签发方、各单经办人和接收团队分别受权。任一依据失效，合计提醒撤下，其他仍有权的单据继续工作。
+
 [库存来源端验收](inventory-interop.md)把报文能否解读、员工是否有权和版本是否仍然有效分开核对。附[合成报文读者](../../qa_inventory_probe.py)和[十人演练](../../qa_inventory_interop.py)。真实租户尚未接入。
 
 [断网恢复和库存核验](service-recovery.md)演示停机时补收撤权、恢复个人工作区、核对两份库存记录以及大文件传输中途失权。包括十人待办变化、对接协议和[合成样本](service-samples.json)。

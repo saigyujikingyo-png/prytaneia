@@ -416,6 +416,19 @@ def dispatch(a, actor, op, p, sink, *, login=None):
     return fn(actor, **p)
 
 
+def _stock_output(op, result):
+    # A verified original can disappear on disk without a ledger write.
+    # Reuse the visible-view check at headers and each chunk, never the
+    # upstream inventory request. No extra traversal on ordinary workdays.
+    if op == "workday.trace":
+        return result.get("kind") == "inventory"
+    if op == "workday.get":
+        result = result["briefing"]
+    elif op != "briefing":
+        return False
+    return any("inventory" in item for item in result["items"])
+
+
 def stamp(a, op=None):
     # Cheap fail-closed response fence, conservative when an unrelated record changes.
     with a.cv:
@@ -734,6 +747,7 @@ class Handler(JsonHandler):
                 a.drive.login.reset(drive_binding)
                 a._session_check.reset(binding)
 
+            stock_output = _stock_output(op, result)
             unchanged = result.unchanged if isinstance(result, Attachment) else None
 
             def guard():
@@ -787,7 +801,7 @@ class Handler(JsonHandler):
                         if selected != result:
                             fail(409, "File authority changed")
                         unchanged = selected.unchanged
-                    elif receipt_scope() != current:
+                    elif stock_output or receipt_scope() != current:
                         # A long poll may have waited across many commits.
                         # Only release the exact view still visible to this
                         # session. A co-worker's unrelated commit is silent.

@@ -10,6 +10,7 @@ from office_files import fail, finite, key, sha
 from office_https import origin
 from office_identity import ConfidentialClient
 from office_wedrive import CHUNK, digest
+from office_stock_groups import Consent, Group, plan as stock_plan
 
 ACCESS = "urn:ietf:params:oauth:token-type:access_token"
 EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange"
@@ -28,7 +29,7 @@ class InventoryVerifier(ConfidentialClient):
         origin(resource)
         self.resource = resource
 
-    def confirm(self, read, binding, check):
+    def confirm(self, read, binding, check, *, group=None):
         if (
             read.audience != self.resource
             or set(binding) != {"session", "attempt", "request_sha256"}
@@ -41,9 +42,13 @@ class InventoryVerifier(ConfidentialClient):
             resource=self.resource,
             arguments_sha256=sha(read.arguments.encode()),
         )
+        extra = {"revision", "response_sha256", "valid_until"}
+        if group is not None:
+            request["group_sha256"] = group.pin
+            extra.update(("balance_sha256", "demand_sha256"))
         proof = self._post("/prytaneia/inventory-proof", request, check)
         if (
-            set(proof) != set(request) | {"revision", "response_sha256", "valid_until"}
+            set(proof) != set(request) | extra
             or any(proof[k] != v for k, v in request.items())
             or type(proof["revision"]) is not int
             or not 0 < proof["revision"] < 2**63
@@ -54,6 +59,11 @@ class InventoryVerifier(ConfidentialClient):
             digest(proof["response_sha256"]),
             proof["revision"],
             finite(proof["valid_until"]),
+            Consent(
+                group, digest(proof["balance_sha256"]), digest(proof["demand_sha256"])
+            )
+            if group is not None
+            else None,
         )
 
 
@@ -67,6 +77,21 @@ class Job:
     steps: int
     scope: str | None
     item: Item | None
+    group: Group | None = None
+
+    def review(self, handle):
+        # Consent belongs to one employee offer. No common identifier is
+        # shared between employees, and no other order is named here.
+        return dict(
+            use="combined_shortfall",
+            team=self.group.team,
+            discloses=["targets", "shortfall", "unit"],
+            pin=sha(
+                encode(
+                    ["stock.accept.v1", self.session, handle, self.group.pin]
+                ).encode()
+            ),
+        )
 
     def view(self, handle):
         return dict(
@@ -76,6 +101,7 @@ class Job:
             expires=self.until,
             scope=self.scope,
             steps=self.steps,
+            **({"stock_review": self.review(handle)} if self.group else {}),
         )
 
 
@@ -132,6 +158,8 @@ class _Exchange:
             arguments_sha256=sha(read.arguments.encode()),
             until=min(read.until, self.job.until),
         )
+        mode = {"group_sha256": self.job.group.pin} if self.job.group else {}
+        context.update(mode)
         if port.workspaces.sync is not None:
             # Give the owner a revocation handle, never a capability to grant.
             if self.job.scope:
@@ -165,6 +193,7 @@ class _Exchange:
             or reply
             != dict(
                 **correlation,
+                **mode,
                 access_token=token,
                 token_type="Bearer",
                 issued_token_type=ACCESS,
@@ -184,7 +213,9 @@ class _Exchange:
         if not self.last or self.last["request_sha256"] != read.fingerprint:
             raise PermissionError("Unbound inventory observation")
         if self.port.verifier is not None:
-            proof = self.port.verifier.confirm(read, self.last, self._check)
+            proof = self.port.verifier.confirm(
+                read, self.last, self._check, group=self.job.group
+            )
             self.port.workspaces.sync.refresh()
             self._check()
             return proof
@@ -290,8 +321,32 @@ class ReadPort:
             operation = "inventory"
         return r, operation, until
 
+    def stock_plan(self, team, orders):
+        """Trusted host only. Independently authorize each member before using it."""
+        return stock_plan(self, team, orders)
+
+    def offer_stock(self, group, orders):
+        """Install the whole approved set atomically. Reads stay independent."""
+        with self.app.cv:
+            if type(group) is not Group or self.stock_plan(group.team, orders) != group:
+                fail(409, "Review the exact group again")
+            prior = set(self._pending)
+            try:
+                return tuple(
+                    self._offer(ref, run, scope=scope, item=item, group=group)
+                    for ref, run, scope, item in orders
+                )
+            except BaseException:
+                # Do not revive entries that expired or lost authorization.
+                for handle in self._pending.keys() - prior:
+                    del self._pending[handle]
+                raise
+
     def offer(self, ref, run, *, scope=None, item=None, steps=None):
         """Trusted host only. The host supplies the sealed original and item."""
+        return self._offer(ref, run, scope=scope, item=item, steps=steps)
+
+    def _offer(self, ref, run, *, scope, item, steps=None, group=None):
         with self.app.cv:
             session = self.workspaces.for_host(ref)
             r, operation, until = self._source(session, run, scope, item)
@@ -316,7 +371,11 @@ class ReadPort:
                 fail(409, "No active transfer")
             if scope is not None and self.app.erp._authorized(scope)[1].preview:
                 fail(409, "Preview already used")
-            job = Job(ref, run, r["revision"], operation, until, steps, scope, item)
+            if group is not None:
+                group.check(self.app, scope, run, item, r)
+            job = Job(
+                ref, run, r["revision"], operation, until, steps, scope, item, group
+            )
             for handle, old in list(self._pending.items()):
                 same = (old.session, old.run, old.scope) == (ref, run, scope)
                 if self.app.now() >= old.until or (
@@ -344,6 +403,8 @@ class ReadPort:
             if session.ref != job.session or self.app.now() >= job.until:
                 fail()
             r, _, until = self._source(session, job.run, job.scope, job.item)
+            if job.group:
+                job.group.check(self.app, job.scope, job.run, job.item, r)
             if (
                 until != job.until
                 or r["state"] in ("cancelled", "retired", "blocked")
@@ -383,13 +444,22 @@ class ReadPort:
     def dispatch(self, session, bearer, op, data):
         if op == "workspace.jobs" and data == {}:
             return self.jobs(session)
-        if op != "workspace.read" or type(data) is not dict or set(data) != {"job"}:
+        if (
+            op != "workspace.read"
+            or type(data) is not dict
+            or set(data) not in ({"job"}, {"job", "accept_stock"})
+        ):
             fail(400, "Expected one approved read")
         handle = ident(data["job"])
         with self.app.cv:
             job = self._pending.get(handle)
             if not job or job.session != session.ref:
                 fail()
+            if job.group:
+                if data.get("accept_stock") != job.review(handle)["pin"]:
+                    fail(409, "Confirm this stock review before reading")
+            elif "accept_stock" in data:
+                fail(400, "No stock review on this job")
             self._pending.pop(handle)
             self.check(session, job, initial=True)
         request = _Exchange(self, session, job, bearer)

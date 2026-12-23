@@ -426,3 +426,7 @@ Use [the service recovery guide](../prytaneia/service-recovery.md) for the proto
 ### Before enabling inventory reads
 
 Use [the provider checks](../prytaneia/inventory-interop.md) with synthetic fixtures first. A format pass does not authorize a connection. Require owner-approved exchange, a single-use credential, a stable response and a monotonic source revision in one snapshot, independent verification and ordered withdrawals. Never log bearer tokens or forward a browser session as a substitute. Keep the integration disabled if any requirement is missing. Retain the order and resume with a new authorized job after reconciliation. No Office migration is needed for these checks.
+
+### Combining inventory demands
+
+Leave joint reviews disabled until the owner can independently authorize the exact set, identify one common balance and assign a unique demand identity per outstanding line. [Host setup and tests](../prytaneia/stock-groups.md) use a local synthetic provider. The ordinary service launcher installs no such provider. Allow only explicit joint offers through the trusted host, with synchronized withdrawals and an independent verifier. On partial failure or a stale link, refresh permissions and inspect personal receipts. Do not replay an uncertain claim. Closing the workspace removes its current participation. An operator must obtain fresh grants and new confirmations for a new calculation.

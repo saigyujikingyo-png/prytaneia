@@ -15,6 +15,7 @@ from central import encode, ident, integer
 from office_erp import _validate_value
 from office_files import fail, finite, sha
 from office_wedrive import digest, read_json
+from office_stock_groups import Consent, checked_line
 
 
 PREVIEW_PATH = "/api/inventory/availability/preview"
@@ -59,6 +60,7 @@ class Snapshot:
     body: bytes
     check_source: Callable[[], None] | None = None
     authority: str | None = None
+    consent: Consent | None = None
 
 
 _KEYS = set(
@@ -245,24 +247,22 @@ class Source:
     event: int
     stamp: tuple[int, int, int, int]
 
-    def verify(self, app, grant):
-        """Every later use, including handover, must still have both rights."""
+    @classmethod
+    def current(cls, app, grant, run):
+        """Read only the current metadata, including the immutable file identity."""
         # The receiving coordinator can check evidence liveness only. The
         # source login stays on the issuer side and no raw material is returned.
         issuer = app.erp._desk(grant.workspace).login
-        r, f, _, _ = app.drive._job(grant.access.principal, self.run, issuer=issuer)
+        r, f, _, _ = app.drive._job(grant.access.principal, run, issuer=issuer)
         rule = app.erp._rule(grant)
         current = app._latest_field(
             grant.access.version, rule["topic"], metadata_only=True
         )
         if (
-            f["scan"] != self.scan
-            or r["state"] != "complete"
+            r["state"] != "complete"
             or not r["item"]
-            or _mark(app, r["pin"], r["bytes"]) != self.stamp
             or not current
             or not current["confirmed"]
-            or current["id"] != self.event
         ):
             fail(409, "Source or confirmed field changed")
         if not app.one(
@@ -272,13 +272,23 @@ class Source:
             (
                 grant.access.principal,
                 r["item"],
-                "drive:" + self.run,
+                "drive:" + run,
                 app.now(),
                 r["pin"],
                 r["bytes"],
             ),
         ):
             fail(409, "No longer available")
+        return cls(run, f["scan"], current["id"], _mark(app, r["pin"], r["bytes"])), r[
+            "pin"
+        ]
+
+    def verify(self, app, grant):
+        """Check the same source before a peer claims work and after a read."""
+        live, original = self.current(app, grant, self.run)
+        if live != self:
+            fail(409, "Source or confirmed field changed")
+        return original
 
 
 def _prepare(app, token, scope, run, item):
@@ -348,7 +358,7 @@ def _prepare(app, token, scope, run, item):
     return bound, query, min(f["expires"], a.expires), r["pin"], r["bytes"]
 
 
-def _record(app, actor, run, grant, query, reply, verified):
+def _record(app, actor, run, grant, query, reply, verified, stock=None):
     """Advance the inventory reference or persist a contradiction.
 
     A recheck of identical evidence leaves previous live comparisons intact.
@@ -364,6 +374,8 @@ def _record(app, actor, run, grant, query, reply, verified):
         event=grant.preview.event,
         verified=verified,
     )
+    if stock is not None:
+        entry["stock_group"] = stock.audit()
     head = None
     if reply.authority is not None:
         entry["authority"] = digest(reply.authority)
@@ -416,6 +428,9 @@ def check(app, token, scope, run, item, read):
                     fail(409, "Comparison superseded")
         reply = read(query)
         projection = project(query, reply)
+        stock = None
+        if projection is not None and reply.consent is not None:
+            stock = checked_line(grant, scope, query, reply, digest)
         with app.cv:
             _, live = erp._authorized(scope)
             if live is not grant or not app.now() < finite(reply.valid_until) <= until:
@@ -425,13 +440,13 @@ def check(app, token, scope, run, item, read):
                 app.need(actor, grant.access.document, "read", "publish")
                 app._valid_until(reply.valid_until)
                 receipt, disputed = _record(
-                    app, actor, run, grant, query, reply, projection is not None
+                    app, actor, run, grant, query, reply, projection is not None, stock
                 )
             # Persist a verified contradiction before refusing the current read.
             if disputed:
                 fail(409, "Inventory changed under same revision")
             if receipt is not None:
-                grant = replace(grant, inventory_receipt=receipt)
+                grant = replace(grant, inventory_receipt=receipt, stock=stock)
                 erp._grants[scope] = grant
             erp.post(
                 *grant.channel,

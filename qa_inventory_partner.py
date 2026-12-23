@@ -1,6 +1,6 @@
 """A disposable *provider-owned* synthetic store for the interoperability test.
 
-The three tables below belong only to this fixture. No Office tables, employee
+These tables belong only to this fixture. No Office tables, employee
 credentials, business connections, external endpoints or long-lived secrets.
 """
 
@@ -13,7 +13,7 @@ import time
 
 from central import encode
 from office_files import sha
-from office_inventory_source import Authority, Observation, Permit, bind
+from office_inventory_source import Authority, GroupRight, Observation, Permit, bind
 
 
 def _present(row):
@@ -23,7 +23,7 @@ def _present(row):
 
 
 class Book:
-    """One synthetic employee, one approved query and one stock revision stream."""
+    """One fixture with independent employee rights and a common withdrawal log."""
 
     def __init__(self, path, *, clock=time.time):
         self.path = path
@@ -46,11 +46,14 @@ class Book:
             )
             db.execute("""CREATE TABLE leases(
                 token_hash TEXT PRIMARY KEY, attempt TEXT UNIQUE, handle TEXT UNIQUE,
-                permit TEXT, spent INTEGER DEFAULT 0,
+                permit TEXT, source INTEGER NOT NULL, spent INTEGER DEFAULT 0,
                 withdrawal INTEGER UNIQUE CHECK(withdrawal>0))""")
             db.execute("""CREATE TABLE observations(
                 attempt TEXT PRIMARY KEY, revision INTEGER, response_hash TEXT,
                 seen REAL, valid REAL, confirmed INTEGER DEFAULT 0)""")
+            db.execute(
+                "CREATE TABLE consents(handle TEXT PRIMARY KEY, approval TEXT NOT NULL)"
+            )
 
     @staticmethod
     def _withdraw(db, handles):
@@ -66,21 +69,39 @@ class Book:
                 ).rowcount
             )
 
-    def change(self, body):
+    def change(self, body, *, source=1):
         with self.transaction() as db:
-            db.execute("UPDATE source SET revision=revision+1, body=?", (body,))
-            rows = db.execute("""SELECT handle FROM leases JOIN observations USING(attempt)
-                WHERE confirmed AND withdrawal IS NULL ORDER BY leases.rowid""").fetchall()
+            _present(
+                db.execute(
+                    "UPDATE source SET revision=revision+1, body=? WHERE id=?",
+                    (body, source),
+                ).rowcount
+            )
+            rows = db.execute(
+                """SELECT handle FROM leases JOIN observations USING(attempt)
+                WHERE source=? AND confirmed AND withdrawal IS NULL ORDER BY leases.rowid""",
+                (source,),
+            ).fetchall()
             self._withdraw(db, [handle for (handle,) in rows])
 
-    def authorize(self, right):
+    def authorize(self, right, *, source=1):
         replacement = encode(asdict(right)) if right else None
         with self.transaction() as db:
-            if db.execute("SELECT authority FROM source").fetchone()[0] == replacement:
+            if (
+                _present(
+                    db.execute(
+                        "SELECT authority FROM source WHERE id=?", (source,)
+                    ).fetchone()
+                )[0]
+                == replacement
+            ):
                 return
-            db.execute("UPDATE source SET authority=?", (replacement,))
+            db.execute(
+                "UPDATE source SET authority=? WHERE id=?", (replacement, source)
+            )
             rows = db.execute(
-                "SELECT handle FROM leases WHERE withdrawal IS NULL ORDER BY rowid"
+                "SELECT handle FROM leases WHERE source=? AND withdrawal IS NULL ORDER BY rowid",
+                (source,),
             ).fetchall()
             self._withdraw(db, [handle for (handle,) in rows])
 
@@ -101,23 +122,45 @@ class Book:
         return [handle for _, handle in rows]
 
     @staticmethod
-    def _current(db):
-        raw = db.execute("SELECT authority FROM source").fetchone()[0]
+    def _current(db, source=1):
+        raw = _present(
+            db.execute("SELECT authority FROM source WHERE id=?", (source,)).fetchone()
+        )[0]
         return Authority(**json.loads(_present(raw)))
 
-    def issue(self, fields):
+    @staticmethod
+    def _group(db, handle, source):
+        row = db.execute(
+            "SELECT approval FROM consents WHERE handle=?", (handle,)
+        ).fetchone()
+        if not row:
+            return None
+        group = GroupRight(**json.loads(row[0]))
+        revision = db.execute(
+            "SELECT revision FROM source WHERE id=?", (source,)
+        ).fetchone()
+        _present(_present(revision)[0] == group.revision)
+        return group
+
+    def issue(self, fields, *, source=1):
         """After caller authentication. Duplicate attempts and handles are terminal."""
         token = secrets.token_urlsafe(32)
         with self.transaction() as db:
-            permit = bind(self._current(db), fields, now=self.clock())
+            permit = bind(
+                self._current(db, source),
+                fields,
+                now=self.clock(),
+                group_for=lambda handle: self._group(db, handle, source),
+            )
             try:
                 db.execute(
-                    "INSERT INTO leases(token_hash,attempt,handle,permit) VALUES(?,?,?,?)",
+                    "INSERT INTO leases(token_hash,attempt,handle,permit,source) VALUES(?,?,?,?,?)",
                     (
                         sha(token.encode()),
                         permit.attempt,
                         permit.inventory_scope,
                         encode(asdict(permit)),
+                        source,
                     ),
                 )
             except sqlite3.IntegrityError:
@@ -138,20 +181,25 @@ class Book:
             after_claim()
         with self.transaction() as db:
             row = db.execute(
-                "SELECT permit FROM leases WHERE token_hash=? AND spent=1 AND withdrawal IS NULL",
+                "SELECT permit,source FROM leases WHERE token_hash=? AND spent=1 AND withdrawal IS NULL",
                 (credential,),
             ).fetchone()
             grant = Permit(**json.loads(_present(row)[0]))
-            grant.question(self._current(db), method, path, body, now=self.clock())
-            revision, raw = db.execute("SELECT revision,body FROM source").fetchone()
+            current = self._current(db, row[1])
+            group = self._group(db, grant.inventory_scope, row[1])
+            grant.question(current, method, path, body, now=self.clock(), group=group)
+            revision, raw = db.execute(
+                "SELECT revision,body FROM source WHERE id=?", (row[-1],)
+            ).fetchone()
             now = self.clock()
             event = grant.observe(
-                self._current(db),
+                current,
                 body,
                 raw,
                 revision=revision,
                 now=now,
                 valid_until=min(grant.expires - 1, now + 30),
+                group=group,
             )
             db.execute(
                 "INSERT INTO observations VALUES(?,?,?,?,?,0)",
@@ -170,17 +218,23 @@ class Book:
         # answer may come from the client or the serving connection.
         with self.transaction() as db:
             row = db.execute(
-                """SELECT l.permit, o.revision,o.response_hash,o.seen,o.valid
+                """SELECT l.permit, o.revision,o.response_hash,o.seen,o.valid,l.source
                      FROM leases l JOIN observations o USING(attempt)
                     WHERE l.attempt=? AND l.spent AND l.withdrawal IS NULL AND NOT o.confirmed""",
                 (fields.get("attempt"),),
             ).fetchone()
             permit = Permit(**json.loads(_present(row)[0]))
-            observed = Observation(permit, *row[1:])
-            current = self._current(db)
-            revision, raw = db.execute("SELECT revision,body FROM source").fetchone()
+            observed = Observation(permit, *row[1:5])
+            current = self._current(db, row[-1])
+            revision, raw = db.execute(
+                "SELECT revision,body FROM source WHERE id=?", (row[-1],)
+            ).fetchone()
             proof = observed.proof(
-                current, fields, now=self.clock(), current_revision=revision
+                current,
+                fields,
+                now=self.clock(),
+                current_revision=revision,
+                group=self._group(db, permit.inventory_scope, row[-1]),
             )
             _present(sha(raw) == proof["response_sha256"])
             db.execute(

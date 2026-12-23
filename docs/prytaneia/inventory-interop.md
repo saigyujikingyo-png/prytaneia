@@ -93,7 +93,7 @@ def retain(name, sent_bytes, status, received_bytes, headers):
 
 ## 三、在干净目录复验
 
-在仓库根执行。需要 Linux、Python 3.10 以上和支持 `req -addext` 的 OpenSSL 命令行。仅启动本地回环服务。临时目录保留本次合成文件。程序摘要和无身份信息的结果存于[合成底稿](inventory-samples.json)。
+在仓库根执行。需要 Linux、Python 3.10 以上和支持 `req -addext` 的 OpenSSL 命令行。仅启动本地回环服务。临时目录保留本次合成文件。业务结果仍与[原合成底稿](inventory-samples.json)核对，源码摘要见[当前清单](stock-groups-samples.json)。跨单联查的额外授权见[独立说明](stock-groups.md)。
 
 ```sh
 set -eu
@@ -110,7 +110,8 @@ python3 -ISB - "$R" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
 root = pathlib.Path(sys.argv[1])
 book = json.loads(pathlib.Path("docs/prytaneia/inventory-samples.json").read_bytes())
-for path, pin in book["source_sha256"].items():
+current = json.loads(pathlib.Path("docs/prytaneia/stock-groups-samples.json").read_bytes())
+for path, pin in current["source_sha256"].items():
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() == pin, path
 for name in ("plan", "sample"):
     body = (root / (name + ".json")).read_bytes()
