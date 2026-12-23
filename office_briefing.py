@@ -7,6 +7,7 @@ import time
 from central import encode, ident, integer
 from office_files import fail, finite, sha
 from office_shared import SharedChecks
+from office_stock_groups import alerts as stock_alerts
 
 ACTION_LIMIT = 256
 HISTORY_LIMIT = 64
@@ -180,7 +181,14 @@ class Briefing:
             return details[ref]
 
     def _brief(
-        self, actor, *, shared_details=None, links=None, deadlines=None, followups=None
+        self,
+        actor,
+        *,
+        shared_details=None,
+        links=None,
+        deadlines=None,
+        followups=None,
+        stock_details=None,
     ):
         """Caller holds cv throughout the read, including across handover pages."""
         mark = self._mark(actor)
@@ -239,6 +247,7 @@ class Briefing:
                     "comparison",
                     "shared",
                     "orders",
+                    "inventory",
                     "assignment",
                     "proposal",
                 )
@@ -271,6 +280,10 @@ class Briefing:
             ref = add(task)
             if shared_details is not None:
                 shared_details[ref] = details
+        for task, details in stock_alerts(self, actor):
+            ref = add(task)
+            if stock_details is not None:
+                stock_details[ref] = details
         for task in self._assignment_items(actor):
             add(task)
         items.sort(key=lambda item: item["priority"])

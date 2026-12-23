@@ -109,12 +109,14 @@ class Permit:
     inventory_scope: str
     issued: float
     lifetime: int
+    group_sha256: str | None = None
+    approval_sha256: str | None = None
 
     @property
     def expires(self):
         return self.issued + self.lifetime
 
-    def _live(self, current, now):
+    def _live(self, current, now, group):
         _require(
             type(current) is Authority
             and self.right == current.fingerprint()
@@ -125,6 +127,10 @@ class Permit:
         )
         _require(0 <= finite(self.issued) <= finite(now) < self.expires)
         _require(self.expires <= current.expires)
+        _require(
+            (self.group_sha256, self.approval_sha256)
+            == _group_pins(group, self.right, self.inventory_scope)
+        )
 
     def claims(self):
         """The authenticated issuer must add the opaque single-use access token."""
@@ -137,11 +143,12 @@ class Permit:
             issued_token_type=ACCESS,
             expires_in=self.lifetime,
             scope=SCOPE,
+            **({"group_sha256": self.group_sha256} if self.group_sha256 else {}),
         )
 
-    def question(self, current, method, path, body, *, now):
+    def question(self, current, method, path, body, *, now, group=None):
         """Call after irrevocably claiming the ticket and before reading stock."""
-        self._live(current, now)
+        self._live(current, now, group)
         _require(method == "POST" and path == PREVIEW_PATH)
         data = preview_arguments(body)
         _require(
@@ -150,13 +157,51 @@ class Permit:
         )
         return data
 
-    def observe(self, current, question, answer, *, now, revision, valid_until):
+    def observe(
+        self, current, question, answer, *, now, revision, valid_until, group=None
+    ):
         """The owner commits this digest and business revision in one snapshot."""
-        self.question(current, "POST", PREVIEW_PATH, question, now=now)
+        self.question(current, "POST", PREVIEW_PATH, question, now=now, group=group)
+        if group is not None:
+            _require(group.revision == revision)
         integer(revision, 1)
         _require(now < finite(valid_until) <= self.expires)
         inspect_preview(question, answer)
         return Observation(self, revision, sha(answer), now, valid_until)
+
+
+@dataclass(frozen=True, repr=False)
+class GroupRight:
+    """Optional exact group consent from the owner, never from an HTTP form.
+
+    Resolve in the same transaction as the observation. The balance identifies
+    one unallocated inventory snapshot under one visibility policy. The demand
+    identifies an outstanding business line, not a document, login or read.
+    Revoke the underlying handle on any change to demand, supply or consent.
+    """
+
+    right: str
+    inventory_scope: str
+    revision: int
+    group_sha256: str
+    balance_sha256: str
+    demand_sha256: str
+
+
+def _group_pins(group, right, scope):
+    if group is None:
+        return None, None
+    _require(
+        type(group) is GroupRight
+        and group.right == right
+        and group.inventory_scope == scope
+    )
+    integer(group.revision, 1)
+    digest(group.balance_sha256)
+    digest(group.demand_sha256)
+    return digest(group.group_sha256), sha(
+        encode(["inventory.approval.v1", asdict(group)]).encode()
+    )
 
 
 @dataclass(frozen=True, repr=False)
@@ -167,10 +212,10 @@ class Observation:
     recorded: float
     valid_until: float
 
-    def proof(self, current, fields, *, now, current_revision):
+    def proof(self, current, fields, *, now, current_revision, group=None):
         """For an independently authenticated verifier using the owner's record."""
         p = self.permit
-        p._live(current, now)
+        p._live(current, now, group)
         _require(p.issued <= finite(self.recorded) <= now)
         _require(now < finite(self.valid_until) <= p.expires)
         _require(integer(current_revision, 1) == integer(self.revision, 1))
@@ -183,20 +228,31 @@ class Observation:
             resource=p.resource,
             challenge=_challenge(fields.get("challenge")),
         )
+        sharing = {}
+        if group is not None:
+            _require(group.revision == self.revision)
+            expected["group_sha256"] = digest(group.group_sha256)
+            sharing = dict(
+                balance_sha256=digest(group.balance_sha256),
+                demand_sha256=digest(group.demand_sha256),
+            )
         _require(expected == fields)
         return dict(
             **expected,
+            **sharing,
             response_sha256=digest(self.response_sha256),
             revision=self.revision,
             valid_until=self.valid_until,
         )
 
 
-def bind(current, fields, *, now):
+def bind(current, fields, *, now, group_for=None):
     """Bind an authenticated exchange *after* verifying its subject_token.
 
     Pass exactly the six remaining form fields with duplicates rejected by
     the HTTP parser. The withdrawal handle permits invalidation only.
+    If configured, group_for(handle) resolves an existing GroupRight or None
+    from the issuer's own ledger in the transaction that creates the permit.
     """
     _require(type(current) is Authority and type(fields) is dict)
     fingerprint = current.fingerprint()
@@ -235,12 +291,17 @@ def bind(current, fields, *, now):
         document=current.document,
         until=until,
     )
+    if "group_sha256" in context:
+        expected["group_sha256"] = digest(context["group_sha256"])
     # Byte comparison also distinguishes a boolean or 1.0 from revision 1.
     _require(encode(expected) == raw)
     limit = min(current.expires, until)
     _require(0 <= finite(now) < limit)
     lifetime = int(min(60, limit - now))
     _require(lifetime > 0 and now < now + lifetime <= limit)
+    group = group_for(scope) if group_for is not None else None
+    group_pin, approval = _group_pins(group, fingerprint, scope)
+    _require(expected.get("group_sha256") == group_pin)
     return Permit(
         fingerprint,
         current.resource,
@@ -251,4 +312,6 @@ def bind(current, fields, *, now):
         scope,
         now,
         lifetime,
+        group_pin,
+        approval,
     )

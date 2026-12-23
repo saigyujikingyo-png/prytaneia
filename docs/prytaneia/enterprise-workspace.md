@@ -20,7 +20,7 @@
 
 1. `workspace.open {}` 关联一个当前岗位。返回 `session`、`principal`、`staff_revision`、`expires`。会话编号可用于关联记录，单独拿它不能登录。
 2. 使用 `org.mine` 和 `workday.get` 读取自己的岗位和待办。旧的个人草稿、正式版本和工作任务继续按原权限判断。
-3. 有受信宿主安装读取端口时，`workspace.jobs {}` 只会列出当前登录获准领取的读取任务。员工通过 `workspace.read {"job":"…"}` 领取一件。员工不能指定目标地址、来源账号、文件编号、库存参数或他人身份。
+3. 有受信宿主安装读取端口时，`workspace.jobs {}` 只会列出当前登录获准领取的读取任务。员工通过 `workspace.read {"job":"…"}` 领取一件。若条目带 `stock_review`，须按[跨订单联查约定](stock-groups.md)同时提交这件任务的 `accept_stock`。员工不能指定目标地址、来源账号、文件编号、库存参数或他人身份。
 4. 回执与原任务结果分开。目录和文件用 `drive.status` 检查进度。文件完成后查看 `drive.report`，按权读取 `space.get`。库存用 `erp.check` 读个人预检。看见协调提示不会取得原文件、其他人的预检或凭据。
 5. `workspace.close {}` 结束当前登录。其他工位和其他登录仍按自己的授权工作。主动退出后要向原身份服务申请新的授权标识。相同的旧标识不能重开。
 
@@ -170,7 +170,7 @@ stock_job = reads.offer(login.ref, run, scope=personal_scope, item=item)
 
 ### 在干净目录重做
 
-需要 Linux、Python 3.10 或以上、支持 `req -addext` 的 OpenSSL 命令行和约 2 GiB 可用临时空间。以下命令只使用临时生成的账号、证书、数据和回环地址。当前分支用[新版程序摘要](inventory-samples.json)核对源码，业务结果仍逐项与原样本比较。会留下私有结果目录。`--simultaneous 5` 可复测较小的测试签发方队列。
+需要 Linux、Python 3.10 或以上、支持 `req -addext` 的 OpenSSL 命令行和约 2 GiB 可用临时空间。以下命令只使用临时生成的账号、证书、数据和回环地址。当前分支用[新版程序摘要](stock-groups-samples.json)核对源码，业务结果仍逐项与原样本比较。会留下私有结果目录。`--simultaneous 5` 可复测较小的测试签发方队列。
 
 ```sh
 set -eu
@@ -188,7 +188,7 @@ python3 -ISB - "$R" <<'PY'
 import hashlib, json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 sample = json.loads(pathlib.Path("docs/prytaneia/enterprise-samples.json").read_bytes())
-current = json.loads(pathlib.Path("docs/prytaneia/inventory-samples.json").read_bytes())
+current = json.loads(pathlib.Path("docs/prytaneia/stock-groups-samples.json").read_bytes())
 for path, pin in current["source_sha256"].items():
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() == pin, path
 for name in ("team", "recovery", "continuous", "resumed"):

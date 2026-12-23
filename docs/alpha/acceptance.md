@@ -244,3 +244,14 @@ Recorded at commit `91674d8`.
 | Three separate boundary checks | Exchange rejected, fixture ticket rejected, stock response missing a revision. Zero Office stock receipts. | No fallbacks, production credentials or live tenant. |
 | Local provider reference | 12 claims, 11 observations, six proofs and four advisory results. Revoking the shortage removed three coordination reminders. | Synthetic clients, permissions, issuer, stock service and witness on loopback. |
 | Consumption and recovery | One winner per six contenders for each of use and proof. Exiting after either commit left the spent ticket unavailable on restart. | Process failure only. Distributed atomic revocation and power loss remain unverified. |
+
+### Joint inventory review
+
+[Protocol and reproducer](../prytaneia/stock-groups.md) · [Synthetic measurements](../prytaneia/stock-groups-samples.json)
+
+| Check | Observed | Boundary |
+| --- | --- | --- |
+| Two separately sufficient orders against the same stock | 30 + 20 against 42 kg. Three of ten workdays gained one coordination cue, seven stayed identical. | Both staff approvals, two owner proofs and all target permissions required. |
+| One warehouse steward | 16 assignments in one workspace. No aggregate after 15 confirmations, 2 kg short after 16. | Each assignment retains its own handle, source and consent. |
+| Interrupt the second Office receipt | One receipt before commit, two after commit. In both cases two verified provider reads, zero replays and no revived group. | Second reply UNKNOWN. Process failure only. |
+| Four phases, ten concurrent desks | 400 workday requests per interpreter with 400 identity checks and no added inventory reads. | Single host, synthetic loopback. No production latency claim. |

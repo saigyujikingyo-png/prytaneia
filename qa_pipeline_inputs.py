@@ -57,10 +57,20 @@ def content(data=CSV):
     return read
 
 
-def scan_file(app, actor, feed, nonce, data=CSV, *, name="Order.csv", stamp=1850000000):
+def scan_file(
+    app,
+    actor,
+    feed,
+    nonce,
+    data=CSV,
+    *,
+    name="Order.csv",
+    stamp=1850000000,
+    remote="doc1",
+):
     d = app.drive
     scan = d.scan(actor, feed, nonce)["run"]
-    raw = listing(entry(data, file_name=name, mtime=stamp))
+    raw = listing(entry(data, file_name=name, mtime=stamp, fileid=remote))
     d.step(actor, scan, reader=page(raw))
     row = d.catalog(actor, feed, scan)["entries"][0]
     return scan, Original(row["remote"], row["edition"], row["bytes"], sha(data))

@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from central import Rejected, encode
 import office_availability
+from office_stock_groups import Consent
 from office_files import fail, finite, sha
 from office_https import MAX_JSON, Transport, destination, origin
 from office_wedrive import CHUNK, Original, Reply, page_request, read_json, read_request
@@ -71,6 +72,7 @@ class Evidence:
     response_sha256: str
     revision: int
     valid_until: float
+    consent: Consent | None = None
 
 
 def _owner(call, *args):
@@ -417,6 +419,7 @@ class Inventory:
                 body,
                 check_source=lambda: lease.check(app, read),
                 authority=source,
+                consent=proof.consent,
             )
 
         return office_availability.check(app, token, scope, run, item, preview)

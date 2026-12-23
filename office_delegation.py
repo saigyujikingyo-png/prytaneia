@@ -21,6 +21,8 @@ from office_erp import (
     request,
 )
 from office_files import fail, finite, key, sha
+from office_availability import Item
+from office_stock_groups import CheckedLine
 
 MAX_DELEGATION = 300
 
@@ -32,7 +34,8 @@ class Workspace:
     login: str
     until: float
     policy: str
-    catalog: str
+    catalog: str | None
+    inventory: tuple[tuple[Access, str], ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,7 @@ class Grant:
     minimum_revision: int | None = None
     preview: object | None = None
     inventory_receipt: int | None = None
+    stock: CheckedLine | None = None
 
     @property
     def channel(self):
@@ -140,6 +144,52 @@ class DelegatedERP:
         ident(policy_revision)
         if not isinstance(catalog, str) or not re.fullmatch("[0-9a-f]{64}", catalog):
             fail(400, "Invalid catalog")
+        return self._enter(token, company, policy_revision, catalog)
+
+    def stock_workspace(self, token, company, *, policy_revision, orders):
+        """One steward, several exact source/target pairs. No wildcard catalog."""
+        a = self.app
+        ident(company)
+        ident(policy_revision)
+        if type(orders) not in (tuple, list) or not 2 <= len(orders) <= 16:
+            fail(400, "Expected 2 to 16 assigned orders")
+        with a.cv:
+            actor = a.identity(token)
+            inventory = []
+            for row in orders:
+                if type(row) not in (tuple, list) or len(row) != 4:
+                    fail(400, "Expected source, target, slot and approved item")
+                doc, target, slot, item = row
+                if type(item) is not Item or item.company != company:
+                    fail(400, "Invalid inventory catalog")
+                version, epoch = self._document(ident(doc), company)
+                until = a.need(actor, doc, "read", "publish")
+                plan = a._plan(ident(target))
+                if not plan:
+                    fail()
+                entry = Access(
+                    actor,
+                    company,
+                    plan["purpose"],
+                    item.resource,
+                    "inventory.available",
+                    doc,
+                    version,
+                    epoch,
+                    policy_revision,
+                    item.catalog,
+                    until,
+                )
+                binding = self._validate_target(entry, target, ident(slot), None)
+                if any(
+                    e.document == doc or e.catalog == entry.catalog or b == binding
+                    for e, b in inventory
+                ):
+                    fail(409, "Duplicate inventory assignment")
+                inventory.append((entry, binding))
+            return self._enter(token, company, policy_revision, None, tuple(inventory))
+
+    def _enter(self, token, company, policy_revision, catalog, inventory=()):
         a = self.app
         with a.cv:
             actor = a.identity(token)
@@ -155,7 +205,7 @@ class DelegatedERP:
                     self.close(name)
             handle = key()
             self._workspaces[handle] = Workspace(
-                actor, company, login, until, policy_revision, catalog
+                actor, company, login, until, policy_revision, catalog, inventory
             )
             self._used.add(login)
             self._changed()
@@ -225,6 +275,17 @@ class DelegatedERP:
             now = a.now()
             if not now < finite(expires) <= min(now + MAX_DELEGATION, w.until, until):
                 fail(409, "Delegation exceeds the authorized interval")
+            catalog = w.catalog
+            if w.inventory:
+                if target is None or onward is not None:
+                    fail(409, "Use an assigned inventory target")
+                assignment = next(
+                    (pair for pair in w.inventory if pair[0].document == document), None
+                )
+                if assignment is None:
+                    fail(409, "Unassigned inventory document")
+                original, route = assignment
+                catalog = original.catalog
             access = Access(
                 w.principal,
                 w.company,
@@ -235,7 +296,7 @@ class DelegatedERP:
                 version,
                 epoch,
                 w.policy,
-                w.catalog,
+                catalog,
                 expires,
             )
             binding = None
@@ -246,6 +307,12 @@ class DelegatedERP:
                 binding = self._validate_target(
                     access, ident(target), ident(slot), onward
                 )
+                if w.inventory and (
+                    binding != route
+                    or expires > original.expires
+                    or replace(access, expires=original.expires) != original
+                ):
+                    fail(409, "Inventory assignment changed")
                 # Replacement is explicit. No older authority can be recovered by revoking a newer one.
                 for k, g in list(self._grants.items()):
                     if (g.target, g.slot) == (target, slot):
@@ -490,7 +557,7 @@ class DelegatedERP:
             fail(400, "Invalid channel")
         integer(sequence, 1)
         with self.app.cv:
-            _, grant = self._authorized(ident(scope))
+            desk, grant = self._authorized(ident(scope))
             if channel != grant.channel:
                 fail(409, "Wrong source projection")
             if status in ("denied", "absent"):
@@ -501,6 +568,11 @@ class DelegatedERP:
                 if data is not None or revision is not None:
                     fail(409, "Invalid negative source event")
                 return
+            if desk.inventory and (preview is None or grant.inventory_receipt is None):
+                fail(
+                    409,
+                    "The assigned catalog requires an independent inventory preview",
+                )
             prior = self._facts.get(scope)
             if grant.preview is not preview or (
                 preview is not None and prior is not None

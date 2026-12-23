@@ -18,7 +18,7 @@ from central import Rejected, encode
 from office_documents import Sandbox
 from office_files import sha
 from office_inventory_source import Authority, read_form
-from office_wedrive import Folder
+from office_wedrive import Folder, read_json
 from qa_backend import require
 from qa_coordination import Client
 from qa_enterprise import Tenant, enroll
@@ -62,14 +62,18 @@ class Partner(Tenant):
         token = fields.pop("subject_token", None)
         login = self.tokens.get(token)
         if not (
-            token == self.employee
+            token in self.sources
             and login["active"]
             and login["iat"] <= time.time() < login["exp"]
         ):
             return Response(b"", 403)
         try:
-            return answer(self.book.issue(fields))
-        except (PermissionError, Rejected):
+            # Route only within this employee's allowlist. Book.issue still
+            # checks the entire request against the selected independent grant.
+            request = read_json(fields["prytaneia_read"].encode(), 4096)
+            source = self.sources[token][request["document"]]
+            return answer(self.book.issue(fields, source=source))
+        except (PermissionError, Rejected, KeyError, TypeError):
             return Response(b"", 403)
 
     def withdraw(self):
@@ -126,7 +130,7 @@ class Partner(Tenant):
             self.withdraw()
         return answer(proof)
 
-    def configure(self, stack, app, root, doc, item, full, short):
+    def configure(self, stack, app, root, doc, item, full, short, *, quantity="42"):
         self.ca, tls = certificate(root / "issuer")
         self.owner = stack.enter_context(_server(tls, self.issue, backlog=24))
         ca, tls = certificate(root / "api")
@@ -136,13 +140,14 @@ class Partner(Tenant):
         self.full, self.short = full, short
         accounts = {p: self.credential(app, p) for p in TEAM}
         self.employee = accounts["qa"]
+        self.sources = {self.employee: {doc: 1}}
         login = self.tokens[self.employee]
         approved = dict(
             company_code=item.company,
             sku_code=item.sku,
             warehouse_code=item.warehouse,
             unit=item.unit,
-            required_quantity="42",
+            required_quantity=quantity,
         )
         self.authority = Authority(
             resource=api,
