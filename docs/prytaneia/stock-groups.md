@@ -4,6 +4,8 @@
 
 **Hestia 在协调人的工作清单里增加一项。** 展开能看到缺口 8 kg 和两份受影响的报价。人可以逐单找同事核实，决定补货、分批或调整承诺。系统不替人分配库存、改变交期、发信或批准报价。
 
+本文使用默认的单次联查。要让人自愿接手、换班、隔天复核，需要另行开通[跨日库存复核](stock-handover.md)。两种用途的批准摘要不同。
+
 ## 哪些岗位会看到变化
 
 [十人演练](../../qa_stock_groups.py)让两个经办人分别把不同的 CSV 交给自己的工作区。Office Git 将各自的正式版本、已确认用量和接收端报价逐一对应。先做两次普通个人预检，再用新授权把两单放在一起。以下结果来自同一套合成业务。
@@ -115,7 +117,7 @@ handles = port.offer_stock(group, entries)
 
 ## 合成验收与复验
 
-本次在一台 Linux 主机上，分别用 Python 3.10.22 与 3.12.3 执行，每个版本的 938 项回归均通过。两个解释器输出的[业务演练](../../qa_stock_groups.py)逐字节相同。下面是[十工位并发读取](../../bench_stock_groups.py)的工作日查询耗时。每个阶段每人十次，十人每轮一起发起。每格按 100 次客户端本地连接、请求、核权、读取与解析的总时间排序，取第 95 个值，单位毫秒。
+单次联查版本在一台 Linux 主机上，分别用 Python 3.10.22 与 3.12.3 执行，每个版本的 938 项回归均通过。两个解释器输出的[业务演练](../../qa_stock_groups.py)逐字节相同。下面是[十工位并发读取](../../bench_stock_groups.py)的工作日查询耗时。每个阶段每人十次，十人每轮一起发起。每格按 100 次客户端本地连接、请求、核权、读取与解析的总时间排序，取第 95 个值，单位毫秒。
 
 | 解释器 | 两单各自预检 | 只收第一份证明 | 两份齐全 | 撤回一份后 |
 | --- | ---: | ---: | ---: | ---: |
@@ -124,7 +126,7 @@ handles = port.offer_stock(group, entries)
 
 每次运行 400 次请求，400 次身份核验，额外业务读取 0。测量时主机还在跑其他回归。该样本不用于比较解释器性能或承诺企业网络时延。真实 ERP 接入、生产授权、企业数据、发货与外发、模型推理、目标机器和物理掉电均为 `NOT_RUN`。此前[隔离应用的修订头缺失](inventory-interop.md)仍需解决。
 
-[原始时长、业务输出与源码摘要](stock-groups-samples.json)均为合成数据。以下命令仅在本机回环运行，需要 Linux、Python 3.10 或更高版本和支持 `req -addext` 的 OpenSSL。临时目录留存便于复核。比较结果、分母和访问范围，实测耗时不要求相同。
+[原始时长、业务输出与源码摘要](stock-groups-samples.json)均为合成数据。复验用[当前版本源码清单](stock-handover-samples.json)和原始业务样本。以下命令仅在本机回环运行，需要 Linux、Python 3.10 或更高版本和支持 `req -addext` 的 OpenSSL。临时目录留存便于复核。比较结果、分母和访问范围，实测耗时不要求相同。
 
 ```sh
 set -eu
@@ -139,7 +141,8 @@ python3 -ISB - "$R" <<'PY'
 import hashlib, json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 book = json.loads(pathlib.Path("docs/prytaneia/stock-groups-samples.json").read_bytes())
-for path, pin in book["source_sha256"].items():
+current = json.loads(pathlib.Path("docs/prytaneia/stock-handover-samples.json").read_bytes())
+for path, pin in current["source_sha256"].items():
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() == pin, path
 assert json.loads((root / "office.json").read_bytes()) == book["exercise"]
 target = book["exercise"]["example"]["together"]

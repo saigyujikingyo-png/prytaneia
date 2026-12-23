@@ -183,22 +183,35 @@ def setup_source(provider, accounts, orders, available):
             )
 
 
-def intake(app, client, session, order):
+def intake(app, client, session, order, *, generation=1):
     name = order.actor
     item = order.item
     data = CSV.replace(b"001257", item.order.encode()).replace(
         b",42,", b"," + order.quantity.encode() + b","
     )
     folder = Folder(
-        name, item.company, order.source, "offer", order.subject, "room", "folder", 1
+        name,
+        item.company,
+        order.source,
+        "offer",
+        order.subject,
+        "room",
+        "folder",
+        generation,
     )
+    prefix = "" if generation == 1 else f"shift{generation}-"
     feed = app.drive.authorize(session.token, folder, app.now() + 900)
     scan, original = scan_file(
-        app, name, feed, "scan-" + item.order, data, remote="file-" + item.order
+        app,
+        name,
+        feed,
+        prefix + "scan-" + item.order,
+        data,
+        remote="file-" + item.order,
     )
-    order.run = app.drive.select(name, feed, scan, original, "read-" + item.order)[
-        "run"
-    ]
+    order.run = app.drive.select(
+        name, feed, scan, original, prefix + "read-" + item.order
+    )["run"]
     app.drive.resume(name, order.run, reader=content(data), reviewer=Sandbox())
     actual = client.call(name, "drive.report", run=order.run)
     require(
@@ -206,6 +219,9 @@ def intake(app, client, session, order):
         and actual["order"]["quantity"] == order.quantity,
         "bad intake",
     )
+    order.session = session.ref
+    if generation > 1:
+        return  # The already confirmed demand is unchanged.
     client.call(
         name,
         "field.set",
@@ -215,7 +231,6 @@ def intake(app, client, session, order):
         value=order.quantity,
         expected=0,
     )
-    order.session = session.ref
 
 
 @dataclass
@@ -240,8 +255,10 @@ class Trial:
                 share_conflict=sharing,
             )
 
-    def plan(self):
-        return self.port.stock_plan(ROUTE, [o.entry() for o in self.orders])
+    def plan(self, *, review_scope=None):
+        return self.port.stock_plan(
+            ROUTE, [o.entry() for o in self.orders], review_scope=review_scope
+        )
 
     def approve(self, group, *, balance="common", demand=None):
         # The owner approves an immutable group in advance. Never take the
@@ -294,8 +311,8 @@ class Trial:
         o = self.orders[i]
         return self.client.call(o.actor, "erp.check", scope=o.scope)
 
-    def pair(self):
-        group = self.plan()
+    def pair(self, *, review_scope=None):
+        group = self.plan(review_scope=review_scope)
         self.approve(group)
         self.offer(group)
         for i in range(len(self.orders)):

@@ -262,7 +262,7 @@ The actor needs the rights for each individual comparison and discover access on
 
 ## Voluntary follow-up
 
-This applies only to a live `coordinate` item in a personal `briefing` with a `comparison` or `shared` key. The caller needs current comparison routing, document discovery, recipient membership, read and either edit or publish on every target in the selected item. A general ERP conflict, unverified input or missing release cannot be taken. There is no assignment by a supervisor and no user operation to certify resolution.
+For an opt-in inventory cue see [cross-shift stock reviews](#cross-shift-stock-reviews). The following comparison contract applies only to a live `coordinate` item in a personal `briefing` with a `comparison` or `shared` key. The caller needs current comparison routing, document discovery, recipient membership, read and either edit or publish on every target in the selected item. A general ERP conflict, unverified input or missing release cannot be taken. There is no assignment by a supervisor and no user operation to certify resolution.
 
 | POST operation | Required JSON keys | Effect |
 | --- | --- | --- |
@@ -288,6 +288,26 @@ A private read distinguishes the following outcomes.
 - Only `verified` returns a `proof` digest. It identifies this case, current paired approvals and applicable local receipt digests. It proves only the comparison under current evidence and the applicable delivery checks. It never reserves stock, certifies physical fulfillment or authorizes a new release. Re-read after changes. Old proof digests do not grant access or guarantee a future outcome.
 
 See the [worked example](../prytaneia/followup.md) and [migration](operations.md#follow-up-in-schema-11).
+
+## Cross-shift stock reviews
+
+This opt-in covers a live `coordinate` item with `inventory="combined_shortfall"` **and** `reviewable=true`. A plain shortage grants no follow-up. [The host protocol](../prytaneia/stock-handover.md) requires approval to retain a personal task and compare a later reading. The host and each source approve the same complete group. All operators confirm separately.
+
+| POST operation | Required JSON keys | Contract |
+| --- | --- | --- |
+| `followup.preview` | `ref` | Returns `kind="stock_review"`, `jobs` with target `doc` and `slot`, `audience="current_stock_coordinators"`, `handler_on_take`, `state` and a personal `pin`. Show the disclosure before anyone volunteers. |
+| `followup.take` | `ref pin check_at nonce` | On `open`, `due`, a materially `changed` gap or another person's `offered` case, take responsibility in one transaction. Use a future Unix time in seconds strictly before losing any coordinating permission. The stock reading may expire sooner. Returns a private `case`. |
+| `followup.handoff` | `case pin nonce` | Use the current owner's `handoff_pin` from `followup.get` as `pin`. Returns `{"offered":"<case>"}`. Keeps the owner until someone else takes, the owner releases or a verified check is acknowledged. Accepts no assignee. |
+| `followup.get` | `case` | Private live outcome. While open, shows the target references. An unverified or continuing issue includes `due` and `offered` flags. Only an adequate complete reading returns `proof`. |
+| `followup.finish` | `case proof nonce` | Only the volunteer can acknowledge the current complete reading. Returns `{"reviewed":"<case>"}`. It closes this review only. A renewed shortage can start another. |
+| `followup.release` | `case nonce` | Withdraw an outstanding personal commitment, including after loss of access. A still-live group becomes available again. No assertion about inventory. |
+| `followup.mine` | none | Normal private pagination. Authorized rows include `kind="stock_review"`. Lost access leaves only the reference, review time and `unavailable`. |
+
+A taking employee agrees to disclose their name in previews of that same scope to currently authorized coordinators until the check time or earlier release, replacement or loss of access. Other employees never receive the private case ID. An ordinary handler has priority 2. Colleagues retain the item at priority 4. A changed gap, offer or due time restores priority 2 for all currently authorized coordinators. The holder can offer even without current stock proof. Taking always requires a fresh, complete shortage. `followup.wait` and `followup.resume` cannot designate a stock supplier.
+
+Without a live match, only the owner with continuing rights sees a private `review_inventory` cue. `inventory="unverified"` means a recheck is needed. `inventory="verified"` invites acknowledgment while sufficient evidence lasts. The trace yields `kind="stock_review"`, `operation="followup.get"` and the case. A verified reading that expires before acknowledgment returns to unverified. Final outcomes are `reviewed`, `released` and `superseded`. None changes a quote, reserves stock or certifies delivery.
+
+Refresh after 404 or 409. Each new decision needs a fresh view and a new nonce. Recover an uncertain Office command by looking up the case or using the **identical** command and nonce. Never retry a claimed inventory read on this basis. A later result must satisfy its own independent approvals.
 
 ## Explicit onward use
 
@@ -373,6 +393,7 @@ These projections require document discovery at each end. Coordinators must be r
 - `source` contains one route for this specific source duty.
 - `shared` contains visible job and comparison identifiers for individual `flow.get` calls. Use `shared.get` separately for quantities.
 - `inventory` resolves a `coordinate` item marked `inventory="combined_shortfall"`. The item gives the number of orders. The trace includes `jobs` (one `doc` and `slot` per target), positive decimal-string `shortfall`, `unit`, `preview_only=true` and `operation="flow.get"`. Request each flow separately for current contacts. No authority to reserve, release, assign, send or follow up accompanies the ref.
+- `stock_review` resolves a private `review_inventory` reminder to `case` and `operation="followup.get"`. A live shortage uses the inventory trace above. Only an explicitly `reviewable` item can request a stock follow-up preview.
 - `intake` contains a summary and points to `space.list`. It has no file names or item keys.
 
 ### Previewing the effect of publication
@@ -444,7 +465,9 @@ The [employee login and read contract](../prytaneia/enterprise-workspace.md) is 
 | `workspace.read` | `{"job":"<handle>"}` plus `"accept_stock":"<pin>"` only for a joint review | The claimed entry. The scope and run identify where to check the result. The employee cannot set parameters, increase a budget or approve a new attempt. |
 | `workspace.close` | `{}` | `{"closed":true}` for this login. Later requests using that grant fail. |
 
-For a [combined stock review](../prytaneia/stock-groups.md), show `stock_review.use` (`combined_shortfall`), `team` and `discloses` (`targets`, `shortfall`, `unit`) to the operator before each read. Use that job's `stock_review.pin` as `accept_stock` only on explicit acceptance. The value binds this login, job and set. It conveys no right to other employees' records. A missing or mismatched confirmation returns 409 before claim. Supplying one to an ordinary job returns 400. The server never upgrades a previous single read.
+For [cross-shift use](#cross-shift-stock-reviews), `stock_review.use` is `stock_followup` and `discloses` includes two additional entries, `personal_review_targets` and `recheck_status`. Display the complete purpose, team and disclosures. If the client cannot offer this explicit decision it must not claim the job. The same per-job confirmation checks below apply to both uses.
+
+For a one-time [combined stock review](../prytaneia/stock-groups.md), show `stock_review.use` (`combined_shortfall`), `team` and `discloses` (`targets`, `shortfall`, `unit`) to the operator before each read. Use that job's `stock_review.pin` as `accept_stock` only on explicit acceptance. The value binds this login, job and set. It conveys no right to other employees' records. A missing or mismatched confirmation returns 409 before claim. Supplying one to an ordinary job returns 400. The server never upgrades a previous single read.
 
 `workspace.jobs` and `workspace.read` require an installed [trusted read port](../../office_read_port.py). A job is consumed on claim even on interruption. Rechecking a claimed, unknown or foreign handle yields 404. An expired or changed source may also yield 403 or 409. For an incomplete or missing response check `drive.status` or `erp.check` before taking any further action. A successful step may leave work pending. It never publishes the file, changes stock or authorizes an external effect.
 

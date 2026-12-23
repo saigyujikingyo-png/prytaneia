@@ -119,7 +119,7 @@ serve_api(server)
 
 ### 库存核验
 
-对接方可以先运行[库存来源端的隔离验收](inventory-interop.md)。下方复验沿用本节原始业务样本，程序摘要取[当前源码清单](stock-groups-samples.json)。
+对接方可以先运行[库存来源端的隔离验收](inventory-interop.md)。下方复验沿用本节原始业务样本，程序摘要取[当前源码清单](stock-handover-samples.json)。
 
 1. 库存 API 只接单次预检，成功响应须有且仅有一个 `X-Prytaneia-Inventory-Revision` 头，值为无符号、无前导零的正十进制整数，最大值为 `2^63−1`。
 2. [独立核验客户端](../../office_read_port.py)向核验方 `/prytaneia/inventory-proof` 发送 `session`、`attempt`、`request_sha256`、`challenge`、`resource` 和 `arguments_sha256` 六个字段。前三个沿用已签发的读取，挑战值每次新建，后两个标识库存 API 源和实际请求体摘要。**不传库存答案、期望修订、期望响应摘要或员工令牌。**
@@ -175,7 +175,7 @@ python3 -ISB - "$R" <<'PY'
 import hashlib, json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 sample = json.loads(pathlib.Path("docs/prytaneia/service-samples.json").read_bytes())
-current = json.loads(pathlib.Path("docs/prytaneia/stock-groups-samples.json").read_bytes())
+current = json.loads(pathlib.Path("docs/prytaneia/stock-handover-samples.json").read_bytes())
 for path, pin in current["source_sha256"].items():
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() == pin, path
 for name in ("team", "file"):

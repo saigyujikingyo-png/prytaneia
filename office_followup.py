@@ -9,6 +9,8 @@ from office_briefing import _fingerprint, _revision
 from office_files import fail, finite, key
 from office_comparisons import compare
 from office_shared import SharedChecks
+from office_stock_groups import StockReview
+import office_stock_review as stock
 
 
 def _members(task):
@@ -81,11 +83,13 @@ class Followup:
                         return plan, rule
         fail(409, "Pick an input in this conflict")
 
-    def _followup_summary(self, actor, task, ref, followups):
-        members = _members(task)
+    def _followup_summary(self, actor, task, ref, followups, *, live=None):
+        members = live.members if live else _members(task)
         row = self._handler_row(_binding(members))
         if followups is not None:
-            followups[ref] = (members, row)
+            followups[ref] = (live or members, row)
+        if live:
+            return stock.progress(self, actor, live, row)
         if not self._current_handler(row, members):
             return None
         routes = self._routes_for(actor, members)
@@ -111,6 +115,8 @@ class Followup:
         if ref not in lookup:
             fail()
         members, row = lookup[ref]
+        if isinstance(members, StockReview):
+            return stock.preview(self, actor, ref, members, row)
         routes = self._routes_for(actor, members)
         if not routes:
             fail()
@@ -176,13 +182,26 @@ class Followup:
         _revision(ref)
         _revision(pin)
         check_at = float(finite(check_at))
-        with self.tx():
+        selected = None
+        with self.tx(check_source=lambda: stock.recheck(self, actor, selected)):
 
             def take():
+                nonlocal selected
                 view, members, routes, row, consent = self._followup_view(actor, ref)
-                if pin != view["pin"] or view["state"] not in ("open", "due"):
+                if pin != view["pin"] or view["state"] not in (
+                    "open",
+                    "due",
+                    "offered",
+                    "changed",
+                ):
                     fail(409, "Refresh the handover")
-                self._guard_pair(actor, routes, members, check_at)
+                if isinstance(routes, StockReview):
+                    if view["state"] == "offered" and view["mine"]:
+                        fail(409, "Await another volunteer")
+                    stock.guard_take(self, actor, routes, check_at)
+                    selected = routes
+                else:
+                    self._guard_pair(actor, routes, members, check_at)
                 case = key()
                 event = self.event("followup.take", case, actor)
                 if row and not row["closed"]:
@@ -210,6 +229,16 @@ class Followup:
                 actor, "followup.take", nonce, [ref, pin, check_at], take
             )
 
+    def offer_handoff(self, actor, case, pin, nonce):
+        return stock.change(
+            self, actor, ident(case), _revision(pin), nonce, finish=False
+        )
+
+    def finish_followup(self, actor, case, proof, nonce):
+        return stock.change(
+            self, actor, ident(case), _revision(proof), nonce, finish=True
+        )
+
     def wait_followup(self, actor, ref, pin, doc, slot, nonce):
         return self._set_wait(actor, ref, pin, nonce, ident(doc), ident(slot))
 
@@ -224,6 +253,8 @@ class Followup:
 
             def update():
                 view, members, routes, row, _ = self._followup_view(actor, ref)
+                if isinstance(routes, StockReview):
+                    fail(409, "A stock review cannot assign a source")
                 if not view.get("mine"):
                     fail()
                 if view["state"] == "due" or view["pin"] != pin:
@@ -277,15 +308,28 @@ class Followup:
             def groups():
                 return self._audit_groups(actor)
 
+            @cache
+            def readings():
+                return stock.readings(self, actor)
+
             def summary(row):
                 try:
-                    state = self._outcome(actor, row, groups=groups)["state"]
+                    result = self._outcome(actor, row, groups=groups, readings=readings)
                 except Rejected as e:
                     if e.status != 404:
                         raise
                     # Only this actor's own promise is retained after loss of access.
-                    state = "unavailable"
-                return dict(case=row["id"], check_at=row["check_at"], state=state)
+                    result = dict(state="unavailable")
+                return dict(
+                    case=row["id"],
+                    check_at=row["check_at"],
+                    state=result["state"],
+                    **(
+                        {"kind": "stock_review"}
+                        if result.get("kind") == "stock_review"
+                        else {}
+                    ),
+                )
 
             limit = (
                 self._my_case(actor, before)["opened"] if before is not None else None
@@ -317,11 +361,23 @@ class Followup:
             if cursor is None:
                 return groups
 
-    def _outcome(self, actor, row, *, groups=None):
-        """Re-evaluate now. No stored 'closed by user' flag can stand in for evidence."""
+    def _case_members(self, row):
         members = json.loads(row["members"])
         if row["binding"] != _binding(members):
             fail(409, "Inconsistent follow-up binding")
+        return members
+
+    def _outcome(self, actor, row, *, groups=None, readings=None):
+        """Re-evaluate now. No stored 'closed by user' flag can stand in for evidence."""
+        members = self._case_members(row)
+        if stock.inventory(members):
+            return stock.outcome(
+                self,
+                actor,
+                row,
+                members,
+                readings or (lambda: stock.readings(self, actor)),
+            )
         routes = self._routes_for(actor, members)
         if not routes or row["consent"] != self._consent(actor, routes):
             fail()

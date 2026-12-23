@@ -32,7 +32,7 @@ def _order(items, links, shared, expiring, *, stock=None):
     by_input = {
         (job["doc"], job["slot"]): ref
         for ref, detail in (stock or {}).items()
-        for job in detail["jobs"]
+        for job in detail.get("jobs", ())
     }
     if by_input:
         for item in items:
@@ -64,7 +64,7 @@ def _order(items, links, shared, expiring, *, stock=None):
     # A volunteer on a shared shortage has not taken each order as well.
     # Open the urgent cue itself, keeping the group first on a tie.
     for ref, bucket in buckets.items():
-        if ref in shared:
+        if ref in shared or (stock and ref in stock):
             bucket["refs"].sort(
                 key=lambda r: min(by_ref[r]["priority"], 2 if r in expiring else 4)
             )

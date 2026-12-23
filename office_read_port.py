@@ -82,10 +82,15 @@ class Job:
     def review(self, handle):
         # Consent belongs to one employee offer. No common identifier is
         # shared between employees, and no other order is named here.
+        use = "combined_shortfall"
+        fields = ["targets", "shortfall", "unit"]
+        if self.group.review_scope is not None:
+            use = "stock_followup"
+            fields += ["personal_review_targets", "recheck_status"]
         return dict(
-            use="combined_shortfall",
+            use=use,
             team=self.group.team,
-            discloses=["targets", "shortfall", "unit"],
+            discloses=fields,
             pin=sha(
                 encode(
                     ["stock.accept.v1", self.session, handle, self.group.pin]
@@ -321,14 +326,18 @@ class ReadPort:
             operation = "inventory"
         return r, operation, until
 
-    def stock_plan(self, team, orders):
+    def stock_plan(self, team, orders, *, review_scope=None):
         """Trusted host only. Independently authorize each member before using it."""
-        return stock_plan(self, team, orders)
+        return stock_plan(self, team, orders, review_scope=review_scope)
 
     def offer_stock(self, group, orders):
         """Install the whole approved set atomically. Reads stay independent."""
         with self.app.cv:
-            if type(group) is not Group or self.stock_plan(group.team, orders) != group:
+            if (
+                type(group) is not Group
+                or self.stock_plan(group.team, orders, review_scope=group.review_scope)
+                != group
+            ):
                 fail(409, "Review the exact group again")
             prior = set(self._pending)
             try:

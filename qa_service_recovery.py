@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from central import encode
@@ -40,8 +41,8 @@ ROOT = Path(__file__).resolve().parent
 
 
 @contextmanager
-def store(root):
-    a = Office(root / "store", Offline(), workers=0)
+def store(root, *, clock=time.time):
+    a = Office(root / "store", Offline(), workers=0, clock=clock)
     try:
         yield a
     finally:
@@ -49,8 +50,8 @@ def store(root):
 
 
 @contextmanager
-def opened(root, client, routes, *, item=ITEM, stock_orders=None):
-    with store(root) as a:
+def opened(root, client, routes, *, item=ITEM, stock_orders=None, clock=time.time):
+    with store(root, clock=clock) as a:
         spaces = Workspaces(a, Issuer.load(root / "issuer.json"))
         port = ReadPort(
             spaces,

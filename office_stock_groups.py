@@ -45,10 +45,13 @@ class Group:
     team: str
     domain: str
     lines: tuple[Line, ...]
+    review_scope: str | None = None
 
     def __post_init__(self):
         ident(self.team)
         digest(self.domain)
+        if self.review_scope is not None:
+            digest(self.review_scope)
         if (
             type(self.lines) is not tuple
             or not 2 <= len(self.lines) <= 16
@@ -64,7 +67,12 @@ class Group:
     @property
     def pin(self):
         # Only the independently approved digest crosses the proof interface.
-        return _hash(["stock.combined-shortfall.v1", asdict(self)])
+        body = asdict(self)
+        if self.review_scope is not None:
+            return _hash(["stock.review.v1", body])
+        # Preserve both the original, narrower consent and its exact digest.
+        del body["review_scope"]
+        return _hash(["stock.combined-shortfall.v1", body])
 
     def check(self, app, scope, run, item, row):
         line, domain = _member(app, self.team, scope, run, item, row)
@@ -146,7 +154,7 @@ def _member(app, team, scope, run, item, row):
     ), domain
 
 
-def plan(port, team, orders):
+def plan(port, team, orders, *, review_scope=None):
     """Host-only. Each tuple names an existing session, drive run, grant and Item.
 
     No permission, read or job is created by planning. A new source version,
@@ -179,7 +187,9 @@ def plan(port, team, orders):
         if len(domains) != 1:
             fail(409, "Require one inventory domain and receiving purpose")
         # In one domain a catalog entry is unique to its order number.
-        return Group(team, domains.pop(), tuple(sorted(lines, key=lambda r: r.doc)))
+        return Group(
+            team, domains.pop(), tuple(sorted(lines, key=lambda r: r.doc)), review_scope
+        )
 
 
 @dataclass(frozen=True, repr=False)
@@ -196,6 +206,7 @@ class CheckedLine:
     consent: Consent
     stock: str
     required: str
+    authority: str
 
     def audit(self):
         c = self.consent
@@ -246,15 +257,29 @@ def checked_line(grant, scope, query, reply, original):
             )
         ]
     )
-    return CheckedLine(consent, stock, json.loads(query.body)["required_quantity"])
+    return CheckedLine(
+        consent, stock, json.loads(query.body)["required_quantity"], reply.authority
+    )
 
 
-def _alert(app, actor, group):
+@dataclass(frozen=True, repr=False)
+class StockReview:
+    """A current, person-specific proof. Only members survive as a work scope."""
+
+    members: list
+    observation: str
+    proof: str
+    until: float
+    short: bool
+
+
+def _assessment(app, actor, group):
     if not app._in_team(actor, group.team):
         return
     plans = [app._plan(r.doc) for r in group.lines]
     if not all(app._can_coordinate(actor, p) for p in plans):
         return
+    members = []
     current = []
     demands = set()
     balances = set()
@@ -283,6 +308,30 @@ def _alert(app, actor, group):
             )
         )
         quantities.append(checked.required)
+        if group.review_scope is not None:
+            # A different login, grant or intake run is expected after a restart.
+            # A different order, use, field confirmation or owner-defined balance
+            # family is a different job. Do not persist the source-side identifiers.
+            match = _hash(
+                [
+                    "stock.review.member.v1",
+                    group.review_scope,
+                    group.domain,
+                    line.source,
+                    line.version,
+                    line.original,
+                    line.evidence.event,
+                    line.catalog,
+                    line.binding,
+                    checked.authority,
+                    checked.consent.demand,
+                ]
+            )
+            # Use the existing five-field follow-up member shape. A null
+            # comparison cannot name any registered comparison on older hosts.
+            members.append(
+                [line.doc, None, target["epoch"], line.slot, [group.team, match]]
+            )
         # Only this recipient's own coordinating permission can shorten
         # their handover. Another person's shift must not affect this view.
         deadlines.append(
@@ -303,11 +352,27 @@ def _alert(app, actor, group):
         )
     if len(balances) != 1 or len(demands) != len(quantities):
         return
-    _, _, _, available, unit = balances.pop()
+    revision, balance, stock, available, unit = balances.pop()
     with localcontext(Context(prec=32)):
         gap = sum(map(Decimal, quantities)) - Decimal(available)
-        if gap <= 0:
-            return
+        normalized = format(gap.normalize(), "f")
+    proof_inputs = [group.pin, app._route_epoch(actor, group.team), current]
+    review = None
+    if members:
+        # A refreshed receipt is not by itself a changed shortage. Only use
+        # the already disclosable gap to prioritize a live review. All proof
+        # material, including revision and lot details, still fences writes.
+        observation = _hash(["stock.gap.v1", group.review_scope, normalized, unit])
+        review = StockReview(
+            members,
+            observation,
+            _hash([actor, proof_inputs, revision, balance, stock, observation]),
+            min(deadlines),
+            gap > 0,
+        )
+    if gap <= 0:
+        # A positive recheck is only visible via an existing personal case.
+        return (None, None, review) if review else None
     jobs = [dict(doc=r.doc, slot=r.slot) for r in group.lines]
     pointer = dict(
         action="coordinate",
@@ -317,7 +382,7 @@ def _alert(app, actor, group):
         orders=len(jobs),
         _expires=min(deadlines),
         _group=_hash(["inventory", group.team, jobs]),
-        _current=[group.pin, app._route_epoch(actor, group.team), current],
+        _current=proof_inputs,
     )
     detail = dict(
         kind="inventory",
@@ -327,10 +392,10 @@ def _alert(app, actor, group):
         unit=unit,
         preview_only=True,
     )
-    return pointer, detail
+    return pointer, detail, review
 
 
-def alerts(app, actor):
+def assessments(app, actor):
     """Under the existing authority lock. Never shrink a group after loss of rights."""
     for scope, grant in app.erp._grants.items():
         if grant.stock is None:
@@ -339,7 +404,7 @@ def alerts(app, actor):
         if scope != group.lines[0].scope:
             continue
         try:
-            result = _alert(app, actor, group)
+            result = _assessment(app, actor, group)
         except Rejected:
             # An expired source, withdrawn original or missing grant says
             # nothing about the balance. Keep the ordinary per-order tasks.
