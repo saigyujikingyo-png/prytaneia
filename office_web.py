@@ -50,6 +50,8 @@ ROUTES = {
     "followup.wait": ("ref pin doc slot nonce", ""),
     "followup.resume": ("ref pin nonce", ""),
     "followup.release": ("case nonce", ""),
+    "followup.handoff": ("case pin nonce", ""),
+    "followup.finish": ("case proof nonce", ""),
     "followup.get": ("case", ""),
     "followup.mine": ("", "before"),
     "impact.preview": ("doc", "draft"),
@@ -362,6 +364,8 @@ def dispatch(a, actor, op, p, sink, *, login=None):
         "followup.wait": a.wait_followup,
         "followup.resume": a.resume_followup,
         "followup.release": a.release_followup,
+        "followup.handoff": a.offer_handoff,
+        "followup.finish": a.finish_followup,
         "followup.get": a.read_followup,
         "followup.mine": a.my_followups,
         "impact.preview": a.impact,
@@ -420,8 +424,10 @@ def _stock_output(op, result):
     # A verified original can disappear on disk without a ledger write.
     # Reuse the visible-view check at headers and each chunk, never the
     # upstream inventory request. No extra traversal on ordinary workdays.
-    if op == "workday.trace":
-        return result.get("kind") == "inventory"
+    if op == "followup.mine":
+        return any(row.get("kind") == "stock_review" for row in result["items"])
+    if op in ("workday.trace", "followup.preview", "followup.get"):
+        return result.get("kind") in ("inventory", "stock_review")
     if op == "workday.get":
         result = result["briefing"]
     elif op != "briefing":

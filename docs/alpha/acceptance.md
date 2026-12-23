@@ -256,3 +256,16 @@ Recorded at commit `91674d8`.
 | Before claiming another order | Removing or replacing a sibling file at the same size prevented the first read. A response requiring review prevented a second read and preserved the first result. | Rechecked local records and file identity without reading another employee’s file contents. |
 | Interrupt the second Office receipt | One receipt before commit, two after commit. In both cases two verified provider reads, zero replays and no revived group. | Second reply UNKNOWN. Process failure only. |
 | Four phases, ten concurrent desks | 400 workday requests per interpreter with 400 identity checks and no added inventory reads. | Single host, synthetic loopback. No production latency claim. |
+
+### Cross-shift inventory commitments
+
+[Use, recovery and reproducer](../prytaneia/stock-handover.md) · [Business results and individual timings](../prytaneia/stock-handover-samples.json)
+
+| Check | Observed | Boundary |
+| --- | --- | --- |
+| Overnight continuity | Three eligible staff, one volunteer, seven unrelated workdays unchanged. Two service restarts, new logins, eight operator requests matched to eight provider receipts. A later shortage became open again. | Synthetic business clock advanced 13 and 24 hours. No revival of stock rights. |
+| Voluntary handover | Two people competing for one offered case had one winner. Repeating the same command returned the original receipt. The original owner remained responsible until the handover committed. | No assignment or automatic message. Individual shortages retain their own priority. |
+| Complete recheck | After restocking, one of two approvals left the case unverified. A fresh sufficient set permitted explicit acknowledgment. Revocation, another demand period and stale confirmations prevented it. | No physical inventory verification, reservation, approval or delivery. |
+| Process exit | Four abrupt exits around handover and acknowledgment. Old or new state matched the receipt at each cut. All four replies stayed unknown, with zero additional stock reads. | Local processes and SQLite. No cross-service atomicity or power-cut test. |
+| Concurrent requests | Seven phases of 100 workday requests each per interpreter, each with one identity check. No added stock requests. | Synthetic loopback only. |
+| Regression | 962 tests passed on each of CPython 3.10.22 and 3.12.3. The two overnight reports matched byte for byte, as did the two crash reports. | Same schema and existing formal follow-up contract. Real provider enrollment and employee adoption remain untested. |

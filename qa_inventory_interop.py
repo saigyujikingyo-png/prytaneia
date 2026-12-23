@@ -11,7 +11,6 @@ from pathlib import Path
 import secrets
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from central import Rejected, encode
@@ -64,7 +63,7 @@ class Partner(Tenant):
         if not (
             token in self.sources
             and login["active"]
-            and login["iat"] <= time.time() < login["exp"]
+            and login["iat"] <= self.book.clock() < login["exp"]
         ):
             return Response(b"", 403)
         try:

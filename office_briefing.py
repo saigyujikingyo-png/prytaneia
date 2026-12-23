@@ -7,7 +7,7 @@ import time
 from central import encode, ident, integer
 from office_files import fail, finite, sha
 from office_shared import SharedChecks
-from office_stock_groups import alerts as stock_alerts
+from office_stock_review import items as stock_items
 
 ACTION_LIMIT = 256
 HISTORY_LIMIT = 64
@@ -20,6 +20,7 @@ PRIORITY = {
     "correct_delivery": 1,
     "recheck": 2,
     "coordinate": 2,
+    "review_inventory": 3,
     "check_inputs": 2,
     "check_erp": 3,
     "sync_source": 3,
@@ -198,7 +199,7 @@ class Briefing:
         items = []
         shared = SharedChecks()
 
-        def add(task):
+        def add(task, *, live=None):
             if len(items) >= ACTION_LIMIT:
                 fail(
                     409,
@@ -207,6 +208,7 @@ class Briefing:
             # Local join hints stay out of the public item and its fingerprint.
             branch = task.pop("_branch", None)
             expiry = task.pop("_expires", None)
+            due = task.pop("_due", False)
             key = _item_key(actor, task)
             # A comparison reference names the evidence, independent of
             # progress. Marking a shift must notice changes to both.
@@ -214,15 +216,27 @@ class Briefing:
             ref = _item_ref(actor, last, key, state)
             progress = None
             priority = PRIORITY[task["action"]]
+            if task["action"] == "review_inventory":
+                if due:
+                    priority = 2
+                elif task["inventory"] == "unverified":
+                    priority = 4
             if task["action"] == "coordinate" and (
-                "shared" in task or "comparison" in task
+                "shared" in task or "comparison" in task or live is not None
             ):
-                progress = self._followup_summary(actor, task, ref, followups)
+                progress = self._followup_summary(
+                    actor, task, ref, followups, live=live
+                )
                 if progress:
                     state = _fingerprint([state, progress])
-                    if progress["state"] != "due":
+                    if live and progress["mine"] and progress["state"] != "handling":
+                        expiry = min(expiry, progress["check_at"])
+                    if progress["state"] in ("handling", "waiting"):
                         if progress["mine"]:
                             expiry = progress["check_at"]
+                        elif live:
+                            # A short-lived reading must not wake every observer.
+                            expiry = None
                         if not progress["can_help"] and not (
                             progress["mine"] and progress["state"] == "handling"
                         ):
@@ -259,6 +273,7 @@ class Briefing:
                     priority=priority,
                     change=change,
                     ref=ref,
+                    **({"reviewable": True} if live is not None else {}),
                     **({"followup": progress} if progress else {}),
                 )
             )
@@ -280,8 +295,8 @@ class Briefing:
             ref = add(task)
             if shared_details is not None:
                 shared_details[ref] = details
-        for task, details in stock_alerts(self, actor):
-            ref = add(task)
+        for task, details, live in stock_items(self, actor):
+            ref = add(task, live=live)
             if stock_details is not None:
                 stock_details[ref] = details
         for task in self._assignment_items(actor):
