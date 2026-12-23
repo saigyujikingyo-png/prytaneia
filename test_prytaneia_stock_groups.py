@@ -765,6 +765,49 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(individual, after["buyer"])
         self.assertEqual(after["lead"]["agenda"][0]["refs"], [single["ref"]])
 
+    def test_review_required_stops_the_other_unclaimed_job(self):
+        f = self.open()
+        group = f.plan()
+        book = f.provider.book
+        with book.transaction() as db:
+            raw = db.execute("SELECT body FROM source WHERE id=1").fetchone()[0]
+            body = json.loads(raw)
+            body.update(unknown_movement_count=1, status="warning_unknown_movements")
+            db.execute("UPDATE source SET body=? WHERE id=1", (encode(body).encode(),))
+        f.approve(group)
+        f.offer(group)
+        f.process(0)
+        first = f.read(0)
+        self.assertEqual(first["status"], "review_required")
+        f.process(1, 409)
+        self.assertEqual(book.counts()["issued"], 1)
+        self.assertEqual(f.read(0), first)
+        self.assertFalse(notified(f.panel()))
+
+    def test_missing_or_replaced_peer_original_prevents_any_claim(self):
+        for replace_file in (False, True):
+            with (
+                self.subTest(replace_file=replace_file),
+                tempfile.TemporaryDirectory() as d,
+                trial(Path(d)) as f,
+            ):
+                group = f.plan()
+                f.approve(group)
+                f.offer(group)
+                a, b = f.orders
+                line = next(line for line in group.lines if line.scope == a.scope)
+                file = f.app.store.path(line.original)
+                size = file.stat().st_size
+                file.unlink()
+                if replace_file:
+                    file.write_bytes(b"x" * size)
+                # Claim the unaffected order directly, without refreshing jobs.
+                f.process(1, 409)
+                f.process(1, 404)
+                self.assertEqual(f.client.call(a.actor, "workspace.jobs")["jobs"], [])
+                self.assertEqual(f.provider.book.counts()["issued"], 0)
+                self.assertFalse(notified(f.panel()))
+
     def test_sibling_withdrawal_stops_unclaimed_reads_before_exchange(self):
         f = self.open()
         group = f.plan()
@@ -800,7 +843,7 @@ class DeskTests(unittest.TestCase):
                         version=first.version,
                         topic="stock.required",
                         value="29",
-                        expected=line.event,
+                        expected=line.evidence.event,
                     )
                 else:
                     f.client.call(first.actor, "workspace.close")

@@ -8,10 +8,15 @@ source proof must authorize that set, a common balance and a distinct demand.
 from dataclasses import asdict, dataclass
 from decimal import Context, Decimal, localcontext
 import json
+from typing import TYPE_CHECKING
 
 from central import Rejected, encode, ident
 from office_files import fail, sha
 from office_wedrive import digest, read_json
+
+
+if TYPE_CHECKING:
+    from office_availability import Source
 
 
 def _hash(value):
@@ -21,15 +26,18 @@ def _hash(value):
 @dataclass(frozen=True, repr=False)
 class Line:
     scope: str
-    run: str
+    evidence: "Source"
     original: str
     catalog: str
     source: str
     version: str
-    event: int
     doc: str
     slot: str
     binding: str
+
+    @property
+    def run(self):
+        return self.evidence.run
 
 
 @dataclass(frozen=True, repr=False)
@@ -74,33 +82,28 @@ class Group:
 
 
 def _require_peer(app, line):
-    w, g = app.erp._authorized(line.scope)
+    _, g = app.erp._authorized(line.scope)
     if line.scope in app.erp._gaps or g.binding != line.binding:
         fail()
     if g.preview is not None:
         # _authorized has rechecked the current file, scan and field.
         # An in-flight peer may not have posted a fact yet.
-        if g.preview.run != line.run or g.preview.event != line.event:
+        if g.preview != line.evidence:
             fail()
         fact = app.erp._facts.get(line.scope)
-        if fact is not None and app.now() >= fact.valid_until:
+        if fact is not None and (
+            fact.status != "ok" or g.stock is None or app.now() >= fact.valid_until
+        ):
             fail()
         return
-    row, _, _, _ = app.drive._job(w.principal, line.run, issuer=w.login)
-    field = app._latest_field(line.version, "stock.required", metadata_only=True)
-    if (
-        row["state"] != "complete"
-        or not row["item"]
-        or row["pin"] != line.original
-        or not field
-        or not field["confirmed"]
-        or field["id"] != line.event
-    ):
+    if line.evidence.verify(app, g) != line.original:
         fail()
 
 
 def _member(app, team, scope, run, item, row):
     """Use existing Office authority on each offer and read, even for a host-built plan."""
+    from office_availability import Source
+
     _, grant = app.erp._authorized(scope)
     if not grant.share_conflict or not grant.target or grant.onward:
         fail(409, "Require a shareable direct inventory grant")
@@ -108,15 +111,14 @@ def _member(app, team, scope, run, item, row):
     rule = app.erp._rule(grant)
     target = app._plan(grant.target)
     spec = json.loads(rule["erp"])
-    event = app._latest_field(grant.access.version, rule["topic"], metadata_only=True)
+    evidence, original = Source.current(app, grant, run)
     if (
         not route
         or target["project"] != route[0]
         or rule["topic"] != "stock.required"
         or spec.get("unit") != item.unit
         or "dependencies" in spec
-        or not event
-        or not event["confirmed"]
+        or original != row["pin"]
     ):
         fail(409, "Confirm a direct order in the receiving project")
     domain = _hash(
@@ -133,12 +135,11 @@ def _member(app, team, scope, run, item, row):
     )
     return Line(
         scope,
-        run,
-        row["pin"],
+        evidence,
+        original,
         item.catalog,
         grant.access.document,
         grant.access.version,
-        event["id"],
         grant.target,
         grant.slot,
         grant.binding,
@@ -218,12 +219,11 @@ def checked_line(grant, scope, query, reply, original):
     if (
         Line(
             scope,
-            grant.preview.run,
+            grant.preview,
             original,
             grant.access.catalog,
             grant.access.document,
             grant.access.version,
-            grant.preview.event,
             grant.target,
             grant.slot,
             grant.binding,

@@ -247,24 +247,22 @@ class Source:
     event: int
     stamp: tuple[int, int, int, int]
 
-    def verify(self, app, grant):
-        """Every later use, including handover, must still have both rights."""
+    @classmethod
+    def current(cls, app, grant, run):
+        """Read only the current metadata, including the immutable file identity."""
         # The receiving coordinator can check evidence liveness only. The
         # source login stays on the issuer side and no raw material is returned.
         issuer = app.erp._desk(grant.workspace).login
-        r, f, _, _ = app.drive._job(grant.access.principal, self.run, issuer=issuer)
+        r, f, _, _ = app.drive._job(grant.access.principal, run, issuer=issuer)
         rule = app.erp._rule(grant)
         current = app._latest_field(
             grant.access.version, rule["topic"], metadata_only=True
         )
         if (
-            f["scan"] != self.scan
-            or r["state"] != "complete"
+            r["state"] != "complete"
             or not r["item"]
-            or _mark(app, r["pin"], r["bytes"]) != self.stamp
             or not current
             or not current["confirmed"]
-            or current["id"] != self.event
         ):
             fail(409, "Source or confirmed field changed")
         if not app.one(
@@ -274,13 +272,23 @@ class Source:
             (
                 grant.access.principal,
                 r["item"],
-                "drive:" + self.run,
+                "drive:" + run,
                 app.now(),
                 r["pin"],
                 r["bytes"],
             ),
         ):
             fail(409, "No longer available")
+        return cls(run, f["scan"], current["id"], _mark(app, r["pin"], r["bytes"])), r[
+            "pin"
+        ]
+
+    def verify(self, app, grant):
+        """Check the same source before a peer claims work and after a read."""
+        live, original = self.current(app, grant, self.run)
+        if live != self:
+            fail(409, "Source or confirmed field changed")
+        return original
 
 
 def _prepare(app, token, scope, run, item):

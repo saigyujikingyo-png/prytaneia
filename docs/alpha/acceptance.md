@@ -253,5 +253,6 @@ Recorded at commit `91674d8`.
 | --- | --- | --- |
 | Two separately sufficient orders against the same stock | 30 + 20 against 42 kg. Three of ten workdays gained one coordination cue, seven stayed identical. | Both staff approvals, two owner proofs and all target permissions required. |
 | One warehouse steward | 16 assignments in one workspace. No aggregate after 15 confirmations, 2 kg short after 16. | Each assignment retains its own handle, source and consent. |
+| Before claiming another order | Removing or replacing a sibling file at the same size prevented the first read. A response requiring review prevented a second read and preserved the first result. | Rechecked local records and file identity without reading another employee’s file contents. |
 | Interrupt the second Office receipt | One receipt before commit, two after commit. In both cases two verified provider reads, zero replays and no revived group. | Second reply UNKNOWN. Process failure only. |
 | Four phases, ten concurrent desks | 400 workday requests per interpreter with 400 identity checks and no added inventory reads. | Single host, synthetic loopback. No production latency claim. |
