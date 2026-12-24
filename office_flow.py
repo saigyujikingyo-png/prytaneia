@@ -2,6 +2,7 @@
 
 import json
 
+import office_delivery as delivery
 from central import encode, ident
 from office_files import fail, finite, sha
 from office_briefing import _revision
@@ -78,6 +79,9 @@ class WorkFlow:
             for t, _ in self._comparison_rows(
                 actor, plan, checks, inputs, decisions, False
             )
+        )
+        actions.extend(
+            delivery.alerts(self, actor, plan, checks, inputs, decisions, False)
         )
         mine = []
         if self.allowed(actor, doc, "edit"):
@@ -182,6 +186,8 @@ class WorkFlow:
             )
             if item is None:
                 fail()
+            if item["action"] == "review_delivery":
+                return delivery.trace(self, actor, item)
             if item["action"] == "check_intake":
                 return dict(
                     kind="intake",

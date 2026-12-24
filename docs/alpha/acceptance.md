@@ -269,3 +269,15 @@ Recorded at commit `91674d8`.
 | Process exit | Four abrupt exits around handover and acknowledgment. Old or new state matched the receipt at each cut. All four replies stayed unknown, with zero additional stock reads. | Local processes and SQLite. No cross-service atomicity or power-cut test. |
 | Concurrent requests | Seven phases of 100 workday requests each per interpreter, each with one identity check. No added stock requests. | Synthetic loopback only. |
 | Regression | 962 tests passed on each of CPython 3.10.22 and 3.12.3. The two overnight reports matched byte for byte, as did the two crash reports. | Same schema and existing formal follow-up contract. Real provider enrollment and employee adoption remain untested. |
+
+### Early delivery review
+
+[Policy and reproducer](../prytaneia/delivery-watch.md) · [Cases and request times](../prytaneia/delivery-watch-samples.json)
+
+| Check | Observed | Boundary |
+| --- | --- | --- |
+| Earlier coordination | Ten employees, twelve stages with the feature off and on. A new approval also alerted the designated sales recipient. Seven uninvolved workdays stayed unchanged. Two simultaneous causes produced one task. | Only a reminder. No estimate, reservation, outbound message or inference. |
+| Disclosure | 18 isolated orders × 16 consent combinations × 10 employees. All 2,880 views matched the expected audience. Of 288 combinations, 23 exposed a signal to one desk. Direct date conflicts kept the original action. | One synthetic routing policy. No claim about field accuracy, traffic analysis or organizational effectiveness. |
+| Failure and continuity | Four forced process exits around approval and withdrawal. Replies stayed unknown. The recovered decisions, receipts and views matched the actual commit point with zero retries. Six response shapes stopped if required proof vanished before headers. | Local ledger and synthetic files. No physical power loss or remote revocation experiment. |
+| Rollout | A fresh rule installed through the operator CLI. An invalid allowance did not install it. Reading old data preserved ten existing employee views. A previous reader on a copy omitted the new signal. | No mixed-version service. Retain human review during downgrade. |
+| Regression | CPython 3.10.22 and 3.12.3 each passed 991 tests. Each ran 700 timed local requests. The business, disclosure and recovery reports matched byte for byte. | Synthetic local accounts and loopback HTTP. No production connector or model test. |

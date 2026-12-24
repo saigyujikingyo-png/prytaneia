@@ -71,7 +71,7 @@ ROUTES = {
     "basis.get": ("doc", ""),
     "comparison.get": ("doc comparison ref", ""),
     "shared.get": ("ref", ""),
-    "basis.inspect": ("doc slot", ""),
+    "basis.inspect": ("doc slot", "delivery"),
     "basis.scope": ("doc slot target output", ""),
     "basis.decide": (
         "doc slot source version event expected active expires nonce",
@@ -435,6 +435,27 @@ def _stock_output(op, result):
     return any("inventory" in item for item in result["items"])
 
 
+def _delivery_output(op, result):
+    """Recheck a projected warning even on file changes outside the ledger."""
+    if op == "workday.trace":
+        if result.get("kind") == "delivery_watch":
+            return True
+        if result.get("kind") != "work":
+            return False
+        op, result = "flow.get", result["flow"]
+    if op == "flow.get":
+        return any(
+            row["action"] == "review_delivery"
+            for node in result["nodes"]
+            for row in node.get("actions", ())
+        )
+    if op == "workday.get":
+        result = result["briefing"]
+    elif op not in ("briefing", "handover"):
+        return False
+    return any(row["action"] == "review_delivery" for row in result["items"])
+
+
 def stamp(a, op=None):
     # Cheap fail-closed response fence, conservative when an unrelated record changes.
     with a.cv:
@@ -754,6 +775,7 @@ class Handler(JsonHandler):
                 a._session_check.reset(binding)
 
             stock_output = _stock_output(op, result)
+            delivery_output = _delivery_output(op, result)
             unchanged = result.unchanged if isinstance(result, Attachment) else None
 
             def guard():
@@ -807,7 +829,7 @@ class Handler(JsonHandler):
                         if selected != result:
                             fail(409, "File authority changed")
                         unchanged = selected.unchanged
-                    elif stock_output or receipt_scope() != current:
+                    elif stock_output or delivery_output or receipt_scope() != current:
                         # A long poll may have waited across many commits.
                         # Only release the exact view still visible to this
                         # session. A co-worker's unrelated commit is silent.
@@ -835,7 +857,7 @@ class Handler(JsonHandler):
                             )
                             if current == stamp(a, op):
                                 return
-                        if op in GRAPH_READS:
+                        if op in GRAPH_READS or (op == "handover" and delivery_output):
                             # A plan can keep its revision when a named contact
                             # withdraws. Compare every visible byte, not just
                             # the workday revision or publication digest.
