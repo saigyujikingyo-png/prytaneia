@@ -7,6 +7,7 @@ event, never the source file or general access to its project.
 import json
 import math
 import re
+import office_delivery as delivery
 from office_delegation import gate_spec
 from office_records import Records, record_spec
 from office_comparisons import normalize_checks, compare
@@ -112,7 +113,7 @@ class Coordination(Records):
             fail(400, "Duplicate or self-referencing input")
         checks = normalize_checks(checks, rules)
         for spec in checks:
-            if "pool" in spec:
+            if "pool" in spec or "watch" in spec:
                 for slot in (spec["need"], spec["supply"]):
                     if (
                         slot in managed
@@ -141,7 +142,9 @@ class Coordination(Records):
                 (doc, doc, doc),
             ):
                 fail(409, "Expected a new, independent target")
-            projects = {check_team(doc, reviewers), check_team(doc, recipients)}
+            project = check_team(doc, recipients)
+            projects = {check_team(doc, reviewers), project}
+            delivery.validate(self, doc, project, checks, reusable, check_team)
             for check in checks:
                 check_team(doc, check["team"])
             for slot, source, _, team, connector in rules:
@@ -449,8 +452,15 @@ class Coordination(Records):
             if not rule or rule["source"] != source or not self._steward(actor, rule):
                 fail()
 
-            if shared is not None and shared != offer_for(self._plan(doc), slot):
-                fail(409, "Inspect the registered shared scope")
+            if shared is not None:
+                plan = self._plan(doc)
+                if shared.get("use") == delivery.USE:
+                    if not delivery.authorized(
+                        self, plan, rule, shared, actor, version, event, expected
+                    ):
+                        fail(409, "Inspect the registered delivery scope")
+                elif shared != offer_for(plan, slot):
+                    fail(409, "Inspect the registered shared scope")
 
             def decide():
                 previous = self._latest_decision(doc, slot)
@@ -954,6 +964,9 @@ class Coordination(Records):
                 for row, _ in self._comparison_rows(
                     actor, plan, checks, inputs, decisions, snapshot
                 )
+            )
+            items.extend(
+                delivery.alerts(self, actor, plan, checks, inputs, decisions, snapshot)
             )
         return items
 

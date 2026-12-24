@@ -10,6 +10,8 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 销售和生产还可以各自订阅同一订单的发货日期冲突。承诺发货日早于最早可发货日时，双方会在各自的收件箱中看到日期、相差天数与两条确认依据。双方自行协调，系统保留正式订单原文。
 
+[来料会晚到，销售什么时候该复核交期？](docs/prytaneia/delivery-watch.md) 发货日期仍能对上时，采购与生产可以允许 Hestia 提前提醒指定销售复核。即使仓库也报缺，销售仍只看见一项，不会收到上游单据或原因清单。
+
 [接手之后，谁还需要看这条提醒？](docs/prytaneia/followup.md) 两张订单共缺 2 件，三个岗位看见问题。一人接手后优先提醒跟进人，等待库存确认时优先提醒有权的仓库同事。无人跟进或复查到期，问题重新排到相关岗位面前。核对通过要有当前依据。已经发出的旧通知，还要查更正是否送达。
 
 [下班时的库存缺口，第二天谁来复核？](docs/prytaneia/stock-handover.md) 员工可以主动接手或提出交班。库存证明过期，旧数字随即隐藏。返岗时仍能看到自己答应的复核，重新获准核齐后再确认结果。
@@ -53,7 +55,7 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
-git clone --branch codex/prytaneia-order-impact-20261223 https://github.com/saigyujikingyo-png/prytaneia.git
+git clone --branch codex/prytaneia-delivery-watch-20261224 https://github.com/saigyujikingyo-png/prytaneia.git
 cd prytaneia
 ```
 
@@ -91,6 +93,9 @@ python3 -SB qa_impact_matrix.py --out "$R/matrix.json"
 cmp "$R/matrix.json" docs/prytaneia/impact-matrix-samples.json
 python3 -SB qa_followup.py --out "$R/followup.json"
 cmp "$R/followup.json" docs/prytaneia/followup-samples.json
+python3 -ISB -Werror qa_delivery_watch.py > "$R/delivery.json"
+python3 -ISB -Werror qa_delivery_matrix.py > "$R/disclosure.json"
+python3 -ISB -Werror qa_delivery_recovery.py > "$R/cuts.json"
 python3 -ISB qa_model_candidates.py --out "$R/static.json"
 python3 -SB qa_model_workload.py export --out "$R/office-prompts.jsonl"
 ```

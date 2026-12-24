@@ -9,6 +9,7 @@ import json
 from central import Rejected, encode, ident
 from office_files import fail, scalar, sha
 from office_shared import permission
+import office_delivery
 
 FORMAT = "prytaneia.record.v1"
 MAX_RECORD = 64 * 1024
@@ -264,7 +265,7 @@ class Records:
         result["fields_changed"] = [k for k in policy["watch"] if old[k] != new[k]]
         return result
 
-    def inspect_basis(self, actor, doc, slot, *, login=None):
+    def inspect_basis(self, actor, doc, slot, *, login=None, delivery=None):
         """On-demand explanation for a current steward. Never sent to recipients."""
         with self.cv:
             ident(slot)
@@ -290,6 +291,16 @@ class Records:
                 reason="undecided",
                 **permission(plan, slot),
             )
+            if delivery is not None:
+                scope = office_delivery.offer(self, plan, slot, delivery)
+                result["shared_offer"] = office_delivery.preview(
+                    scope,
+                    rule,
+                    actor,
+                    result["version"],
+                    result["event"],
+                    result["expected"],
+                )
             if rule["record"]:
                 result["policy"] = json.loads(rule["record"])
                 result["anchor"], _ = self._record_offer(rule, actor, field)
@@ -327,7 +338,11 @@ class Records:
                     return dict(result, reason="new_version")
                 return dict(result, reason="evidence_unavailable")
             result.update(expires=d["expires"], state="current", reason="exact_version")
-            if "shared_offer" in result:
+            if delivery is not None:
+                result["shared_approved"] = office_delivery.approved(
+                    self, scope, rule, d
+                )
+            elif "shared_offer" in result:
                 result["shared_approved"] = d["shared"] == encode(
                     result["shared_offer"]
                 )

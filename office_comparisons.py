@@ -16,6 +16,29 @@ TOPICS = {
 }
 
 
+def _watch(value):
+    if not isinstance(value, dict) or set(value) != {"team", "inputs"}:
+        fail(400, "Expected delivery audience and prerequisite checks")
+    links = value["inputs"]
+    if not isinstance(links, list) or not 1 <= len(links) <= 8:
+        fail(400, "Expected 1 to 8 delivery prerequisites")
+    rows = []
+    for link in links:
+        if not isinstance(link, dict) or set(link) - {"allow_days"} != {"doc", "check"}:
+            fail(400, "Expected a document and check")
+        row = dict(doc=ident(link["doc"]), check=ident(link["check"]))
+        if "allow_days" in link:
+            days = link["allow_days"]
+            if type(days) is not int or not 0 <= days <= 365:
+                fail(400, "Expected a calendar allowance of 0 to 365 days")
+            row["allow_days"] = days
+        rows.append(row)
+    return dict(
+        team=ident(value["team"]),
+        inputs=sorted(rows, key=lambda x: (x["doc"], x["check"])),
+    )
+
+
 def normalize_checks(checks, rules):
     """Only the offline rule installer calls this. A slot is bound to one source."""
     if checks is None:
@@ -32,11 +55,15 @@ def normalize_checks(checks, rules):
         fields = {"id", "kind", "need", "supply", "team"}
         if "pool" in spec:
             fields.add("pool")
+        if "watch" in spec:
+            if kind != "dispatch" or "pool" in spec:
+                fail(400, "Watch requires a dedicated dispatch check")
+            fields.add("watch")
         if kind == "stock":
             fields |= {"sku", "unit"}
         if kind not in TOPICS or set(spec) != fields:
             fail(400, "Unsupported comparison or fields")
-        spec = {k: ident(v) for k, v in spec.items()}
+        spec = {k: _watch(v) if k == "watch" else ident(v) for k, v in spec.items()}
         pair = spec["need"], spec["supply"]
         if spec["id"] in ids or pair in pairs or not all(k in inputs for k in pair):
             fail(400, "Duplicate check or missing slot")
@@ -51,6 +78,8 @@ def normalize_checks(checks, rules):
         ids.add(spec["id"])
         pairs.add(pair)
         result.append(spec)
+    if sum(len(c["watch"]["inputs"]) for c in result if "watch" in c) > 8:
+        fail(400, "Too many delivery prerequisites for one document")
     return sorted(result, key=lambda c: c["id"])
 
 

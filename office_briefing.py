@@ -20,6 +20,7 @@ PRIORITY = {
     "correct_delivery": 1,
     "recheck": 2,
     "coordinate": 2,
+    "review_delivery": 2,
     "review_inventory": 3,
     "check_inputs": 2,
     "check_erp": 3,
@@ -52,6 +53,8 @@ def _item_key(actor, task):
         return _fingerprint([actor, "assignment", task["assignment"]])
     if "_group" in task:
         return _fingerprint([actor, "shared", task["_group"]])
+    if "dispatch" in task:
+        return _fingerprint([actor, task["doc"], "delivery", task["dispatch"]])
     if "comparison" in task:
         return _fingerprint([actor, task["doc"], "comparison", task["comparison"]])
     return _fingerprint([actor, task["doc"], task.get("slot")])
@@ -259,6 +262,7 @@ class Briefing:
                     "affected",
                     "conflicts",
                     "comparison",
+                    "dispatch",
                     "shared",
                     "orders",
                     "inventory",
