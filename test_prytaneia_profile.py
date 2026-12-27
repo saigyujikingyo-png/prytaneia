@@ -14,15 +14,16 @@ from unittest.mock import patch
 
 from central import encode
 from inference import LocalChat
-import office_gemma as gemma
+import office_models as models
+from office_models import GLIMMER
 import office_web
-from qa_gemma import exercise
-from qa_model_candidates import GEMMA_NVFP4, TP2_SOURCES, checkpoint_revision
+from qa_profile import exercise
+from qa_model_candidates import TP2_SOURCES
 from test_alpha_files import Fixture
 
 
 @contextmanager
-def provider(mode, *, served=gemma.SERVED):
+def provider(mode, *, served=GLIMMER.served):
     seen = []
     arrived = threading.Event()
     closed = threading.Event()
@@ -43,7 +44,7 @@ def provider(mode, *, served=gemma.SERVED):
                     closed.set()
                 self.close_connection = True
                 return
-            model = gemma.MODEL if mode == "old" else served
+            model = GLIMMER.repository if mode == "old" else served
             data = [dict(id=model)] * (2 if mode == "extra" else 1)
             body = encode(dict(data=data)).encode()
             if mode == "oversize":
@@ -70,10 +71,18 @@ def provider(mode, *, served=gemma.SERVED):
                 id=who,
                 choices=[dict(index=0, delta={}, finish_reason="stop")],
             )
+            if mode == "ambiguous":
+                first["choices"].append(dict(index=0, delta=dict(content="87")))
+            if mode == "boolean":
+                first["choices"][0]["index"] = False
+            if mode == "blank":
+                first["choices"][0]["delta"]["content"] = "   "
+            if mode == "nul":
+                first["choices"][0]["delta"]["content"] = "A\0B"
             if mode == "swap":
                 last["id"] = "unrelated"
             if mode == "revision":
-                last["model"] = gemma.MODEL
+                last["model"] = GLIMMER.repository
             start = ("data: " + encode(first) + "\n\n").encode()
             end = ("data: " + encode(last) + "\n\ndata: [DONE]\n\n").encode()
             self.send_response(200)
@@ -96,28 +105,30 @@ def provider(mode, *, served=gemma.SERVED):
 
 
 def chat(port):
-    return gemma.GemmaChat(f"http://127.0.0.1:{port}/v1")
+    return models.ProfileChat(f"http://127.0.0.1:{port}/v1", GLIMMER.key)
 
 
 class Selection(unittest.TestCase):
     def test_snapshot_and_only_the_selected_launch_arguments(self):
-        self.assertEqual(gemma.MODEL, GEMMA_NVFP4)
-        self.assertEqual(gemma.REVISION, checkpoint_revision(GEMMA_NVFP4))
+        self.assertEqual(models.DEFAULT_PROFILE, GLIMMER)
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch("qa_tp2_snapshot.verify_files") as verify,
         ):
             data = Path(tmp)
-            _, argv = gemma.prepare(data, 17770)
+            _, argv = models.prepare(data, 17770, GLIMMER.key)
             verify.assert_called_once_with(
-                data, json.loads(TP2_SOURCES.read_bytes())[gemma.MODEL]
+                data,
+                json.loads(TP2_SOURCES.with_name(GLIMMER.manifest).read_bytes())[
+                    GLIMMER.repository
+                ],
             )
         for option, value in {
-            "--served-model-name": gemma.SERVED,
+            "--served-model-name": GLIMMER.served,
             "--host": "127.0.0.1",
             "--tensor-parallel-size": "2",
             "--max-model-len": "8192",
-            "--gpu-memory-utilization": "0.92",
+            "--gpu-memory-utilization": "0.88",
             "--kv-cache-dtype": "bfloat16",
             "--max-num-seqs": "10",
             "--port": "17770",
@@ -130,23 +141,23 @@ class Selection(unittest.TestCase):
     def test_changed_manifest_or_incomplete_snapshot_cannot_start(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "inventory"):
-                gemma.prepare(Path(tmp), 8000)
-            spec = json.loads(TP2_SOURCES.read_bytes())
-            spec[gemma.MODEL]["files"]["config.json"]["sha256"] = "0" * 64
-            metadata = Path(tmp) / "changed.json"
+                models.prepare(Path(tmp), 8000, GLIMMER.key)
+            spec = json.loads(TP2_SOURCES.with_name(GLIMMER.manifest).read_bytes())
+            spec[GLIMMER.repository]["files"]["config.json"]["sha256"] = "0" * 64
+            metadata = Path(tmp) / GLIMMER.manifest
             metadata.write_text(encode(spec))
             with patch("qa_model_candidates.TP2_SOURCES", metadata):
                 with self.assertRaisesRegex(ValueError, "manifest"):
-                    gemma.prepare(Path(tmp), 8000)
+                    models.prepare(Path(tmp), 8000, GLIMMER.key)
 
     def test_no_implicit_gpu_start(self):
         with (
-            patch.object(sys, "argv", ["office_gemma.py", "--weights", "unused"]),
-            patch.object(gemma, "prepare", return_value=({}, ["dummy"])),
+            patch.object(sys, "argv", ["office_models.py", "--weights", "unused"]),
+            patch.object(models, "prepare", return_value=({}, ["dummy"])),
             patch.object(os, "execve") as launch,
             redirect_stdout(StringIO()),
         ):
-            gemma.main()
+            models.main()
             launch.assert_not_called()
             with (
                 patch.dict(os.environ, CUDA_VISIBLE_DEVICES="0"),
@@ -154,11 +165,11 @@ class Selection(unittest.TestCase):
             ):
                 sys.argv.append("--serve-synthetic")
                 with self.assertRaises(SystemExit):
-                    gemma.main()
+                    models.main()
             launch.assert_not_called()
 
     def test_ambiguous_or_unacknowledged_profiles_rejected_before_open(self):
-        base = ["office_web.py", "serve", "--data", "unused", "--model", "gemma"]
+        base = ["office_web.py", "serve", "--data", "unused", "--model", "glimmer"]
         flag = "--http-synthetic-only"
         for extra in (
             [],
@@ -182,14 +193,14 @@ class Selection(unittest.TestCase):
     def test_unusable_stream_ids_and_ambiguous_fields_are_rejected(self):
         model = chat(8088)
         self.assertNotEqual(
-            model.name, LocalChat("http://127.0.0.1:8088/v1", gemma.SERVED).name
+            model.name, LocalChat("http://127.0.0.1:8088/v1", GLIMMER.served).name
         )
         for value in [None, [], 1, "", " ", "\x00", "a" * 257]:
             with self.assertRaises(ValueError):
-                model._decode_event(encode(dict(id=value, model=gemma.SERVED)), None)
+                model._decode_event(encode(dict(id=value, model=GLIMMER.served)), None)
         with self.assertRaisesRegex(ValueError, "duplicate"):
             model._decode_event(
-                '{"id":"a","id":"b","model":"' + gemma.SERVED + '"}', None
+                '{"id":"a","id":"b","model":"' + GLIMMER.served + '"}', None
             )
 
     def test_mismatched_or_closed_connection_gets_no_prompt(self):
@@ -216,9 +227,10 @@ class Selection(unittest.TestCase):
             self.assertEqual(len(posts), 2)
             self.assertCountEqual(before, [addr for addr, _ in posts])
             for _, body in posts:
-                self.assertEqual(body["model"], gemma.SERVED)
+                self.assertEqual(body["model"], GLIMMER.served)
                 self.assertEqual(
-                    body["chat_template_kwargs"], {"enable_thinking": False}
+                    body["chat_template_kwargs"],
+                    {"reasoning_effort": "low", "current_date": ""},
                 )
                 self.assertNotIn("return_token_ids", body)
 
@@ -228,7 +240,9 @@ class Dispatch(Fixture):
         self.publish()
         with provider("normal") as (port, seen, _, _):
             with self.app.cv:
-                self.app.engine = LocalChat(f"http://127.0.0.1:{port}/v1", gemma.SERVED)
+                self.app.engine = LocalChat(
+                    f"http://127.0.0.1:{port}/v1", GLIMMER.served
+                )
                 task = self.app.watch(
                     "p0", self.d, "old", "latest", None, [], 60, 1, self.nonce()
                 )["task"]
@@ -252,9 +266,9 @@ class Dispatch(Fixture):
             self.assertEqual([row[0] for row in seen], ["/v1/models"])
             self.assertEqual(self.app.messages("p1"), [])
 
-    def test_changed_identity_after_text_is_review_without_mail_or_retry(self):
+    def test_changed_identity_or_invalid_draft_is_review_without_mail_or_retry(self):
         self.publish()
-        for mode in ("swap", "revision"):
+        for mode in ("swap", "revision", "ambiguous", "boolean", "blank", "nul"):
             with self.subTest(mode=mode), provider(mode) as (port, seen, _, _):
                 self.app.engine = chat(port)
                 task = self.app.watch(

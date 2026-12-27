@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from central import Rejected, encode, ident
 from office_files import fail, sha
+import office_schedule_review as schedule
 from office_wedrive import digest, read_json
 
 
@@ -46,12 +47,17 @@ class Group:
     domain: str
     lines: tuple[Line, ...]
     review_scope: str | None = None
+    schedule: str | None = None
 
     def __post_init__(self):
         ident(self.team)
         digest(self.domain)
         if self.review_scope is not None:
             digest(self.review_scope)
+        if self.schedule is not None:
+            digest(self.schedule)
+            if self.review_scope is not None:
+                fail(409, "Scheduling needs its own purpose")
         if (
             type(self.lines) is not tuple
             or not 2 <= len(self.lines) <= 16
@@ -68,6 +74,9 @@ class Group:
     def pin(self):
         # Only the independently approved digest crosses the proof interface.
         body = asdict(self)
+        if self.schedule is not None:
+            return _hash(["schedule.options.v1", body])
+        del body["schedule"]
         if self.review_scope is not None:
             return _hash(["stock.review.v1", body])
         # Preserve both the original, narrower consent and its exact digest.
@@ -75,13 +84,17 @@ class Group:
         return _hash(["stock.combined-shortfall.v1", body])
 
     def check(self, app, scope, run, item, row):
-        line, domain = _member(app, self.team, scope, run, item, row)
+        line, domain = _member(
+            app, self.team, scope, run, item, row, self.schedule is not None
+        )
         if domain != self.domain or line not in self.lines:
             fail(409, "Inventory input no longer matches the approved combination")
         # Do not spend another employee's read on an already broken group.
         # Only check local authority and metadata. Never open a peer's file,
         # log in on their behalf or disclose which member changed.
         try:
+            if self.schedule is not None:
+                schedule.authorized(app, self)
             for peer in self.lines:
                 if peer.scope != scope:
                     _require_peer(app, peer)
@@ -108,7 +121,7 @@ def _require_peer(app, line):
         fail()
 
 
-def _member(app, team, scope, run, item, row):
+def _member(app, team, scope, run, item, row, scheduling=False):
     """Use existing Office authority on each offer and read, even for a host-built plan."""
     from office_availability import Source
 
@@ -141,6 +154,10 @@ def _member(app, team, scope, run, item, row):
             target["purpose"],
         ]
     )
+    if scheduling:
+        if grant.delivery or target["entity"] != item.company:
+            fail(409, "Use dedicated orders in one company")
+        domain = schedule.domain(target, team)
     return Line(
         scope,
         evidence,
@@ -154,7 +171,7 @@ def _member(app, team, scope, run, item, row):
     ), domain
 
 
-def plan(port, team, orders, *, review_scope=None):
+def plan(port, team, orders, *, review_scope=None, scheduling=False):
     """Host-only. Each tuple names an existing session, drive run, grant and Item.
 
     No permission, read or job is created by planning. A new source version,
@@ -181,15 +198,14 @@ def plan(port, team, orders, *, review_scope=None):
                 or scope in app.erp._gaps
             ):
                 fail(409, "Require a new inventory grant")
-            line, domain = _member(app, team, scope, run, item, row)
+            line, domain = _member(app, team, scope, run, item, row, scheduling)
             domains.add(domain)
             lines.append(line)
         if len(domains) != 1:
             fail(409, "Require one inventory domain and receiving purpose")
-        # In one domain a catalog entry is unique to its order number.
-        return Group(
-            team, domains.pop(), tuple(sorted(lines, key=lambda r: r.doc)), review_scope
-        )
+        ordered = tuple(sorted(lines, key=lambda r: r.doc))
+        dates = schedule.approval(app, team, ordered) if scheduling else None
+        return Group(team, domains.pop(), ordered, review_scope, dates)
 
 
 @dataclass(frozen=True, repr=False)
@@ -201,18 +217,30 @@ class Consent:
     demand: str
 
 
+def scheduled(consent):
+    if consent is None:
+        return False
+    if type(consent) is not Consent or type(consent.group) is not Group:
+        fail(409, "Invalid inventory consent")
+    return consent.group.schedule is not None
+
+
 @dataclass(frozen=True, repr=False)
 class CheckedLine:
     consent: Consent
     stock: str
     required: str
     authority: str
+    planning: schedule.Packet | None = None
 
     def audit(self):
         c = self.consent
-        return dict(
+        result = dict(
             group=c.group.pin, balance=c.balance, demand=c.demand, stock=self.stock
         )
+        if self.planning is not None:
+            result["use"] = "schedule_options"
+        return result
 
 
 def checked_line(grant, scope, query, reply, original):
@@ -258,7 +286,13 @@ def checked_line(grant, scope, query, reply, original):
         ]
     )
     return CheckedLine(
-        consent, stock, json.loads(query.body)["required_quantity"], reply.authority
+        consent,
+        stock,
+        json.loads(query.body)["required_quantity"],
+        reply.authority,
+        schedule.packet(reply, query, consent)
+        if consent.group.schedule is not None
+        else None,
     )
 
 
@@ -279,6 +313,8 @@ def _assessment(app, actor, group):
     plans = [app._plan(r.doc) for r in group.lines]
     if not all(app._can_coordinate(actor, p) for p in plans):
         return
+    if group.schedule is not None:
+        return schedule.assessment(app, actor, group, plans)
     members = []
     current = []
     demands = set()

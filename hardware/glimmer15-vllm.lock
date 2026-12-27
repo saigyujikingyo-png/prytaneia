@@ -1,0 +1,2 @@
+# Substitute this wheel for the vllm line in office-tp2-linux.lock, retaining the other 199 pins.
+vllm @ https://wheels.vllm.ai/db427dc2d09f1f655bbf4bd5ef5b84e1c4cdd6d9/vllm-0.36.0rc1.dev463%2Bgdb427dc2d-cp311-abi3-manylinux_2_28_x86_64.whl --hash=sha256:df3411269fb966facc89643aaddd2b18ede7418896b6b080dea10c76a0c12917

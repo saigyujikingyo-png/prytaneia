@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 
 from central import Rejected, encode, ident
+import office_supply as supply
+import office_portfolio as portfolio
 from office_availability import Item
 from office_connectors import Evidence, Inventory, Lease, WeDrive, WEWORK
 from office_drive import ACTIVE, MAX_PAGES
@@ -29,7 +31,7 @@ class InventoryVerifier(ConfidentialClient):
         origin(resource)
         self.resource = resource
 
-    def confirm(self, read, binding, check, *, group=None):
+    def confirm(self, read, binding, check, *, group=None, delivery=None, joint=False):
         if (
             read.audience != self.resource
             or set(binding) != {"session", "attempt", "request_sha256"}
@@ -43,6 +45,17 @@ class InventoryVerifier(ConfidentialClient):
             arguments_sha256=sha(read.arguments.encode()),
         )
         extra = {"revision", "response_sha256", "valid_until"}
+        if joint:
+            if delivery is None:
+                raise PermissionError("Unbound supply review")
+            extra.add("supply")
+        if delivery is not None:
+            if group is not None:
+                raise PermissionError("One inventory disclosure purpose per read")
+            request["delivery_sha256"] = digest(delivery)
+        scheduled = group is not None and group.schedule is not None
+        if scheduled:
+            extra.add("supply")
         if group is not None:
             request["group_sha256"] = group.pin
             extra.update(("balance_sha256", "demand_sha256"))
@@ -54,6 +67,8 @@ class InventoryVerifier(ConfidentialClient):
             or not 0 < proof["revision"] < 2**63
         ):
             raise PermissionError("Wrong inventory proof")
+        if (joint or scheduled) and type(proof["supply"]) is not dict:
+            raise PermissionError("Missing supply review")
         return Evidence(
             read.fingerprint,
             digest(proof["response_sha256"]),
@@ -64,6 +79,8 @@ class InventoryVerifier(ConfidentialClient):
             )
             if group is not None
             else None,
+            delivery=delivery,
+            plan=encode(proof["supply"]) if joint or scheduled else None,
         )
 
 
@@ -78,12 +95,23 @@ class Job:
     scope: str | None
     item: Item | None
     group: Group | None = None
+    delivery: str | None = None
+    joint: bool = False
 
     def review(self, handle):
         # Consent belongs to one employee offer. No common identifier is
         # shared between employees, and no other order is named here.
         use = "combined_shortfall"
         fields = ["targets", "shortfall", "unit"]
+        if self.group.schedule is not None:
+            use = "schedule_options"
+            fields = [
+                "targets",
+                "dates",
+                "conflicts",
+                "shift_options",
+                "supply_dependencies",
+            ]
         if self.group.review_scope is not None:
             use = "stock_followup"
             fields += ["personal_review_targets", "recheck_status"]
@@ -144,6 +172,14 @@ class _Exchange:
             or read.revision != self.session.revision
         ):
             raise PermissionError("Unexpected read")
+        if self.job.group and self.job.group.schedule is not None:
+            if provider != "inventory" or self.job.delivery or self.job.joint:
+                raise PermissionError("Unbound schedule")
+            scope = portfolio.SCOPE
+        if self.job.joint:
+            if provider != "inventory" or not self.job.delivery:
+                raise PermissionError("Unbound supply job")
+            scope = supply.SCOPE
         # The issuer sees only the binding and a digest of the wire arguments.
         # The inventory quantity, raw file bytes and original document stay out.
         correlation = dict(
@@ -164,6 +200,8 @@ class _Exchange:
             until=min(read.until, self.job.until),
         )
         mode = {"group_sha256": self.job.group.pin} if self.job.group else {}
+        if self.job.delivery is not None:
+            mode["delivery_sha256"] = self.job.delivery
         context.update(mode)
         if port.workspaces.sync is not None:
             # Give the owner a revocation handle, never a capability to grant.
@@ -219,7 +257,12 @@ class _Exchange:
             raise PermissionError("Unbound inventory observation")
         if self.port.verifier is not None:
             proof = self.port.verifier.confirm(
-                read, self.last, self._check, group=self.job.group
+                read,
+                self.last,
+                self._check,
+                group=self.job.group,
+                **({"delivery": self.job.delivery} if self.job.delivery else {}),
+                **({"joint": True} if self.job.joint else {}),
             )
             self.port.workspaces.sync.refresh()
             self._check()
@@ -330,12 +373,22 @@ class ReadPort:
         """Trusted host only. Independently authorize each member before using it."""
         return stock_plan(self, team, orders, review_scope=review_scope)
 
+    def schedule_plan(self, team, orders):
+        """An exact order set, including local dispatch consents, never sent as dates."""
+        return stock_plan(self, team, orders, scheduling=True)
+
     def offer_stock(self, group, orders):
         """Install the whole approved set atomically. Reads stay independent."""
         with self.app.cv:
             if (
                 type(group) is not Group
-                or self.stock_plan(group.team, orders, review_scope=group.review_scope)
+                or stock_plan(
+                    self,
+                    group.team,
+                    orders,
+                    review_scope=group.review_scope,
+                    scheduling=group.schedule is not None,
+                )
                 != group
             ):
                 fail(409, "Review the exact group again")
@@ -378,12 +431,32 @@ class ReadPort:
                 fail(400, "Invalid read budget")
             if scope is None and r["state"] not in ACTIVE:
                 fail(409, "No active transfer")
-            if scope is not None and self.app.erp._authorized(scope)[1].preview:
-                fail(409, "Preview already used")
+            delivery = None
+            joint = False
+            if scope is not None:
+                grant = self.app.erp._authorized(scope)[1]
+                if grant.preview:
+                    fail(409, "Preview already used")
+                delivery = grant.delivery
+                joint = grant.joint
+                if delivery and (
+                    group or not self.verifier or not self.workspaces.sync
+                ):
+                    fail(409, "Delivery requires its own witnessed, revocable preview")
             if group is not None:
                 group.check(self.app, scope, run, item, r)
             job = Job(
-                ref, run, r["revision"], operation, until, steps, scope, item, group
+                ref,
+                run,
+                r["revision"],
+                operation,
+                until,
+                steps,
+                scope,
+                item,
+                group,
+                delivery,
+                joint,
             )
             for handle, old in list(self._pending.items()):
                 same = (old.session, old.run, old.scope) == (ref, run, scope)

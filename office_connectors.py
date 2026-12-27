@@ -8,7 +8,9 @@ from urllib.parse import quote
 
 from central import Rejected, encode
 import office_availability
-from office_stock_groups import Consent
+import office_supply as supply
+import office_portfolio as portfolio
+from office_stock_groups import Consent, scheduled as is_scheduled
 from office_files import fail, finite, sha
 from office_https import MAX_JSON, Transport, destination, origin
 from office_wedrive import CHUNK, Original, Reply, page_request, read_json, read_request
@@ -73,6 +75,8 @@ class Evidence:
     revision: int
     valid_until: float
     consent: Consent | None = None
+    delivery: str | None = None
+    plan: str | None = None
 
 
 def _owner(call, *args):
@@ -369,6 +373,7 @@ class Inventory:
             path = office_availability.PREVIEW_PATH
             headers = {"Authorization": "Bearer " + lease.credential}
             source = None
+            plan_hashes = []
             if self.independent:
                 with self.transport.open(
                     self.api,
@@ -380,6 +385,7 @@ class Inventory:
                     revision = inventory_revision(
                         stream.reply.headers.get_all(INVENTORY_REVISION, [])
                     )
+                    plan_hashes = stream.reply.headers.get_all(supply.HEADER, [])
                     body = stream.read(MAX_JSON, final=True)
                 # Stable for this provider account and exact query across logins.
                 # Never compare different scopes of visibility against each other.
@@ -393,6 +399,11 @@ class Inventory:
                             read.team,
                             read.purpose,
                             read.arguments,
+                            *(
+                                [supply.MODE, read.document, grant.delivery]
+                                if grant.joint
+                                else []
+                            ),
                         ]
                     ).encode()
                 )
@@ -404,10 +415,38 @@ class Inventory:
             digest = sha(body)
             proof = _owner(self.witness, read, digest)
             current()
+            if type(proof) is not Evidence:
+                fail(502, "Missing current source confirmation")
+            scheduled = is_scheduled(proof.consent)
+            planned = grant.joint or scheduled
+            if scheduled:
+                # Compare like schedules across logins, not different order sets
+                # or the stock-only response for the same inventory question.
+                source = sha(
+                    encode(
+                        [
+                            source,
+                            portfolio.MODE,
+                            read.document,
+                            proof.consent.group.domain,
+                            [(r.doc, r.catalog) for r in proof.consent.group.lines],
+                        ]
+                    ).encode()
+                )
             if (
-                type(proof) is not Evidence
-                or proof.fingerprint != read.fingerprint
+                proof.fingerprint != read.fingerprint
                 or proof.response_sha256 != digest
+                or proof.delivery != grant.delivery
+                or (proof.plan is not None) != planned
+                or (
+                    planned
+                    and (
+                        not self.independent
+                        or type(proof.plan) is not str
+                        or plan_hashes != [sha(proof.plan.encode())]
+                    )
+                )
+                or (not planned and plan_hashes)
                 or (self.independent and proof.revision != revision)
                 or not app.now() < finite(proof.valid_until) <= lease.expires
             ):
@@ -420,6 +459,8 @@ class Inventory:
                 check_source=lambda: lease.check(app, read),
                 authority=source,
                 consent=proof.consent,
+                delivery=proof.delivery,
+                plan=proof.plan,
             )
 
         return office_availability.check(app, token, scope, run, item, preview)

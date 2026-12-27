@@ -1,4 +1,6 @@
-"""Backwards compatible launcher for the chosen Hestia model only."""
+"""Historical identifiers only. Do not route an old path or task to new weights."""
+
+import argparse
 
 import office_models
 
@@ -18,7 +20,9 @@ def prepare(snapshot, port):
 
 
 def main():
-    office_models.launch(fixed=(office_models.GEMMA, prepare))
+    argparse.ArgumentParser(description=__doc__).error(
+        office_models.RETIRED_NOTICE + " Use office_models.py --profile glimmer."
+    )
 
 
 if __name__ == "__main__":

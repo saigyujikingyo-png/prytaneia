@@ -54,6 +54,6 @@ Office Git 借用 Git 的稳定身份、版本历史和显式提交思想。使�
 
 ## 已选的硬件与尚待测的事
 
-企业服务器采用双 RTX PRO 4000 Blackwell，候选模型是 Gemma 4 31B 和 Qwen 27B。Qwen 的具体版本、量化文件、后端和两卡分工仍需分别验收。[候选核算与办公试题](../prytaneia/model-selection.md)给出相同条件下的初步比较。历史 Qwen3-8B 单卡实验和 Qwen4-35B-A3B NVFP4 文件预检保留原适用范围。双卡实测、企业资料和真实对外交付不在本次验证内。
+Hestia 在两张 RTX PRO 4000 Blackwell 上切分一份 [Glimmer 1.5 30B NVFP4](../prytaneia/glimmer.md)。显式启用本地 Codex 时，新合成任务默认用这一版本。Gemma 已退役，原任务和旧回执保留。[双卡复测](../prytaneia/glimmer15-lab.md)列出排队、长会话和错题。历史 Qwen3 单卡、Qwen4 文件预检和[候选核算](../prytaneia/model-selection.md)仍可查。真实员工资料、生产部署和对外交付均未纳入验收。
 
 Galatea Research 的连续主体、内部状态和学习实验继续独立。Office 保留对权限、撤回、并发和证据的要求。企业版没有以实现意识、训练新模型、接触真人资料或收集员工个人行为作为前提。

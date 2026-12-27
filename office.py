@@ -115,7 +115,10 @@ def main():
     serve.add_argument("--procurement-port", type=int, default=8762)
     serve.add_argument("--workers", type=int, default=2)
     models = serve.add_mutually_exclusive_group()
-    models.add_argument("--model", help="model ID served by a local OpenAI-compatible server")
+    from office_models import model_argument
+
+    models.add_argument("--model", type=model_argument,
+                        help="model ID served by a local OpenAI-compatible server")
     models.add_argument("--resident-model", type=Path, help="local pinned Qwen3-8B-NVFP4 weights for native KV branches")
     serve.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     serve.add_argument("--qwen-no-thinking", action="store_true", help="use the Qwen3 non-thinking chat template")

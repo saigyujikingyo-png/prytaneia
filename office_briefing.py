@@ -328,7 +328,9 @@ class Briefing:
             """SELECT count(*),sum(c.id>?),min(w.expires),max(c.id)
                FROM workspaces w CROSS JOIN changes c
                ON c.kind='workspace-import' AND c.target=w.id
-               WHERE w.owner=? AND w.task IS NULL AND w.expires>?""",
+               WHERE w.owner=? AND w.task IS NULL AND w.expires>?
+               AND NOT EXISTS (SELECT 1 FROM receipts r
+                 WHERE r.actor=w.owner AND r.op='shelf.filed' AND r.nonce=w.id)""",
             (last, actor, self.now()),
         )
         revision = [actor, last, view]

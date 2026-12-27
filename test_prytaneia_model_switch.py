@@ -18,7 +18,9 @@ import office_web
 from qa_model_candidates import TP2_SOURCES
 from test_alpha_files import Fixture
 
-GEMMA = "nvidia/Gemma-4-31B-IT-NVFP4@4135a98a9b728a548947683219633b25682223ac"
+GLIMMER = (
+    "meta-models/Muse-Glimmer-1.5-30B-NVFP4@10be8b0abc62ea899ac715f7d9ad29517b203604"
+)
 QWEN = "nvidia/Qwen3.8-27B-NVFP4@482ca0f3832238542f8f5295dde86b5f22711d80"
 BASE = "http://127.0.0.1:18501/v1"
 
@@ -27,16 +29,21 @@ class Profiles(unittest.TestCase):
     def test_two_reviewed_profiles_keep_the_selected_default_and_pin_the_snapshot(self):
         import office_models as m
 
-        self.assertEqual(m.PROFILES["gemma"].served, GEMMA)
+        self.assertEqual(m.PROFILES["glimmer"].served, GLIMMER)
         self.assertEqual(m.PROFILES["qwen38"].served, QWEN)
-        self.assertEqual(office_gemma.GemmaChat(BASE).name, "gemma-tp2:" + GEMMA)
+        self.assertEqual(m.ProfileChat(BASE, "glimmer").name, "glimmer-tp2:" + GLIMMER)
         with tempfile.TemporaryDirectory() as root:
             for key, served, budget in (
-                ("gemma", GEMMA, "0.92"),
+                ("glimmer", GLIMMER, "0.88"),
                 ("qwen38", QWEN, "0.88"),
             ):
                 with self.subTest(profile=key):
-                    entry = json.loads(TP2_SOURCES.read_bytes())[served.split("@")[0]]
+                    source = (
+                        TP2_SOURCES.with_name(m.GLIMMER.manifest)
+                        if key == "glimmer"
+                        else TP2_SOURCES
+                    )
+                    entry = json.loads(source.read_bytes())[served.split("@")[0]]
                     with patch("qa_tp2_snapshot.verify_files") as check:
                         _, argv = m.prepare(Path(root), 18501, key)
                         check.assert_called_once_with(Path(root), entry)
@@ -63,7 +70,7 @@ class Profiles(unittest.TestCase):
         from hashlib import sha256
         import office_models as m
 
-        old = m.GEMMA
+        old = m.QWEN38
         revised = json.loads(TP2_SOURCES.read_bytes())[old.repository]
         revised["revision"] = "a" * 40
         digest = sha256(
@@ -71,7 +78,7 @@ class Profiles(unittest.TestCase):
         ).hexdigest()
         new = replace(
             old,
-            key="gemma-test",
+            key="qwen-test",
             revision=revised["revision"],
             entry_sha256=digest,
             manifest="test.json",
@@ -121,6 +128,9 @@ class Profiles(unittest.TestCase):
         raw[QWEN.split("@")[0]]["files"]["tokenizer.json"]["sha256"] = "0" * 64
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "altered.json"
+            path.with_name(m.GLIMMER.manifest).write_bytes(
+                TP2_SOURCES.with_name(m.GLIMMER.manifest).read_bytes()
+            )
             path.write_text(json.dumps(raw))
             with (
                 patch("qa_model_candidates.TP2_SOURCES", path),
@@ -129,7 +139,7 @@ class Profiles(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "manifest"):
                     m.prepare(Path(tmp), 18501, "qwen38")
                 verify.assert_not_called()
-                m.prepare(Path(tmp), 18501, "gemma")
+                m.prepare(Path(tmp), 18501, "glimmer")
                 self.assertEqual(verify.call_count, 1)
 
     def test_no_cli_backdoor_to_arbitrary_models_or_endpoints(self):
@@ -191,8 +201,8 @@ class Switches(Fixture):
     def setUp(self):
         super().setUp()
         self.v = self.publish()
-        self.gemma, self.qwen = local("gemma"), local("qwen38")
-        self.boot(self.gemma)
+        self.glimmer, self.qwen = local("glimmer"), local("qwen38")
+        self.boot(self.glimmer)
 
     def boot(self, engine, workers=1):
         self.app.stop()
@@ -233,7 +243,7 @@ class Switches(Fixture):
         with patch.object(self.app, "read", side_effect=AssertionError("read content")):
             plan = self.plan("p1")
             self.assertEqual(plan["task"], old)
-            self.assertEqual(plan["from_adapter"], "gemma-tp2:" + GEMMA)
+            self.assertEqual(plan["from_adapter"], "glimmer-tp2:" + GLIMMER)
             self.assertEqual(plan["to_adapter"], "qwen38-tp2:" + QWEN)
             self.assertFalse(plan["ready"])
             self.assertNotIn("Check only this order", json.dumps(plan))
@@ -256,7 +266,7 @@ class Switches(Fixture):
         eta = self.fact()
         self.wait(new, owner="p1")
         self.assertEqual(self.qwen.calls, [(new, [self.v, eta, stock])])
-        self.assertEqual(self.gemma.calls, [])
+        self.assertEqual(self.glimmer.calls, [])
         self.assertEqual(self.app.messages("p1", task=old), [])
         self.assertEqual(self.app.messages("p0"), [])
         self.right("p:p1", "read", active=False)
@@ -284,11 +294,11 @@ class Switches(Fixture):
         self.wait(new)
         self.assertEqual(self.qwen.calls, [(new, [self.v, second])])
         self.assertEqual(self.app.report("p0", new)["deadline"], 1180)
-        self.assertEqual(self.app.report("p0", old)["adapter"], self.gemma.name)
+        self.assertEqual(self.app.report("p0", old)["adapter"], self.glimmer.name)
         self.assertEqual(self.app.report("p0", new)["budget"], 1)
         self.fact(old=second)
         self.wait(new, "exhausted")
-        self.assertEqual(len(self.gemma.calls) + len(self.qwen.calls), 2)
+        self.assertEqual(len(self.glimmer.calls) + len(self.qwen.calls), 2)
 
     def test_partial_facts_and_selected_version_invalidate_but_other_work_is_silent(
         self,
@@ -335,7 +345,7 @@ class Switches(Fixture):
     def test_reversed_switch_and_rollback_recheck_the_serving_profile(self):
         self.boot(self.qwen)
         old = self.follow()
-        self.boot(self.gemma)
+        self.boot(self.glimmer)
         plan = self.plan()
         self.boot(self.qwen)
         self.assertRaises(Rejected, self.switch, plan)
@@ -343,7 +353,7 @@ class Switches(Fixture):
         self.boot(Offline())
         self.assertRaises(Rejected, self.switch, plan)
         self.assertEqual(self.app.watch_switches("p0"), [])
-        self.boot(self.gemma)
+        self.boot(self.glimmer)
         self.assertEqual(self.switch(self.plan())["previous"], old)
 
     def test_unrelated_manual_and_deterministic_tasks_never_route_to_inference(self):
@@ -453,12 +463,12 @@ class Switches(Fixture):
         self.assertFalse(self.qwen.calls)
 
     def test_no_replay_of_a_claim_found_running_after_restart(self):
-        self.boot(self.gemma, workers=0)
+        self.boot(self.glimmer, workers=0)
         old = self.follow(topic=())
         # Crash the real worker after a complete local SSE answer and before
         # the ledger can record it. The successor can see only the claim.
         import subprocess
-        from test_prytaneia_gemma import provider
+        from test_prytaneia_profile import provider
 
         self.app.stop()
         self.app = None
@@ -473,7 +483,7 @@ class LoseReply(ProfileChat):
         answer = super().generate(run, current)
         os._exit(73 if answer == "81452" else 74)
 
-office = Office(Path(sys.argv[1]), LoseReply("http://127.0.0.1:" + sys.argv[2] + "/v1", "gemma"),
+office = Office(Path(sys.argv[1]), LoseReply("http://127.0.0.1:" + sys.argv[2] + "/v1", "glimmer"),
                 workers=1, clock=lambda: 1000.0)
 time.sleep(5)
 raise SystemExit(75)
@@ -488,9 +498,9 @@ raise SystemExit(75)
             self.assertEqual(
                 [r[0] for r in seen], ["/v1/models", "/v1/chat/completions"]
             )
-        self.app = Office(self.root, self.gemma, workers=1, clock=lambda: self.now[0])
+        self.app = Office(self.root, self.glimmer, workers=1, clock=lambda: self.now[0])
         self.wait(old, "review")
-        self.assertEqual(self.gemma.calls, [])
+        self.assertEqual(self.glimmer.calls, [])
         self.assertEqual(
             [
                 r[0]
@@ -522,14 +532,14 @@ raise SystemExit(75)
                 raise AssertionError("stop signal missing")
             return "late response"
 
-        self.gemma.generate = pending
+        self.glimmer.generate = pending
         task = self.follow(topic=())
         self.assertTrue(started.wait(3))
         self.assertEqual(self.app.watch_switches("p0"), [])
         self.assertRaises(
             Rejected, self.app.switch_watch, "p0", task, "0" * 64, "inflight"
         )
-        self.boot(local("gemma"))
+        self.boot(local("glimmer"))
         self.wait(task, "review")
         self.assertEqual(seen, [task])
         self.assertEqual(self.app.engine.calls, [])
@@ -542,28 +552,28 @@ raise SystemExit(75)
         self.boot(Offline())
         self.fact()
         self.wait(old, "blocked")
-        self.boot(self.gemma)
-        self.assertEqual(self.gemma.calls, [])
+        self.boot(self.glimmer)
+        self.assertEqual(self.glimmer.calls, [])
         plan = self.plan()
         self.assertEqual(plan["from_adapter"], plan["to_adapter"])
         self.assertTrue(plan["ready"])
         self.assertEqual(
-            self.wait(self.switch(plan)["task"])["adapter"], self.gemma.name
+            self.wait(self.switch(plan)["task"])["adapter"], self.glimmer.name
         )
-        self.assertEqual(len(self.gemma.calls), 1)
+        self.assertEqual(len(self.glimmer.calls), 1)
 
     def test_regrant_does_not_disguise_an_unknown_attempt_as_new_evidence(self):
         self.right("p:p1", "read")
-        self.boot(self.gemma, workers=0)
+        self.boot(self.glimmer, workers=0)
         task = self.follow(topic=(), owner="p1")
         with self.app.cv, self.app.db:
             self.app._claim_doc(self.app._next_office_task())
-        self.boot(self.gemma, workers=0)
+        self.boot(self.glimmer, workers=0)
         self.right("p:p1", "read", active=False)
         self.right("p:p1", "read")
-        self.boot(self.gemma)
+        self.boot(self.glimmer)
         self.wait(task, "review", owner="p1")
-        self.assertEqual(self.gemma.calls, [])
+        self.assertEqual(self.glimmer.calls, [])
         self.assertEqual(self.app.messages("p1"), [])
 
     def test_target_cannot_change_between_consent_and_registration(self):
@@ -574,13 +584,13 @@ raise SystemExit(75)
 
         def replace_engine(*args):
             close(*args)
-            self.app.engine = self.gemma
+            self.app.engine = self.glimmer
 
         with patch.object(self.app, "_close_watch", side_effect=replace_engine):
             self.assertRaises(Rejected, self.switch, plan)
         self.assertEqual(self.app.report("p0", old)["state"], "waiting")
         self.assertEqual(self.app.one("SELECT count(*) FROM work")[0], 1)
-        self.assertFalse(self.gemma.calls)
+        self.assertFalse(self.glimmer.calls)
         self.assertFalse(self.qwen.calls)
 
     def test_expiry_at_switch_commit_leaves_no_new_owner_or_receipt(self):
@@ -644,7 +654,7 @@ class Service(unittest.TestCase):
             self.assertEqual(
                 result["published"],
                 {
-                    "gemma-tp2:" + GEMMA: 4,
+                    "glimmer-tp2:" + GLIMMER: 4,
                     "qwen38-tp2:" + QWEN: 6,
                     "confirmed-field.v1": 1,
                 },
@@ -653,8 +663,8 @@ class Service(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "fresh", exercise, root)
 
     def test_same_two_document_acceptance_with_another_registered_id(self):
-        import qa_gemma
-        from test_prytaneia_gemma import provider
+        import qa_profile
+        from test_prytaneia_profile import provider
 
         with (
             tempfile.TemporaryDirectory() as tmp,
@@ -662,7 +672,7 @@ class Service(unittest.TestCase):
         ):
             out = Path(tmp) / "result"
             args = [
-                "qa_gemma.py",
+                "qa_profile.py",
                 "--profile",
                 "qwen38",
                 "--port",
@@ -671,8 +681,8 @@ class Service(unittest.TestCase):
                 str(out),
             ]
             with patch.object(sys, "argv", args):
-                qa_gemma.main()
-                self.assertRaises(FileExistsError, qa_gemma.main)
+                qa_profile.main()
+                self.assertRaises(FileExistsError, qa_profile.main)
             self.assertEqual(
                 json.loads((out / "intent.json").read_text())["model"], QWEN
             )

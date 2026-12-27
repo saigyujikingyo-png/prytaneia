@@ -1,0 +1,75 @@
+{
+  "boundaries": {
+    "api_exit": [
+      0,
+      0
+    ],
+    "decisions": {
+      "restart-model": 1,
+      "total": 4,
+      "truncated": 2,
+      "untrusted": 1,
+      "withdraw": 1
+    },
+    "replays": 0,
+    "review_after_restart": 4,
+    "sum": "43.00 kg",
+    "tools": [
+      "hestia_read",
+      "hestia_read",
+      "hestia_sum"
+    ]
+  },
+  "codex": "0.171.0",
+  "glimmer_boundaries": {
+    "api_exit": [
+      0,
+      0
+    ],
+    "decisions": {
+      "restart-model": 1,
+      "total": 4,
+      "truncated": 2,
+      "untrusted": 1,
+      "withdraw": 1
+    },
+    "replays": 0,
+    "review_after_restart": 4,
+    "sum": "43.00 kg",
+    "tools": [
+      "hestia_read",
+      "hestia_read",
+      "hestia_sum"
+    ]
+  },
+  "model": "synthetic loopback fixture",
+  "profiles": {
+    "gemma": {
+      "api_exit": [
+        0
+      ],
+      "decisions": 4,
+      "published": 2,
+      "unaffected_readable": true,
+      "withdrawn_hidden": true
+    },
+    "glimmer": {
+      "api_exit": [
+        0
+      ],
+      "decisions": 4,
+      "published": 2,
+      "unaffected_readable": true,
+      "withdrawn_hidden": true
+    },
+    "qwen38": {
+      "api_exit": [
+        0
+      ],
+      "decisions": 4,
+      "published": 2,
+      "unaffected_readable": true,
+      "withdrawn_hidden": true
+    }
+  }
+}

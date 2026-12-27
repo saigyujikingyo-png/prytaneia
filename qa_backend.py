@@ -25,7 +25,9 @@ def require(condition, step):
 
 
 @contextmanager
-def server(data, exits, *, fixture_sink=False, fixture_port=None, profile=None):
+def server(
+    data, exits, *, fixture_sink=False, fixture_port=None, profile=None, codex_bin=None
+):
     args = [*ENTRY, "serve", "--data", str(data), "--port", "0"]
     if fixture_port is None:
         require(profile is None, "A profile requires a synthetic loopback port")
@@ -46,6 +48,9 @@ def server(data, exits, *, fixture_sink=False, fixture_port=None, profile=None):
         )
         if profile is None:
             args.extend(["--served-model", "fixture"])
+    if codex_bin is not None:
+        require(profile is not None, "Codex requires a local profile")
+        args.extend(["--harness", "codex", "--codex-bin", str(codex_bin)])
     if fixture_sink:
         args.append("--enable-local-effect-fixture")
     with subprocess.Popen(

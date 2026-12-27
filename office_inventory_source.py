@@ -12,7 +12,14 @@ import re
 from urllib.parse import parse_qsl
 
 from central import encode, ident, integer
-from office_availability import PREVIEW_PATH, inspect_preview, preview_arguments
+import office_supply as supply
+import office_portfolio as portfolio
+from office_availability import (
+    PREVIEW_PATH,
+    inspect_preview,
+    preview_arguments,
+    stock_through as stock_through,
+)
 from office_files import finite, sha
 from office_https import origin
 from office_read_port import ACCESS, EXCHANGE, SCOPES
@@ -77,6 +84,8 @@ class Authority:
     arguments_sha256: str
     generation: str
     expires: float
+    delivery_sha256: str | None = None
+    joint: bool = False
 
     def fingerprint(self):
         origin(self.resource)
@@ -93,7 +102,18 @@ class Authority:
             ident(value)
         integer(self.staff_revision, 1)
         finite(self.expires)
-        return sha(encode(["inventory.right.v1", asdict(self)]).encode())
+        rights = asdict(self)
+        _require(
+            type(self.joint) is bool
+            and (not self.joint or self.delivery_sha256 is not None)
+        )
+        if not self.joint:
+            del rights["joint"]
+        if self.delivery_sha256 is None:
+            del rights["delivery_sha256"]  # Preserve the original read-only binding.
+        else:
+            digest(self.delivery_sha256)
+        return sha(encode(["inventory.right.v1", rights]).encode())
 
 
 @dataclass(frozen=True, repr=False)
@@ -111,6 +131,9 @@ class Permit:
     lifetime: int
     group_sha256: str | None = None
     approval_sha256: str | None = None
+    delivery_sha256: str | None = None
+    joint: bool = False
+    schedule: bool = False
 
     @property
     def expires(self):
@@ -120,6 +143,12 @@ class Permit:
         _require(
             type(current) is Authority
             and self.right == current.fingerprint()
+            and self.delivery_sha256 == current.delivery_sha256
+            and self.joint is current.joint
+            and (group is None or type(group) is GroupRight)
+            and self.schedule is (group is not None and group.schedule)
+            and not (self.schedule and self.joint)
+            and (self.delivery_sha256 is None or group is None)
             and self.session == current.session
             and self.resource == current.resource
             and self.arguments_sha256 == current.arguments_sha256
@@ -134,6 +163,7 @@ class Permit:
 
     def claims(self):
         """The authenticated issuer must add the opaque single-use access token."""
+        scope = supply.SCOPE if self.joint else SCOPE
         return dict(
             resource=self.resource,
             session=self.session,
@@ -142,8 +172,13 @@ class Permit:
             token_type="Bearer",
             issued_token_type=ACCESS,
             expires_in=self.lifetime,
-            scope=SCOPE,
+            scope=portfolio.SCOPE if self.schedule else scope,
             **({"group_sha256": self.group_sha256} if self.group_sha256 else {}),
+            **(
+                {"delivery_sha256": self.delivery_sha256}
+                if self.delivery_sha256
+                else {}
+            ),
         )
 
     def question(self, current, method, path, body, *, now, group=None):
@@ -186,6 +221,7 @@ class GroupRight:
     group_sha256: str
     balance_sha256: str
     demand_sha256: str
+    schedule: bool = False
 
 
 def _group_pins(group, right, scope):
@@ -199,8 +235,12 @@ def _group_pins(group, right, scope):
     integer(group.revision, 1)
     digest(group.balance_sha256)
     digest(group.demand_sha256)
+    _require(type(group.schedule) is bool)
+    body = asdict(group)
+    if not group.schedule:
+        del body["schedule"]
     return digest(group.group_sha256), sha(
-        encode(["inventory.approval.v1", asdict(group)]).encode()
+        encode(["inventory.approval.v1", body]).encode()
     )
 
 
@@ -212,7 +252,7 @@ class Observation:
     recorded: float
     valid_until: float
 
-    def proof(self, current, fields, *, now, current_revision, group=None):
+    def proof(self, current, fields, *, now, current_revision, group=None, plan=None):
         """For an independently authenticated verifier using the owner's record."""
         p = self.permit
         p._live(current, now, group)
@@ -228,11 +268,35 @@ class Observation:
             resource=p.resource,
             challenge=_challenge(fields.get("challenge")),
         )
+        if p.delivery_sha256 is not None:
+            expected["delivery_sha256"] = p.delivery_sha256
         sharing = {}
+        if p.joint:
+            _require(
+                type(plan) is dict
+                and plan.get("schema") == supply.MODE
+                and plan.get("document") == current.document
+                and plan.get("company") == current.company
+                and integer(plan.get("revision"), 1) == self.revision
+                and len(encode(plan).encode()) <= 12288
+            )
+            sharing["supply"] = plan
+        elif p.schedule:
+            _require(
+                type(plan) is dict and len(encode(plan).encode()) <= portfolio.MAX_BYTES
+            )
+            try:
+                demands = portfolio.envelope(plan, current.company, self.revision)
+                _require(group.demand_sha256 in demands)
+            except (ValueError, TypeError, KeyError, ArithmeticError):
+                raise PermissionError("Invalid scheduled orders") from None
+            sharing["supply"] = plan
+        else:
+            _require(plan is None)
         if group is not None:
             _require(group.revision == self.revision)
             expected["group_sha256"] = digest(group.group_sha256)
-            sharing = dict(
+            sharing.update(
                 balance_sha256=digest(group.balance_sha256),
                 demand_sha256=digest(group.demand_sha256),
             )
@@ -256,12 +320,19 @@ def bind(current, fields, *, now, group_for=None):
     """
     _require(type(current) is Authority and type(fields) is dict)
     fingerprint = current.fingerprint()
+    requested = fields.get("scope")
+    scheduling = requested == portfolio.SCOPE
+    _require(not scheduling or current.delivery_sha256 is None)
     raw = fields.get("prytaneia_read")
     _require(type(raw) is str and raw.isascii() and len(raw) <= 4096)
     _require(
         fields
         == dict(
-            scope=SCOPE,
+            scope=portfolio.SCOPE
+            if scheduling
+            else supply.SCOPE
+            if current.joint
+            else SCOPE,
             grant_type=EXCHANGE,
             resource=current.resource,
             requested_token_type=ACCESS,
@@ -291,6 +362,9 @@ def bind(current, fields, *, now, group_for=None):
         document=current.document,
         until=until,
     )
+    if current.delivery_sha256 is not None:
+        _require("group_sha256" not in context)
+        expected["delivery_sha256"] = digest(current.delivery_sha256)
     if "group_sha256" in context:
         expected["group_sha256"] = digest(context["group_sha256"])
     # Byte comparison also distinguishes a boolean or 1.0 from revision 1.
@@ -302,6 +376,7 @@ def bind(current, fields, *, now, group_for=None):
     group = group_for(scope) if group_for is not None else None
     group_pin, approval = _group_pins(group, fingerprint, scope)
     _require(expected.get("group_sha256") == group_pin)
+    _require(scheduling is (group is not None and group.schedule))
     return Permit(
         fingerprint,
         current.resource,
@@ -314,4 +389,7 @@ def bind(current, fields, *, now, group_for=None):
         lifetime,
         group_pin,
         approval,
+        current.delivery_sha256,
+        current.joint,
+        scheduling,
     )

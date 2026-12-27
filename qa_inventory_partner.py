@@ -167,6 +167,9 @@ class Book:
                 raise PermissionError("Duplicate lease") from None
         return dict(**permit.claims(), access_token=token)
 
+    def packet(self, grant, revision):
+        raise PermissionError("No synthetic plan enabled")
+
     def read(self, token, method, path, body, *, after_claim=None):
         # COMMIT before consulting stock. A crash or invalid body burns this use.
         credential = sha(token.encode())
@@ -211,6 +214,8 @@ class Book:
                     event.valid_until,
                 ),
             )
+            if grant.joint or grant.schedule:
+                return raw, revision, sha(encode(self.packet(grant, revision)).encode())
         return raw, revision
 
     def verify(self, fields):
@@ -235,6 +240,9 @@ class Book:
                 now=self.clock(),
                 current_revision=revision,
                 group=self._group(db, permit.inventory_scope, row[-1]),
+                plan=self.packet(permit, revision)
+                if permit.joint or permit.schedule
+                else None,
             )
             _present(sha(raw) == proof["response_sha256"])
             db.execute(

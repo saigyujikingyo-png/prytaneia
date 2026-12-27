@@ -73,6 +73,19 @@ def verify_files(root, spec):
     require(found == set(spec["files"]), "snapshot inventory")
     by_dtype = Counter()
     total = payload = 0
+    # The pinned Muse main index counts its five complete shard files. All
+    # other pinned indices (including the drafter) count tensor bytes only.
+    # Never choose a convention from the unverified index or tolerate padding.
+    included = spec.get("index_header_bytes", 0)
+    require(type(included) is int and included >= 0, "invalid index header bytes")
+    declared = spec["payload_bytes"] + included
+    if included:
+        shards = sum(
+            f["bytes"]
+            for name, f in spec["files"].items()
+            if name.endswith(".safetensors")
+        )
+        require(declared == shards, "wrong total shard size")
     hashes = {}
     # Authenticate the index and metadata before using them.
     order = sorted(found, key=lambda n: (n.endswith(".safetensors"), n))
@@ -101,7 +114,8 @@ def verify_files(root, spec):
                 remaining = index["weight_map"]
                 require(
                     len(remaining) == spec["indexed_tensors"]
-                    and index["metadata"]["total_size"] == spec["payload_bytes"]
+                    and type(index["metadata"]["total_size"]) is int
+                    and index["metadata"]["total_size"] == declared
                     and set(remaining.values())
                     == {n for n in found if n.endswith(".safetensors")},
                     "index metadata",

@@ -233,7 +233,8 @@ class ShiftPreparation:
             with self.cv:
                 if self.stopping:
                     return
-                stamp = (self.db.total_changes, self.erp.serial)
+                monitor = getattr(self, "_presence", None)
+                stamp = (self.db.total_changes, self.erp.serial, monitor)
                 now = self.now()
                 if stamp == last and (wake is None or now < wake):
                     delay = (
@@ -255,7 +256,7 @@ class ShiftPreparation:
                         self.cv.wait(delay)
                     if self.stopping:
                         return
-                    stamp = self.db.total_changes, self.erp.serial
+                    stamp = self.db.total_changes, self.erp.serial, monitor
                     now = self.now()
                 last = stamp
                 pending = self.db.execute(
@@ -264,12 +265,18 @@ class ShiftPreparation:
                 ).fetchall()
                 for actor in self._prepared.keys() - {row[0] for row in pending}:
                     del self._prepared[actor]
-                wake = self._next_boundary() if pending else None
+                wake = (
+                    monitor.boundary()
+                    if monitor
+                    else (self._next_boundary() if pending else None)
+                )
                 if pending:
                     first = min(row[2] for row in pending)
                     wake = first if wake is None else min(first, wake)
             # Release the writer lock between desks. A second change during
             # this pass automatically makes the next pass eligible.
+            if monitor:
+                monitor.prepare(stamp[:2], wake)
             for actor, revision, _ in pending:
                 with self.cv:
                     if self.stopping:

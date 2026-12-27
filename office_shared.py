@@ -27,6 +27,21 @@ def offering(plan, spec, side):
 
 def offer_for(plan, slot):
     for check in json.loads(plan["checks"] or "[]"):
+        if "schedule" in check and slot in (check["need"], check["supply"]):
+            # A local date release alone cannot authorize cross-order use.
+            return dict(
+                use="schedule_dates_v1",
+                schedule=check["schedule"],
+                project=plan["project"],
+                entity=plan["entity"],
+                purpose=plan["purpose"],
+                recipients=plan["recipients"],
+                team=check["team"],
+                doc=plan["doc"],
+                slot=slot,
+                dispatch=check["id"],
+                disclosure="order_dates_and_shift_options",
+            )
         if "pool" in check:
             for side in ("need", "supply"):
                 if check[side] == slot:

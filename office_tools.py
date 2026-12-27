@@ -360,6 +360,13 @@ class Tools:
         with self.tx():
 
             def save():
+                # A desk copy has a scoped, previewed end-edit action. A
+                # generic clear must not erase it, even with a known item ID.
+                if self.one(
+                    "SELECT 1 FROM workspaces WHERE id=? AND owner=? AND source_signature LIKE 'desk-copy:%'",
+                    (item, actor),
+                ):
+                    fail()
                 self.drive.clearing(actor, item)
                 self.db.execute(
                     "DELETE FROM workspaces WHERE id=? AND owner=?", (item, actor)

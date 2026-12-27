@@ -4,11 +4,25 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 [产品边界与历史地址](docs/prytaneia/README.md) · [产品原则与设计来源](docs/alpha/overview-zh.md#产品原则) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [Hestia 主机实测](docs/prytaneia/target-host.md) · [验收矩阵](docs/alpha/acceptance.md)
 
-**Hestia 已选用 [Gemma 4 31B IT NVFP4](docs/prytaneia/gemma.md)**。一份模型切分到两张 RTX PRO 4000 Blackwell。当前接入只验证本机合成数据。员工的正式依据、权限和任务仍由后端维护，普通启动不会加载模型。换模型前可[逐题核对业务得失](docs/prytaneia/model-regression.md)，确认后再[交接任务](docs/prytaneia/model-switch.md)。已有答复按原权限和版本继续查。换用新模型处理待办时，只有任务本人能确认交接。
+**Hestia 团队协作演练**　[持续跟进](docs/prytaneia/resident-coordination.md)覆盖无窗口待办准备、送审分歧、分别核对与恢复。[固定工作编译器](docs/prytaneia/fixed-work.md)提供六种可复核任务和本机 Glimmer 结构化输出试验。当前只用合成资料，未开启外发、自动合并或业务写入。
+
+**当前开发版使用 Office Git 数据库 v16。** [团队资料、个人修改与恢复](docs/prytaneia/first-delivery.md)涵盖一次选交、按原路径追溯、断点续传、并发修改核对、独立认版和只读核验。员工只需使用「今日待办」和「团队资料」。支持十人合成协作、员工 ERP 关联与官网候选样例，真实目录和外部服务保持关闭。
+
+[员工如何使用 Hestia](docs/prytaneia/hestia-workspace.md)介绍独立客户端的右键、悬浮球、对话和授权边界。桌面演练服务只在另行启动时开放，客户端分仓维护。
+
+**Hestia 的智能体执行框架采用 [OpenAI Codex](docs/prytaneia/codex.md)**。Prytaneia 在隔离环境启动一轮 Codex，按工位现权取证，由本地模型决定读取顺序、请求精确求和或准备答复。可用[合成验收](qa_codex.py)复现两人同时提问、撤权和中断恢复。Codex 没有员工凭据、业务写入工具或外网访问权。
+
+**Hestia 的本地 Codex 任务默认使用 [Muse Glimmer 1.5 30B NVFP4](docs/prytaneia/glimmer.md)**。显式启用 Codex 才会使用另行启动的双卡服务。普通启动不加载模型，推理目前只供本机合成试验。[Gemma](docs/prytaneia/gemma.md) 已退役，原快照与对照回执留档。读[逐题结果与风险](docs/prytaneia/glimmer15-lab.md)可核对业务得失。旧答复继续按原版本和现权读取。符合条件的待办须经本人[确认交接](docs/prytaneia/model-switch.md)，结果不明的尝试留待复核。
 
 例如，销售通过 API 登记「采购确认交期后通知我」，断开连接后任务仍然有效。采购按正式版本确认交期，销售凭自己的权限取回带来源的回执。改期后新回执引用旧回执。撤回或失权后，再次读取会隐去旧内容。这个流程可以关闭推理运行。
 
 销售和生产还可以各自订阅同一订单的发货日期冲突。承诺发货日早于最早可发货日时，双方会在各自的收件箱中看到日期、相差天数与两条确认依据。双方自行协调，系统保留正式订单原文。
+
+[两张单都能交，一起做会怎样？](docs/prytaneia/multi-order-scheduling.md) 同一份成品、同一批原料、同一个班次被两张订单各算了一次。Hestia 把冲突和换序的影响交给同时有权的协调员复核。合成例子里，先做交期早的单可以让两单都按期发货。
+
+[现货不足，生产能否赶上发货？](docs/prytaneia/supply-risk.md) 在同一份授权中核对可用库存、已发运采购、已排产工单和仓库确认的替料。十个合成工位演练整单齐套、压线、延后与证据不足，接收人仅收到必要的复核提示。
+
+[普通仓只剩 9 kg，销售该知道什么？](docs/prytaneia/inventory-delivery.md) 订单要 42 kg。借助另一工作树的隔离 ERP 和合成库存，十个工位从库存预检走到交期复核。销售看到一条提醒，仓库保留个人核对明细。库存回到原值也要重新取证。正式入口保持关闭。
 
 [来料会晚到，销售什么时候该复核交期？](docs/prytaneia/delivery-watch.md) 发货日期仍能对上时，采购与生产可以允许 Hestia 提前提醒指定销售复核。即使仓库也报缺，销售仍只看见一项，不会收到上游单据或原因清单。
 
@@ -52,7 +66,7 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 ## 获取这个版本
 
-项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令选择后端开发分支。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
+项目仓库为 [saigyujikingyo-png/prytaneia](https://github.com/saigyujikingyo-png/prytaneia)。以下命令取得上一版交期预警基线。联合供给演练从库存联调提交 `7bbbb369` 接续，使用独立研发分支 `codex/prytaneia-supply-risk-20261224`。本地验收包可能先于远端，复验时请按所交付的提交或源码包核对。历史分支和早期原型的界面及命令可能不同。
 
 ```sh
 git clone --branch codex/prytaneia-delivery-watch-20261224 https://github.com/saigyujikingyo-png/prytaneia.git

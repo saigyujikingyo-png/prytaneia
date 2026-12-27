@@ -2,6 +2,8 @@
 
 import json
 
+import office_inventory_watch as inventory_watch
+
 from central import encode, ident
 from office_comparisons import compare
 from office_files import fail, sha
@@ -60,6 +62,14 @@ def validate(a, doc, project, checks, reusable, check_team):
         check_team(doc, watch["team"])
         for link in watch["inputs"]:
             source = a._plan(link["doc"])
+            if "inventory" in link or "supply" in link:
+                slot = link.get("supply", link.get("inventory"))
+                item = link["doc"], slot
+                if item in seen:
+                    fail(400, "Duplicate inventory delivery route")
+                inventory_watch.validate(a, source, slot, project)
+                seen.add(item)
+                continue
             check = _find(source, link["check"])
             if (
                 not source
@@ -177,7 +187,20 @@ def approved(a, scope, rule, decision):
     )
 
 
-def _risk(a, target, dispatch, link):
+def _risk(a, target, dispatch, link, dates):
+    if "supply" in link:
+        return inventory_watch.conflict(
+            a,
+            link["doc"],
+            link["supply"],
+            target["doc"],
+            dispatch["id"],
+            dates=(dates[dispatch["supply"]], dates[dispatch["need"]]),
+        )
+    if "inventory" in link:
+        return inventory_watch.conflict(
+            a, link["doc"], link["inventory"], target["doc"], dispatch["id"]
+        )
     source = a._plan(link["doc"])
     check = _find(source, link["check"])
     if (
@@ -224,11 +247,12 @@ def alerts(a, actor, plan, checks, inputs, decisions, snapshot):
             or not a._can_coordinate(actor, plan)
         ):
             continue
-        (local,) = compare([spec], {r["slot"]: r.get("value") for r in inputs})
+        dates = {r["slot"]: r.get("value") for r in inputs}
+        (local,) = compare([spec], dates)
         # Missing, invalid and already conflicting dates keep their own original actions.
         if local["state"] != "aligned":
             continue
-        if not any(_risk(a, plan, spec, link) for link in watch["inputs"]):
+        if not any(_risk(a, plan, spec, link, dates) for link in watch["inputs"]):
             continue
         task = dict(
             doc=plan["doc"],

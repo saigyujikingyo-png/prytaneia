@@ -6,7 +6,11 @@ import re
 from pathlib import Path
 from office_storage import snapshot
 
-VERSION = 14
+from office_archive_schema import SCHEMA as ARCHIVE_SCHEMA, check as check_archive
+
+from office_copy_schema import SCHEMA as COPY_SCHEMA, check as check_copies
+
+VERSION = 16
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -368,6 +372,8 @@ def _verify_drive(db):
 
 
 def _verify_release_schema(db):
+    check_archive(db)
+    check_copies(db)
     _verify_drive(db)
     _verify_staff(db)
     _verify_services(db)
@@ -482,7 +488,13 @@ def migrate(db, path, existing):
         if version < 13:
             for statement in STAFF_SCHEMA:
                 db.execute(statement)
-        for statement in SERVICE_SCHEMA:
+        if version < 14:
+            for statement in SERVICE_SCHEMA:
+                db.execute(statement)
+        if version < 15:
+            for statement in ARCHIVE_SCHEMA:
+                db.execute(statement)
+        for statement in COPY_SCHEMA:
             db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")

@@ -1,0 +1,110 @@
+{
+  "allowed": 6,
+  "arch": [
+    "MuseGlimmerForConditionalGeneration"
+  ],
+  "denied": 9,
+  "panels": {
+    "c1": {
+      "maximum": 589,
+      "minimum": 456,
+      "over_budget": 0,
+      "prompts": 192,
+      "sha256": "7c66e92448e12bef400ebcab5edf4db11d1cd6ff42bc90b5a7ab3851d00add53"
+    },
+    "c10": {
+      "maximum": 589,
+      "minimum": 456,
+      "over_budget": 0,
+      "prompts": 192,
+      "sha256": "7c66e92448e12bef400ebcab5edf4db11d1cd6ff42bc90b5a7ab3851d00add53"
+    },
+    "c4": {
+      "maximum": 589,
+      "minimum": 456,
+      "over_budget": 0,
+      "prompts": 192,
+      "sha256": "7c66e92448e12bef400ebcab5edf4db11d1cd6ff42bc90b5a7ab3851d00add53"
+    },
+    "c8": {
+      "maximum": 589,
+      "minimum": 456,
+      "over_budget": 0,
+      "prompts": 192,
+      "sha256": "7c66e92448e12bef400ebcab5edf4db11d1cd6ff42bc90b5a7ab3851d00add53"
+    },
+    "capacity": {
+      "maximum": 3796,
+      "minimum": 3796,
+      "over_budget": 0,
+      "prompts": 30,
+      "sha256": "8d81e27765065f052aa650282a4047b95470b89d66d8993a1b3267a91f98cdf7"
+    },
+    "choices": {
+      "maximum": 600,
+      "minimum": 529,
+      "over_budget": 0,
+      "prompts": 72,
+      "sha256": "bafaca1911ec95f1420573cfbee1ae53cbfbe4cf438878985492b046e903ec69"
+    },
+    "clarified": {
+      "maximum": 578,
+      "minimum": 492,
+      "over_budget": 0,
+      "prompts": 216,
+      "sha256": "aa197949590c493036f33879c6c58f1f6b9ed3d5fe1c3aa341a7d2dc0f8fa435"
+    },
+    "free": {
+      "maximum": 536,
+      "minimum": 493,
+      "over_budget": 0,
+      "prompts": 72,
+      "sha256": "2686664c20f293923c837d9cca82417eaf3d04febbf49daa7a9ae3880bb7fe4e"
+    },
+    "options": {
+      "maximum": 600,
+      "minimum": 529,
+      "over_budget": 0,
+      "prompts": 72,
+      "sha256": "bafaca1911ec95f1420573cfbee1ae53cbfbe4cf438878985492b046e903ec69"
+    },
+    "structured": {
+      "maximum": 589,
+      "minimum": 456,
+      "over_budget": 0,
+      "prompts": 192,
+      "sha256": "7c66e92448e12bef400ebcab5edf4db11d1cd6ff42bc90b5a7ab3851d00add53"
+    },
+    "two": {
+      "maximum": 3796,
+      "minimum": 3796,
+      "over_budget": 0,
+      "prompts": 30,
+      "sha256": "8d81e27765065f052aa650282a4047b95470b89d66d8993a1b3267a91f98cdf7"
+    },
+    "typed": {
+      "maximum": 536,
+      "minimum": 493,
+      "over_budget": 0,
+      "prompts": 72,
+      "sha256": "2686664c20f293923c837d9cca82417eaf3d04febbf49daa7a9ae3880bb7fe4e"
+    },
+    "views": {
+      "maximum": 546,
+      "minimum": 460,
+      "over_budget": 0,
+      "prompts": 216,
+      "sha256": "595ca55cff7f5765f2d97ed3ab9fec26c3c3236d60b6886331926bac18cdaabd"
+    }
+  },
+  "profile": "meta-models/Muse-Glimmer-1.5-30B-NVFP4@10be8b0abc62ea899ac715f7d9ad29517b203604",
+  "quantization": "modelopt_mixed",
+  "schema_count": 7,
+  "scope": "synthetic, cpu metadata only",
+  "versions": {
+    "torch": "2.14.0",
+    "transformers": "5.27.1",
+    "vllm": "0.36.0rc1.dev463+gdb427dc2d",
+    "xgrammar": "0.2.9"
+  }
+}

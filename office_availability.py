@@ -11,11 +11,12 @@ import json
 import stat
 from typing import Callable
 
+import office_supply as supply
 from central import encode, ident, integer
 from office_erp import _validate_value
 from office_files import fail, finite, sha
 from office_wedrive import digest, read_json
-from office_stock_groups import Consent, checked_line
+from office_stock_groups import Consent, scheduled as is_scheduled, checked_line
 
 
 PREVIEW_PATH = "/api/inventory/availability/preview"
@@ -61,6 +62,8 @@ class Snapshot:
     check_source: Callable[[], None] | None = None
     authority: str | None = None
     consent: Consent | None = None
+    delivery: str | None = None
+    plan: str | None = None
 
 
 _KEYS = set(
@@ -111,6 +114,14 @@ def project(request, reply):
     )
     integer(reply.revision, 1)
     return inspect_preview(request.body.encode(), reply.body)
+
+
+def stock_through(body):
+    """Conservative ceiling for an already validated usable stock preview."""
+    return min(
+        (b["expiry_date"] for b in read_json(body)["buckets"] if b["expiry_date"]),
+        default=None,
+    )
 
 
 def inspect_preview(question, body):
@@ -374,6 +385,10 @@ def _record(app, actor, run, grant, query, reply, verified, stock=None):
         event=grant.preview.event,
         verified=verified,
     )
+    if reply.plan is not None:
+        entry["supply_digest"] = sha(reply.plan.encode())
+    if reply.delivery:
+        entry["delivery_sha256"] = digest(reply.delivery)
     if stock is not None:
         entry["stock_group"] = stock.audit()
     head = None
@@ -391,7 +406,9 @@ def _record(app, actor, run, grant, query, reply, verified, stock=None):
             if reply.revision == old["revision"]:
                 if prior["op"] == "erp.inventory.disputed":
                     fail(409, "Require a newer inventory revision")
-                if entry["response"] == old["response"]:
+                if entry["response"] == old["response"] and entry.get(
+                    "supply_digest"
+                ) == old.get("supply_digest"):
                     head = prior["id"]
                 else:
                     op = "erp.inventory.disputed"
@@ -428,6 +445,29 @@ def check(app, token, scope, run, item, read):
                     fail(409, "Comparison superseded")
         reply = read(query)
         projection = project(query, reply)
+        if grant.delivery != reply.delivery or (
+            grant.delivery
+            and (not reply.authority or reply.consent or not reply.check_source)
+        ):
+            fail(409, "Wrong inventory notice scope")
+        estimate = None
+        scheduled = is_scheduled(reply.consent)
+        if (grant.joint or scheduled) != (reply.plan is not None) or (
+            scheduled and (not reply.authority or not reply.check_source)
+        ):
+            fail(409, "Wrong supply scope")
+        if grant.joint:
+            try:
+                estimate = supply.assess(
+                    json.loads(reply.plan),
+                    query=preview_arguments(query.body.encode()),
+                    document=grant.access.document,
+                    revision=reply.revision,
+                    available=projection["quantity"] if projection else None,
+                    available_through=stock_through(reply.body) if projection else None,
+                )
+            except (ValueError, TypeError, KeyError, ArithmeticError, RecursionError):
+                fail(502, "Inconsistent supply evidence")
         stock = None
         if projection is not None and reply.consent is not None:
             stock = checked_line(grant, scope, query, reply, digest)
@@ -446,7 +486,9 @@ def check(app, token, scope, run, item, read):
             if disputed:
                 fail(409, "Inventory changed under same revision")
             if receipt is not None:
-                grant = replace(grant, inventory_receipt=receipt, stock=stock)
+                grant = replace(
+                    grant, inventory_receipt=receipt, stock=stock, estimate=estimate
+                )
                 erp._grants[scope] = grant
             erp.post(
                 *grant.channel,

@@ -15,8 +15,9 @@ from pathlib import Path
 
 from central import Rejected, encode
 from office_authority import Office, Offline
-from office_models import PROFILES, ProfileChat
+from office_models import DEFAULT_PROFILE, PROFILES, ProfileChat, model_argument
 import office_intake
+import office_inventory_watch
 import office_drafts
 import office_merge
 from office_erp import Observation, guard_observation, observe
@@ -71,6 +72,8 @@ ROUTES = {
     "basis.get": ("doc", ""),
     "comparison.get": ("doc comparison ref", ""),
     "shared.get": ("ref", ""),
+    "delivery.inspect": ("doc slot target dispatch", ""),
+    "delivery.decide": ("doc slot target dispatch active pin nonce", ""),
     "basis.inspect": ("doc slot", "delivery"),
     "basis.scope": ("doc slot target output", ""),
     "basis.decide": (
@@ -132,6 +135,7 @@ ROUTES = {
 FOLLOWUP_READS = frozenset({"followup.preview", "followup.get", "followup.mine"})
 GRAPH_READS = frozenset(
     {
+        "delivery.inspect",
         "org.mine",
         "contact.preview",
         "flow.get",
@@ -287,6 +291,10 @@ def dispatch(a, actor, op, p, sink, *, login=None):
                 else "ready"
             },
         }
+    if op == "delivery.inspect":
+        return office_inventory_watch.inspect(a, actor, login, **p)
+    if op == "delivery.decide":
+        return office_inventory_watch.decide(a, actor, login, **p)
     if op == "basis.inspect":
         return a.inspect_basis(actor, **p, login=login)
     if op == "basis.decide":
@@ -474,6 +482,8 @@ def stamp(a, op=None):
                 "comparison.get",
                 "shared.get",
                 "basis.inspect",
+                "delivery.inspect",
+                "delivery.decide",
                 "space.reviews",
                 "review.invite",
                 "review.respond",
@@ -1090,7 +1100,17 @@ def main():
             r.add_argument(
                 "--model",
                 choices=("reference", "off", "native", "http", *PROFILES),
-                default="reference",
+                type=model_argument,
+                help="Default: glimmer for the Codex harness, otherwise reference",
+            )
+            r.add_argument(
+                "--harness",
+                choices=("direct", "codex"),
+                default="direct",
+                help="Use an isolated Codex turn with a reviewed local model",
+            )
+            r.add_argument(
+                "--codex-bin", type=Path, help="Absolute path to the pinned Codex CLI"
             )
             auth = r.add_mutually_exclusive_group()
             auth.add_argument("--gateway-key", type=Path)
@@ -1102,7 +1122,7 @@ def main():
             )
             r.add_argument("--weights", type=Path)
             r.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
-            r.add_argument("--served-model")
+            r.add_argument("--served-model", type=model_argument)
             r.add_argument("--context", type=int, default=argparse.SUPPRESS)
             r.add_argument("--output-budget", type=int, default=argparse.SUPPRESS)
             r.add_argument(
@@ -1170,6 +1190,13 @@ def main():
         return print(restore(args.snapshot, args.data, args.pin))
     if args.cmd == "unfence":
         return release_restore(args.data, args.snapshot, args.pin)
+    codex = getattr(args, "harness", "direct") == "codex"
+    if args.cmd == "serve" and args.model is None:
+        args.model = DEFAULT_PROFILE.key if codex else "reference"
+    if codex and (args.model not in PROFILES or not args.codex_bin):
+        p.error("Codex requires a reviewed local profile and --codex-bin")
+    if not codex and getattr(args, "codex_bin", None) is not None:
+        p.error("--codex-bin requires --harness codex")
     engine = None
     if args.cmd == "sync-withdrawals" or getattr(args, "model", None) == "off":
         engine = Offline()
@@ -1205,7 +1232,12 @@ def main():
                 "Local profiles use a fixed model, revision and generation settings"
             )
         try:
-            engine = ProfileChat(args.base_url, args.model)
+            if codex:
+                from office_codex import CodexChat
+
+                engine = CodexChat(args.base_url, args.model, args.codex_bin)
+            else:
+                engine = ProfileChat(args.base_url, args.model)
         except ValueError as exc:
             p.error(str(exc))
     if getattr(args, "model", None) == "http":

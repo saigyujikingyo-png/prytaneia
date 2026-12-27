@@ -43,6 +43,9 @@ def referenced_blobs(db):
     # Backups from before file-backed workspaces can still be restored.
     sql = "SELECT DISTINCT blob FROM versions"
     version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version >= 15:
+        sql += """ UNION SELECT a.blob FROM archive_assets a JOIN archive_batches b ON b.id=a.batch
+                   WHERE a.received IS NOT NULL AND b.state<>'abandoned'"""
     if version >= 12:
         sql += " UNION SELECT blob FROM drive_parts"
     if version >= 3:
@@ -266,6 +269,9 @@ def backup(office, destination):
     objects = private_dir(dest / "objects")
     with office.store.lock:
         with office.cv:
+            if office.db.execute("PRAGMA user_version").fetchone()[0]>=15:
+                from office_archive_schema import check
+                check(office.db)
             snapshot(office.db, dest / "ledger.sqlite")
             keys = sorted(referenced_blobs(office.db))
             checkpoint = office.checkpoint()
@@ -330,6 +336,9 @@ def restore(source, dest, expected_manifest):
         raise ValueError("Database changed during restore")
     db = sqlite3.connect(root / "ledger.sqlite")
     try:
+        if db.execute("PRAGMA user_version").fetchone()[0]>=15:
+            from office_archive_schema import check
+            check(db)
         keys = sorted(referenced_blobs(db))
         row = db.execute("SELECT coalesce(max(id),0) FROM changes").fetchone()[0]
         if (
