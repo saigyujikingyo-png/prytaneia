@@ -4,7 +4,7 @@ Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获�
 
 [产品边界与历史地址](docs/prytaneia/README.md) · [产品原则与设计来源](docs/alpha/overview-zh.md#产品原则) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [Hestia 主机实测](docs/prytaneia/target-host.md) · [验收矩阵](docs/alpha/acceptance.md)
 
-**Hestia 团队协作演练**　[持续跟进](docs/prytaneia/resident-coordination.md)覆盖无窗口待办准备、送审分歧、分别核对与恢复。[固定工作编译器](docs/prytaneia/fixed-work.md)提供六种可复核任务和本机 Glimmer 结构化输出试验。当前只用合成资料，未开启外发、自动合并或业务写入。
+**Hestia 团队协作演练**　[共同事项与个人跟进](docs/prytaneia/workflow.md)覆盖交付分歧、认领、独立复核与个人条件提醒，附[十人演练结果](docs/prytaneia/workflow-synthetic.json)。[持续跟进](docs/prytaneia/resident-coordination.md)覆盖无窗口待办准备、送审分歧、分别核对与恢复。[固定工作编译器](docs/prytaneia/fixed-work.md)提供六种可复核任务和本机 Glimmer 结构化输出试验。当前只用合成资料，未开启外发、自动合并或业务写入。
 
 **当前开发版使用 Office Git 数据库 v16。** [团队资料、个人修改与恢复](docs/prytaneia/first-delivery.md)涵盖一次选交、按原路径追溯、断点续传、并发修改核对、独立认版和只读核验。员工只需使用「今日待办」和「团队资料」。支持十人合成协作、员工 ERP 关联与官网候选样例，真实目录和外部服务保持关闭。
 

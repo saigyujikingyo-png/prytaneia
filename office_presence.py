@@ -14,6 +14,7 @@ from office_consult import classify, consultations, outcomes
 from office_files import fail
 from office_library import board, digest, exact
 from office_resume import boundary, previous
+from office_workflow import earlier, visible
 from office_storage import DIGEST
 
 MAX_WAIT = 3000
@@ -25,6 +26,8 @@ class Signal:
     revision: str
     attention: int
     questions: int
+    matters: int = 0
+    triggered: int = 0
 
 
 def _attention(a, actor, shelf):
@@ -54,7 +57,7 @@ def _attention(a, actor, shelf):
             latest.add(doc)
 
 
-def _snapshot(a, actor, day, shelf, issues, recap, decisions):
+def _snapshot(a, actor, day, shelf, issues, recap, decisions, work):
     """Opaque per-person revision. Never use a global event ID in a response."""
     from office_links import _latest
 
@@ -97,6 +100,7 @@ def _snapshot(a, actor, day, shelf, issues, recap, decisions):
             _latest(a, actor)[0],
             recap,
             decisions,
+            work,
         ]
     )
     # An action can also be reachable through the library. Count the decision
@@ -108,7 +112,18 @@ def _snapshot(a, actor, day, shelf, issues, recap, decisions):
         for r in day["queue"]
         if r["priority"] < 4 and r.get("doc") not in discussed | ordinary
     )
-    return Signal(key, urgent + len(prompts) + len(ordinary), len(issues))
+    matters = sum(int(item["attention"]) for item in work["matters"])
+    triggered = [r for r in work["routines"] if r["state"] == "ready"]
+    # Collecting the final reply is already a single ready consultation.
+    repeated = {q["key"] for q in prompts if q["state"] == "ready"}
+    extra = sum(r["source"].get("consultation") not in repeated for r in triggered)
+    return Signal(
+        key,
+        urgent + len(prompts) + len(ordinary) + matters + extra,
+        len(issues),
+        len(work["matters"]),
+        len(triggered),
+    )
 
 
 def _questions(a, actor):
@@ -124,13 +139,15 @@ def observe(a, actor, day, shelf):
     issues = _questions(a, actor)
     recap = previous(a, actor)
     decisions = outcomes(a, actor, {r["doc"] for r in issues})
-    signal = _snapshot(a, actor, day, shelf, issues, recap, decisions)
+    work = visible(a, actor)
+    signal = _snapshot(a, actor, day, shelf, issues, recap, decisions, work)
     return dict(
         revision=signal.revision,
         attention=signal.attention,
         issues=issues,
         recap=recap,
         decisions=decisions,
+        workflow=work,
     )
 
 
@@ -154,7 +171,7 @@ class Presence:
             a.cv.notify_all()
 
     def boundary(self):
-        return boundary(self.a)
+        return earlier(self.a, boundary(self.a))
 
     def _compute(self, actor):
         from office_team import today
@@ -172,6 +189,7 @@ class Presence:
             cases,
             previous(a, actor),
             outcomes(a, actor, {r["doc"] for r in cases}),
+            visible(a, actor),
         )
 
     def prepare(self, stamp, until):
@@ -261,7 +279,7 @@ class Presence:
                         fail(503)
                     check()
                     stamp = a.db.total_changes, a.erp.serial
-                    until = boundary(a)
+                    until = self.boundary()
                     old = self.signals.get(actor)
                     if old and old[:2] == (stamp, until):
                         signal = old[2]

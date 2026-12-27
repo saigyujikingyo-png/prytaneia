@@ -1,0 +1,30 @@
+{
+    "desks": 10,
+    "discussion_hidden_from": 7,
+    "human_decisions": 5,
+    "owner_restored_before_login": true,
+    "private_readers": 1,
+    "private_states": [
+        "waiting",
+        "unknown",
+        "ready",
+        "unknown",
+        "ready"
+    ],
+    "reader_faults": 0,
+    "readers_with_library_refresh_only": 2,
+    "related": 3,
+    "restarts": 1,
+    "shared_states": [
+        "verify",
+        "open",
+        "owned",
+        "ready",
+        "review",
+        "ready",
+        "confirmed"
+    ],
+    "stale_confirmations": 0,
+    "synthetic": true,
+    "unrelated_without_new_alert": 7
+}

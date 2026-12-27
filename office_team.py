@@ -232,6 +232,15 @@ class Team:
                     )
                     for task in result["day"]["queue"]:
                         task.pop("doc", None)
+            elif (
+                op == "routine.suggest"
+                and self.presence
+                and actor in self.presence.actors
+            ):
+                from office_routines import suggest
+
+                before = before[0], self.presence.boundary()
+                result = suggest(self.spaces, session, msg)
             elif op == "consult.view" and self.presence:
                 from office_consult import view
 
@@ -255,6 +264,8 @@ class Team:
                 result = _trace(a, actor, msg)
             elif op == "plan":
                 exact(msg, "op", "intent")
+                if self.presence:
+                    before = before[0], self.presence.boundary()
                 if (
                     self.links
                     and type(msg["intent"]) is dict

@@ -54,6 +54,8 @@ def main():
     with laboratory(
         sys.argv[1], plugins=Path(sys.argv[2]) if len(sys.argv) > 2 else None
     ) as f:
+        previous_note = None
+        supply = None
         print("ready", flush=True)
         for line in sys.stdin:
             event = line.strip()
@@ -63,6 +65,24 @@ def main():
                 inventory(f, False)
             elif event == "short":
                 inventory(f)
+            elif event in ("sales-note", "warehouse-note", "earlier-note", "later-note"):
+                from test_team_office import Client
+                from test_office_workflow import day, publish
+
+                client = Client(Path(sys.argv[1]))
+                if event == "sales-note":
+                    publish(client)
+                else:
+                    dt = day(2 if event == "earlier-note" else 5 if event == "later-note" else 4)
+                    previous_note = publish(client, "仓库", previous_note, date=dt)
+            elif event == "watch-supply":
+                from qa_workflow_lab import Supply
+
+                supply = Supply(f.a)
+            elif event == "watch-arrival":
+                supply.release("free","140")
+            elif event == "watch-withdraw":
+                supply.release("free",None,active=False)
             elif event == "disconnect":
                 bridge = f.lab.team
                 p = Path(sys.argv[1]) / "viewer.hestia"
