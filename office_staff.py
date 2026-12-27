@@ -77,9 +77,12 @@ class Staff:
         self.app = app
 
     def state(self, actor):
-        return self.app.one(
-            "SELECT active,revision FROM staff WHERE person=?", (actor,)
-        )
+        # Adapters also obtain revisions outside a request. Serialize those
+        # reads with the owner, including rollback of an unfinished handover.
+        with self.app.cv:
+            return self.app.one(
+                "SELECT active,revision FROM staff WHERE person=?", (actor,)
+            )
 
     def current(self, operator, person):
         """Private operator projection, including direct exceptions to review."""

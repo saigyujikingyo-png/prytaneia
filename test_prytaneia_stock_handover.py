@@ -82,8 +82,14 @@ class StockHandoverTests(unittest.TestCase):
     def test_single_check_cannot_be_silently_upgraded(self):
         f = self.stack.enter_context(trial(self.root))
         old = f.plan()
-        body = asdict(old)
-        del body["review_scope"]
+        # Keep the original wire format independent of optional group fields.
+        self.assertIsNone(old.review_scope)
+        self.assertIsNone(old.schedule)
+        body = {
+            "team": old.team,
+            "domain": old.domain,
+            "lines": tuple(asdict(line) for line in old.lines),
+        }
         self.assertEqual(
             old.pin, sha(encode(["stock.combined-shortfall.v1", body]).encode())
         )

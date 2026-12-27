@@ -5,7 +5,9 @@ The snapshots and rights are ephemeral and never populate the legacy connector.
 """
 
 from dataclasses import dataclass, field, replace
-from decimal import Decimal
+from decimal import Decimal, localcontext
+import office_inventory_watch as inventory_watch
+from office_supply import Estimate
 import json
 import re
 from central import Rejected, encode, ident, integer
@@ -52,6 +54,9 @@ class Grant:
     preview: object | None = None
     inventory_receipt: int | None = None
     stock: CheckedLine | None = None
+    delivery: str | None = None
+    joint: bool = False
+    estimate: Estimate | None = None
 
     @property
     def channel(self):
@@ -262,6 +267,7 @@ class DelegatedERP:
         slot=None,
         share_conflict=False,
         onward=None,
+        delivery=None,
     ):
         for v in (workspace, document, purpose, view, resource):
             ident(v)
@@ -300,6 +306,20 @@ class DelegatedERP:
                 expires,
             )
             binding = None
+            route_pin = None
+            joint = False
+            if delivery is not None:
+                if (
+                    not target
+                    or not share_conflict
+                    or onward is not None
+                    or w.inventory
+                    or view != "inventory.available"
+                    or type(delivery) is not dict
+                    or set(delivery) != {"target", "dispatch"}
+                ):
+                    fail(400, "Use one dedicated inventory delivery assignment")
+                route_pin, joint = inventory_watch.mode(a, target, slot, **delivery)
             if target is None:
                 if slot is not None or share_conflict or onward is not None:
                     fail(400, "Sharing requires an exact target")
@@ -326,6 +346,8 @@ class DelegatedERP:
                 binding,
                 share_conflict,
                 encode(onward) if onward is not None else None,
+                delivery=route_pin,
+                joint=joint,
             )
             # A new grant has neither a cursor nor a reusable earlier observation.
             self._changed()
@@ -573,6 +595,8 @@ class DelegatedERP:
                     409,
                     "The assigned catalog requires an independent inventory preview",
                 )
+            if grant.delivery and (preview is None or grant.inventory_receipt is None):
+                fail(409, "Delivery needs a witnessed inventory preview")
             prior = self._facts.get(scope)
             if grant.preview is not preview or (
                 preview is not None and prior is not None
@@ -734,6 +758,24 @@ class DelegatedERP:
                 checked.body.update(self._comparison(scope, g, fact))
                 if g.preview is not None:
                     checked.body["preview_only"] = True
+                    if g.joint and g.estimate and fact.status == "ok":
+                        checked.body["supply_review"] = g.estimate.desk()
+                    if (
+                        g.delivery
+                        and g.inventory_receipt
+                        and checked.body["comparison"] == "conflict"
+                    ):
+                        # Only the original employee's protected erp.check projection.
+                        # Never put quantities into a warning, consent, or handover.
+                        field = self.app._latest_field(
+                            g.access.version, "stock.required"
+                        )
+                        supplied = json.loads(fact.data)
+                        with localcontext() as ctx:
+                            ctx.prec = 28
+                            gap = Decimal(field["text"]) - Decimal(supplied["quantity"])
+                        checked.body["shortfall"] = format(gap, "f")
+                        checked.body["required"] = field["text"]
                 if fact.proof:
                     checked.body["dependencies"] = json.loads(self._rule(g)["erp"])[
                         "dependencies"
@@ -856,6 +898,18 @@ class DelegatedERP:
             comparison=state,
             anchor=anchor,
         )
+
+    def delivery_assignment(self, doc, slot, pin):
+        for scope, grant in self._grants.items():
+            if (grant.target, grant.slot, grant.delivery) == (doc, slot, pin):
+                desk, grant = self._authorized(scope)
+                if (
+                    grant.share_conflict
+                    and not grant.onward
+                    and scope not in self._gaps
+                ):
+                    return scope, desk, grant
+        fail()
 
     def _bound(self, rule):
         for scope, g in self._grants.items():

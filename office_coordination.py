@@ -113,7 +113,16 @@ class Coordination(Records):
             fail(400, "Duplicate or self-referencing input")
         checks = normalize_checks(checks, rules)
         for spec in checks:
-            if "pool" in spec or "watch" in spec:
+            if "schedule" in spec and (
+                reusable
+                or len(rules) != 3
+                or len(gates) != 1
+                or not any(r[2] == "stock.required" and r[0] in gates for r in rules)
+            ):
+                fail(
+                    400, "Scheduling requires one inventory order and two direct dates"
+                )
+            if "pool" in spec or "watch" in spec or "schedule" in spec:
                 for slot in (spec["need"], spec["supply"]):
                     if (
                         slot in managed

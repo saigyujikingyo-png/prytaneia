@@ -106,6 +106,8 @@ The service pins the configured adapter name when a person registers a generatio
 
 Use `task` to check `state`, `adapter` and `reason`. A different process serving the same declared profile is permitted. The operator must verify the deployed model, template, runtime, endpoint and weight locks separately. Exact field subscriptions retain their deterministic adapter regardless of the configured model.
 
+The [Codex harness](../prytaneia/codex.md) prepends `codex-0.171.0-v3:` to the reviewed local adapter ID. Treat it as an opaque adapter. Prior v1 and v2 policy identities stay on the original tasks. Changing the decision policy requires the same owner confirmation as changing the model. Changing harnesses on identical weights requires the same owner-confirmed handover. The public API has no new credentials or tool endpoints. One complete attempt can include up to four local decisions. A failed turn with current authority goes to `review`. Poll the original task after a lost response.
+
 ### Owner-confirmed changes of a local model
 
 | Operation | Body | Successful result |
@@ -247,6 +249,30 @@ A [registered dispatch rule](operations.md#delivery-review) may accept one addit
 5. `handover`, `briefing`, `workday.get` and the personal `flow.get` can carry the task. Its local fields are `doc`, `purpose`, `action` and `dispatch`. The personal briefing adds priority 2, change and ref. Use `workday.trace` with the matching employee, current revision, ref and any original horizon. It returns `kind="delivery_watch"`, `state="review_required"`, `operation="flow.get"`, the local doc, dispatch, supply slot and currently consenting local contacts. The ref cannot open a source record, initiate a follow-up, or reveal how many causes are active. If the view no longer matches, refresh it. Clearing one of two causes leaves the projection unchanged while the other still applies.
 
 [Worked example and scope limits](../prytaneia/delivery-watch.md)
+
+### Inventory-backed delivery review
+
+The [synthetic inventory exercise](../prytaneia/inventory-delivery.md) uses an optional direct inventory prerequisite. A personal order preview never issues a release anchor. The two authenticated POST operations below refer to one registered assignment and do not contact the inventory provider to repeat a stock query.
+
+- `delivery.inspect` takes `{"doc":"inventory-job","slot":"product","target":"dispatch-job","dispatch":"ship"}`. The demand confirmer and the assigned inventory employee inspect separately. The second person must use the login bound to the inventory read. Present the whole offer, including use, company, resource, exact sources and receiving job, dispatch, purpose, recipients, audience, disclosure, event, version, expiry ceiling, side and current decision. The opaque `pin` binds this person's previous decision and the current assignment. There is no quantity, source token or other person's choice in this view.
+- `delivery.decide` takes the same four identifiers plus the current `pin`, an explicit boolean `active` and a caller-generated `nonce`. Issue only on this employee's instruction. A positive decision approves just `review_delivery_only`. Use a fresh inspection and `active=false` to withdraw. A successful response names the recorded `decision`. Reusing an accepted nonce with identical arguments can return the original receipt while access remains current. It cannot restore an old decision. Reject changed content under the same nonce.
+- Each decision is specific to the grant, confirmed demand and selected dispatch. A read can be authorized before the preview. The source can expire earlier than the offer. An obsolete pin or expired observation requires a new inspection, and missing or unauthorized assignments are hidden. No model-supplied user or permissions are accepted.
+- The authorized employee uses the existing `workspace.read` once and `erp.check` for the original scope. Only a comparable, witnessed shortfall in this mode adds decimal strings `required` and `shortfall` alongside `data.quantity` and `data.unit`. An unknown quantity remains unverified. A lost response is never permission to repeat the job. Use the original receipt if still available or refer the open question to a person.
+- The designated recipient reads the standard `review_delivery` entry in their own workday. Trace only with the same current workday revision and item reference. Refresh the day after a 409. The entry discloses neither cause nor the number of sources. Withdrawing a single reason must leave an independent current reason intact. No warning guarantees a date or the absence of risk.
+
+### Joint supply review
+
+An isolated host can register `{"doc":"inventory-job","supply":"product"}` as a direct prerequisite. Do not register the same slot twice. The separate `supply_delivery_v1` offer keeps the original two opt-ins and `review_delivery_only` disclosure. The existing workspace job accepts no calendar, quantity, actor or substitute override. A stock-only issuer cannot serve this job.
+
+The private `erp.check` for a current, comparable result can additionally return `"supply_review":{"state":"forecast","planned_on":"2030-01-01","reasons":["production","stock","substitution","transit"],"advisory_only":true}`. States are `ready`, `forecast`, `blocked` and `unknown`. A missing candidate date is null. This is the first feasible cutoff under the supplied plan, before the dispatch team's own promised and earliest dates. An expired proof, rejected scope or lost confirmation has no usable result. Missing stock evidence remains unverified. Never replace it with zero.
+
+The [joint review](../prytaneia/supply-risk.md) checks dispatch dates locally. A risk does not disclose its cause to sales or issue a release anchor. No new endpoint or external action is enabled.
+
+### Multi-order delivery comparison
+
+The local [schedule exercise](../prytaneia/multi-order-scheduling.md) uses a dedicated group and the `supply.schedule.v1` plan. Each order needs two current `schedule_dates_v1` releases and a distinct `prytaneia.delivery.schedule` approval at the private read port. The trusted host binds all members with `schedule_plan`. Each reader inspects their own `schedule_options` offer before passing its unique pin through `accept_stock` on `workspace.read`. Ordinary inventory checks and single-order reviews cannot supply that consent.
+
+Only coordinators currently authorized across the whole group receive a `workday.get` signal. Supply that signal's ref and the current revision to `workday.trace`. The `schedule` preview contains the conflicting resources, per-order dispatch dates, effects of moving another order first and the search completion flag. Dates use the confirmed local windows. A null day is unresolved. `search_complete=false` limits the comparison to alternatives already found. No operation here reserves stock or changes a production order. A lost response remains unknown until resolved by its original receipt.
 
 ### Ordinary local notices
 

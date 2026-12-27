@@ -59,12 +59,13 @@ class Order:
     scope: str = ""
     handle: str = ""
     review: dict | None = None
+    dates: dict | None = None
 
     def entry(self):
         return self.session, self.run, self.scope, self.item
 
 
-def register(app, amounts, one_operator):
+def register(app, amounts, one_operator, *, scheduling=None):
     actors = ("qa",) * len(amounts) if one_operator else ISSUERS[: len(amounts)]
     stewards = list(dict.fromkeys(actors))
     audience = [*VISIBLE, "buyer", "viewer", "bookkeeper"]
@@ -82,7 +83,11 @@ def register(app, amounts, one_operator):
     c = Client(tokens)
     with loopback(app, c, None):
         for i, (name, quantity) in enumerate(zip(actors, amounts, strict=True), 1):
-            item = replace(ITEM, order=f"{1256 + i:06d}")
+            item = (
+                scheduling[i - 1]
+                if scheduling
+                else replace(ITEM, order=f"{1256 + i:06d}")
+            )
             source = c.call(name, "create", project="works", title=f"Request {i}")[
                 "doc"
             ]
@@ -105,6 +110,32 @@ def register(app, amounts, one_operator):
                         None,
                         f"{i}-{person}-{action}",
                     )
+            dates = {}
+            inputs = []
+            checks = None
+            if scheduling:
+                for slot, actor, topic in (
+                    ("ready", "editor", "ship.earliest"),
+                    ("promise", "lead", "ship.promised"),
+                ):
+                    doc = c.call(actor, "create", project="sales", title=f"{slot} {i}")[
+                        "doc"
+                    ]
+                    version_id = c.issue(
+                        actor, doc, f"Confirm {slot} of order {item.order}"
+                    )
+                    dates[slot] = (actor, doc, version_id, topic)
+                    inputs.append(dict(slot=slot, source=doc, topic=topic, team="desk"))
+                checks = [
+                    dict(
+                        id="dispatch",
+                        kind="dispatch",
+                        need="promise",
+                        supply="ready",
+                        team=ROUTE,
+                        schedule="batch-1",
+                    )
+                ]
             app.configure_release(
                 OP,
                 target,
@@ -122,10 +153,15 @@ def register(app, amounts, one_operator):
                             resource=item.resource,
                             unit=item.unit,
                         ),
-                    )
+                    ),
+                    *inputs,
                 ],
-                {"works": item.company, "sales": "trader"},
+                {
+                    "works": item.company,
+                    "sales": item.company if scheduling else "trader",
+                },
                 f"plan-{i}",
+                checks=checks,
             )
             orders.append(
                 Order(
@@ -136,6 +172,7 @@ def register(app, amounts, one_operator):
                     version,
                     target,
                     f"member{actors.index(name) + 1}",
+                    dates=dates or None,
                 )
             )
     identities = []
@@ -189,6 +226,11 @@ def intake(app, client, session, order, *, generation=1):
     data = CSV.replace(b"001257", item.order.encode()).replace(
         b",42,", b"," + order.quantity.encode() + b","
     )
+    data = data.replace(b",C2,", b"," + item.warehouse.encode() + b",").replace(
+        b",P-01,", b"," + item.sku.encode() + b","
+    )
+    if order.dates and item.order == "001257":
+        data = data.replace(b"2030-01-02", b"2030-01-04")
     folder = Folder(
         name,
         item.company,
@@ -324,11 +366,21 @@ class Trial:
 
 
 @contextmanager
-def trial(root, amounts=("30", "20"), available="42", *, one_operator=False):
+def trial(
+    root,
+    amounts=("30", "20"),
+    available="42",
+    *,
+    one_operator=False,
+    scheduling=None,
+    provider=None,
+    clock=None,
+):
+    cfg = {} if clock is None else dict(clock=clock)
     with ExitStack() as stack:
-        p = Partner(root)
-        with store(root) as initial:
-            orders = register(initial, amounts, one_operator)
+        p = Partner(root, provider=provider)
+        with store(root, **cfg) as initial:
+            orders = register(initial, amounts, one_operator, scheduling=scheduling)
             o = orders[0]
             c, routes = p.configure(
                 stack,
@@ -336,18 +388,26 @@ def trial(root, amounts=("30", "20"), available="42", *, one_operator=False):
                 root,
                 o.source,
                 o.item,
-                reply(o.quantity, available),
-                b"",
+                reply(o.quantity, available) if provider is None else None,
+                b"" if provider is None else None,
                 quantity=o.quantity,
             )
-            setup_source(p, c.tokens, orders, available)
+            if provider is None:
+                setup_source(p, c.tokens, orders, available)
+            else:
+                require(
+                    one_operator and scheduling, "dedicated synthetic schedule only"
+                )
+                for index, row in enumerate(orders[1:], 2):
+                    p.sources[p.employee][row.source] = index
+                    provider.add_order(index, replace(p.authority, document=row.source))
         assignments = (
             [(o.source, o.target, "product", o.item) for o in orders]
             if one_operator
             else None
         )
         a, port, actor, desk, _ = stack.enter_context(
-            opened(root, c, routes, stock_orders=assignments)
+            opened(root, c, routes, stock_orders=assignments, item=o.item, **cfg)
         )
         for name in TEAM:
             if name != "qa":

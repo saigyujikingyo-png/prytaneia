@@ -104,6 +104,29 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(models[Q38]["architecture"], "Qwen3_5ForConditionalGeneration")
         self.assertEqual(models[Q4]["architecture"], "Qwen4MoeForConditionalGeneration")
 
+    def test_header_inclusive_totals_are_pinned_and_still_check_every_byte(self):
+        full = self.spec["files"][self.shard_name]["bytes"]
+        self.inventory(
+            dict(
+                metadata={"total_size": full},
+                weight_map=dict(k=self.shard_name, v=self.shard_name),
+            )
+        )
+        with self.assertRaisesRegex(ValueError, "index metadata"):
+            verify_files(self.root, self.spec)
+        self.spec["index_header_bytes"] = full - 4
+        verified = verify_files(self.root, self.spec)
+        self.assertEqual(verified["payload_bytes"], 4)
+        self.assertEqual(verified["bytes_by_storage_dtype"], {"BF16": 4})
+        for bad in (False, -1, full - 3, float(full - 4)):
+            with self.assertRaises(ValueError):
+                verify_files(self.root, {**self.spec, "index_header_bytes": bad})
+        # Even a manifest with the right sum but a wrong split must fail.
+        with self.assertRaisesRegex(ValueError, "incomplete tensor"):
+            verify_files(
+                self.root, dict(self.spec, index_header_bytes=full - 3, payload_bytes=3)
+            )
+
     def test_correct_digest_offsets_and_each_indexed_tensor(self):
         got = verify_files(self.root, self.spec)
         self.assertEqual(got["bytes_by_storage_dtype"], {"BF16": 4})

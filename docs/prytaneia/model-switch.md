@@ -2,7 +2,9 @@
 
 销售让 Hestia 等采购确认交期。服务停机维护时，有一份报价已经答复，一份还缺排产依据，另一份正在生成。换模型后，第一份按原权限和版本继续查，第二份由销售确认是否转交，第三份先看原尝试有没有落账。系统不会为了换模型给三份报价各生成一遍。
 
-Prytaneia 保存任务、版本、权限和回执。Gemma 4 31B IT NVFP4 仍是 Hestia 选定的主模型。以下流程限本机合成库，验证后端如何交接。没有实测新模型的推理质量，也没有启用真实员工入口。
+Prytaneia 保存任务、版本、权限和回执。[Muse Glimmer 1.5 30B NVFP4](glimmer.md) 是本地 Codex 合成任务的默认模型。以下流程限本机合成库，验证后端如何交接。交接演练不计入推理质量测试，真实员工入口保持关闭。
+
+在相同权重上增加或移除 [Codex 执行框架](codex.md)也会更换执行配置。直接推理的标识保留原值，Codex 标识前缀为 `codex-0.171.0-v3:`。原任务不会静默改道。下面的转交、撤权、版本和剩余预算检查同样适用。
 
 ## 哪些工作需要人处理
 
@@ -29,13 +31,13 @@ Prytaneia 保存任务、版本、权限和回执。Gemma 4 31B IT NVFP4 仍是 
 
 ## 如何接入下一款模型
 
-[程序中的配置表](../../office_models.py)目前只收录两种采用同一双卡文本协议的配置。`gemma` 是当前选择，`qwen38` 是可手选的合成对照。没有自动降级、在线热换或多模型路由。`office_web.py` 普通启动仍用 `reference`。旧的 `office_gemma.py` 只启动 Gemma。
+[双卡文本配置](../../office_models.py)支持 `glimmer` 和 `qwen38`。普通启动仍为 `reference`，启用 Codex 后默认 `glimmer`。旧 `gemma` 配置仅用于识别历史任务与尝试。入口禁用，转交列表不会把它作为目标。旧入口收到任何参数都会退出，以免原来的权重路径被解释成新配置。每次只运行一个推理服务。
 
-1. 为候选保留独立的权重、索引、分词器和模板清单。按[原始清单格式](../../hardware/office-tp2.json)核准仓库、完整修订、文件尺寸和摘要。同仓库的新修订可在 `hardware/` 另存清单，通过 `Profile.manifest` 指定文件名。原清单及旧配置键都保留，便于核对和回退。
+1. 为候选保留独立的权重、索引、分词器和模板清单。按[原始清单格式](../../hardware/office-tp2.json)核准仓库、完整修订、文件尺寸和摘要。同仓库的新修订可在 `hardware/` 另存清单，通过 `Profile.manifest` 指定文件名。原清单及旧配置键都保留，便于复核历史。已退役配置不得作为启动目标。
 2. 只在受审源码中增加新键。登记的摘要覆盖对应仓库的整项 JSON，计算方式与 `prepare` 一致。重复配置键、保留运算模式名和重复服务标识会被拒绝。若模板、分词、架构或运行参数不兼容，需要先另行验证适配器。出现在旧评测里的模型不会自动取得入口。
-3. 在获准、空闲的主机，先按[本机双卡流程](gemma.md#用两份合成单据复核)准备独立目录和核准快照。用 `office_models.py --profile <键>` 代替旧启动器，保留原权重检查、仅回环监听、两卡显式选择和 `--serve-synthetic` 条件。只校验时不传该开关。通过后用同一个键运行 `qa_gemma.py --profile <键>`，两项编号、并行身份、撤权与无关任务必须分开核对。单据通过仅说明这组材料上的行为。
+3. 在已获准且空闲的主机按[双卡流程](glimmer.md)准备独立目录和核准快照。使用 `office_models.py --profile <键>`，保留原权重检查、仅回环监听、两卡显式选择和 `--serve-synthetic` 条件。只校验时不传该开关。通过后用同一个键运行 `qa_profile.py --profile <键>`，分别核对两项编号、并行身份、撤权和无关任务。
 4. 按[逐题比较流程](model-regression.md)检查模型替换后新增的误填、漏报和误报。另核[办公面板](tp2-results.md)中的跨工位隔离和并发延迟。用新订单、相近编号、陌生版式再检验。先在新合成库验证，不能以服务自报的版本名替代实际部署核验。
-5. 停旧 API 后再换推理端，核清实际进程、模型、快照和端口。新 API 仍只有一个数据库写者，显式指定 `--model <键> --http-synthetic-only --base-url http://127.0.0.1:PORT/v1`。回退时在同一版本的后端切回已核准的旧模型，沿用原账，不把业务库还原到昨天。原配置不匹配的任务仍按上表处理。模型暂不可用时用 `--model off` 处理确定性工作。
+5. 停旧 API 后再换推理端，核清进程、模型、快照和端口。新 API 仍只有一个数据库写者。显式指定 `--model <键> --http-synthetic-only --base-url http://127.0.0.1:PORT/v1`。不可用时保持同一份账本，移除 Codex 和推理参数，选 `--model off` 继续确定性工作。不回滚业务资料。原配置不匹配的任务按上表处理。
 
 ## 在开发机复核
 
@@ -47,11 +49,18 @@ umask 077
 : "${R:?fresh test root outside the checkout}"
 mkdir "$R/tmp"
 export TMPDIR="$R/tmp" TEMP="$R/tmp" TMP="$R/tmp" CUDA_VISIBLE_DEVICES=""
-python3 -SB -m unittest test_prytaneia_model_switch test_prytaneia_gemma
+python3 -SB -m unittest test_prytaneia_model_switch test_prytaneia_profile test_prytaneia_retirement
 python3 -SB qa_model_switch.py --out "$R/handover"
-cmp "$R/handover/result.json" benchmarks/model-switch.json
+cmp "$R/handover/result.json" benchmarks/glimmer-model-switch.json
 ```
 
-[演练](../../qa_model_switch.py)从 Gemma 配置开始，换对照配置，暂停推理，遇到错误服务身份，最后切回 Gemma。[合成回执](../../benchmarks/model-switch.json)中五次 API 退出均为零。八次确认各自只有一笔后继，错误身份只收到一次模型清单查询，收到的题文为零。关闭推理期间仍交付一条确定性字段回执。两种配置下的 4 和 6 条回件均来自本地模拟器。
+[演练](../../qa_model_switch.py)从 Glimmer 配置开始，换到对照配置，暂停推理，遇到错误服务身份，最后切回 Glimmer。[合成回执](../../benchmarks/glimmer-model-switch.json)中五次 API 退出均为零。八次确认各有一笔后继，错误身份只收到一次模型清单查询，收到的题文为零。关闭推理期间仍交付一条确定性字段回执。两种配置下的 4 和 6 条回件均来自本地模拟器。[旧版回执](../../benchmarks/model-switch.json)保留原有标识。
 
 [故障测试](../../test_prytaneia_model_switch.py)还让子进程在收齐一份流式回答后、写入回执前异常退出。服务重启后旧尝试记为 `abandoned_restart`，员工看到 `review`，无重复调用。另查并发确认、回复丢失、权限到期、草稿依赖和仅恢复旧授权。上述回执只覆盖合成数据。真实双卡切换、权重装载和生产流量均为 `NOT_RUN`。
+
+要复核 Codex 路径，另按照 [隔离环境要求](codex.md)准备 `CODEX_BIN`。使用模拟模型流、真实 Codex CLI 和四次 API 启动。第一阶段生成历史答复、缺资料的待办、待复核的未知尝试。转交给 Glimmer 后关闭推理，再重启 Glimmer。末两阶段推理请求均为零，确认回执和原先的答复可按权限读回。
+
+```bash
+python3 -SB qa_glimmer_continuity.py --codex-bin "$CODEX_BIN" >"$R/continuity.json"
+cmp "$R/continuity.json" benchmarks/glimmer-continuity.json
+```

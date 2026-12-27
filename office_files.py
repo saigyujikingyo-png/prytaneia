@@ -502,8 +502,10 @@ class Files:
                             """SELECT 1 FROM versions WHERE blob=?
                                UNION ALL SELECT 1 FROM workspace_objects WHERE blob=?
                                UNION ALL SELECT 1 FROM drive_parts WHERE blob=?
+                               UNION ALL SELECT 1 FROM archive_assets a JOIN archive_batches b ON b.id=a.batch
+                               WHERE a.blob=? AND a.received IS NOT NULL AND b.state<>'abandoned'
                                LIMIT 1""",
-                            (staged.digest, staged.digest, staged.digest),
+                            (staged.digest,)*4,
                         )
                     if not live:
                         self.store.discard(target)
@@ -553,8 +555,17 @@ class Files:
                 actor, "draft", nonce, [doc, parent, source, digest, size], save
             )
 
-    def _insert_draft(self, actor, doc, parent, source, digest, size, origin):
+    def _check_library(self, doc, gate):
+        # Opt-in shelves use restricted release authority. The generic editor,
+        # review, restore and publish verbs cannot bypass their desk checks.
+        if self.one("SELECT 1 FROM receipts WHERE actor='@library' AND op='shelf.doc' AND nonce=?", (doc,)):
+            if gate is None:
+                fail(409, "Use the reviewed library workflow")
+            gate()
+
+    def _insert_draft(self, actor, doc, parent, source, digest, size, origin, *, _gate=None):
         """The caller has verified the live source, object and policy in this write."""
+        self._check_library(doc, _gate)
         self.need(actor, doc, "edit")
         if self.one("SELECT head FROM docs WHERE id=?", (doc,))[0] != parent:
             fail(409, "Formal head changed")
@@ -671,9 +682,10 @@ class Files:
                 visible.append(dict(r))
             return visible
 
-    def review(self, actor, doc, draft, nonce, *, basis=None, assignment=None):
+    def review(self, actor, doc, draft, nonce, *, basis=None, assignment=None, _gate=None):
         ident(draft)
         with self.tx():
+            self._check_library(doc, _gate)
             self.need(actor, doc, "read", "publish")
             r = self.version(actor, doc, draft)
             if r["kind"] != "draft":
@@ -701,7 +713,7 @@ class Files:
                 command.append({"assignment": ident(assignment)})
             return self.remember(actor, "review", nonce, command, save)
 
-    def publish(self, actor, doc, v, expected, nonce, *, restore=False, impact=None):
+    def publish(self, actor, doc, v, expected, nonce, *, restore=False, impact=None, _gate=None):
         ident(v)
         if expected is not None:
             ident(expected)
@@ -738,6 +750,7 @@ class Files:
             with self.store.verified(r["blob"], r["bytes"]):
                 pass
         with self.tx():
+            self._check_library(doc, _gate)
             settled = authorize()
             if settled is not None:
                 return settled

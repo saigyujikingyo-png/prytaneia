@@ -13,7 +13,7 @@ import time
 
 from central import encode
 from office_authority import Office, Offline
-from office_models import GEMMA, QWEN38
+from office_models import GLIMMER, QWEN38
 from qa_backend import require, server
 from qa_coordination import Client
 from qa_shared_work import STAFF
@@ -55,7 +55,12 @@ def fixture(selected, expected, *, advertise=None):
                 and who in expected
                 and msg["model"] == selected.served
                 and msg["stream"] is True
-                and msg["chat_template_kwargs"] == {"enable_thinking": False}
+                and msg["chat_template_kwargs"]
+                == (
+                    {"reasoning_effort": "low", "current_date": ""}
+                    if selected is GLIMMER
+                    else {"enable_thinking": False}
+                )
                 and not payload["team_facts"]
                 and payload["question"] == "confirm " + who
                 and [f["text"] for f in payload["private_facts"]]
@@ -169,8 +174,8 @@ def exercise(path):
         return args, result
 
     with (
-        fixture(GEMMA, {"lead": 1}) as port,
-        server(path, exits, fixture_port=port, profile=GEMMA.key) as client.port,
+        fixture(GLIMMER, {"lead": 1}) as port,
+        server(path, exits, fixture_port=port, profile=GLIMMER.key) as client.port,
     ):
         for who in STAFF:
             author = "lead" if who == "observer" else who
@@ -182,13 +187,13 @@ def exercise(path):
                 call(author, "grant", active=True, **grant)
             jobs[who] = submit(who, "watch")
         arrive("lead")
-        wait("lead", "answered", GEMMA)
+        wait("lead", "answered", GLIMMER)
 
     with (
         fixture(QWEN38, dict.fromkeys(moved, 1)) as port,
         server(path, exits, fixture_port=port, profile=QWEN38.key) as client.port,
     ):
-        wait("lead", "answered", GEMMA)
+        wait("lead", "answered", GLIMMER)
         require(not call("lead", "watch.switches"), "office lead can redirect others")
         call("sales-a", "watch.switch", 404, **preview("sales-b"))
         denied = preview("observer")
@@ -239,31 +244,31 @@ def exercise(path):
         require(notice["text"] == "ready", "field delivery required inference")
 
     with (
-        fixture(GEMMA, {}, advertise=QWEN38) as port,
-        server(path, exits, fixture_port=port, profile=GEMMA.key) as client.port,
+        fixture(GLIMMER, {}, advertise=QWEN38) as port,
+        server(path, exits, fixture_port=port, profile=GLIMMER.key) as client.port,
     ):
         jobs["buyer"] = submit("buyer", "mismatch")
         wait("buyer", "review")
         require(not call("buyer", "inbox", task=jobs["buyer"]), "wrong model answered")
 
     with (
-        fixture(GEMMA, {"sales-a": 2, "export": 1, "alternate": 1}) as port,
-        server(path, exits, fixture_port=port, profile=GEMMA.key) as client.port,
+        fixture(GLIMMER, {"sales-a": 2, "export": 1, "alternate": 1}) as port,
+        server(path, exits, fixture_port=port, profile=GLIMMER.key) as client.port,
     ):
         args, result = original
         require(
             call("sales-a", "watch.switch", **args) == result,
             "restart lost the switch receipt",
         )
-        wait("lead", "answered", GEMMA)
+        wait("lead", "answered", GLIMMER)
         wait("buyer", "review")
         for who in ("sales-a", "export"):
             approve(who)
-            current = wait(who, "answered", GEMMA)
+            current = wait(who, "answered", GLIMMER)
             if who == "sales-a":
                 require(current["budget"] == 1, "new profile reset the attempt limit")
         arrive("alternate")
-        wait("alternate", "answered", GEMMA)
+        wait("alternate", "answered", GLIMMER)
         wait("observer", "blocked")
         require(not call("observer", "inbox"), "revoked source delivered")
 
@@ -279,7 +284,7 @@ def exercise(path):
         ).fetchone()[0]
         require(switches == len(moved) + 2, "wrong switch count")
         require(
-            outcomes.get(GEMMA.adapter) == 4
+            outcomes.get(GLIMMER.adapter) == 4
             and outcomes.get(QWEN38.adapter) == 6
             and sum(outcomes.values()) == 11,
             "unexpected publication",

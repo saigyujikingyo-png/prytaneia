@@ -42,9 +42,10 @@ def _form_request(method, headers, raw, client, secret):
 
 
 class Partner(Tenant):
-    def __init__(self, root):
+    def __init__(self, root, *, provider=None):
         super().__init__()
-        self.book = Book(root / "fixture.db")
+        self.book = Book(root / "fixture.db") if provider is None else provider
+        self.external_fixture = provider is not None
         self.verifier = secrets.token_urlsafe(40)
         self.fault = None
 
@@ -92,7 +93,7 @@ class Partner(Tenant):
             "incorrect resource credential",
         )
         try:
-            data, revision = self.book.read(
+            data, revision, *extra = self.book.read(
                 lease,
                 method,
                 path,
@@ -108,6 +109,12 @@ class Partner(Tenant):
         if self.fault == "overflow":
             revision = 2**63
         response = Response(data, headers={"Content-Type": "application/json"})
+        if extra and self.fault != "missing_plan":
+            from office_supply import HEADER
+
+            response.headers[HEADER] = (
+                extra[0] if self.fault != "changed_plan" else "0" * 64
+            )
         if self.fault != "no_revision":
             response.headers["X-Prytaneia-Inventory-Revision"] = str(revision)
         return response
@@ -129,7 +136,20 @@ class Partner(Tenant):
             self.withdraw()
         return answer(proof)
 
-    def configure(self, stack, app, root, doc, item, full, short, *, quantity="42"):
+    def configure(
+        self,
+        stack,
+        app,
+        root,
+        doc,
+        item,
+        full,
+        short,
+        *,
+        quantity="42",
+        delivery=None,
+        joint=False,
+    ):
         self.ca, tls = certificate(root / "issuer")
         self.owner = stack.enter_context(_server(tls, self.issue, backlog=24))
         ca, tls = certificate(root / "api")
@@ -160,8 +180,14 @@ class Partner(Tenant):
             arguments_sha256=sha(encode(approved).encode()),
             generation=sha(secrets.token_bytes(32)),
             expires=login["exp"],
+            delivery_sha256=delivery,
+            joint=joint,
         )
-        self.book.create(self.authority, full)
+        if self.external_fixture:
+            require(full is None and short is None, "Use only the supplied source")
+            self.book.authorize(self.authority)
+        else:
+            self.book.create(self.authority, full)
         issuer = self.config() | dict(revocation_stream=STREAM)
         verify = dict(
             issuer=witness,
@@ -183,10 +209,16 @@ class Partner(Tenant):
         )
 
 
-def _order(a, client, token, doc, version, item):
+def _order(a, client, token, doc, version, item, *, author="qa", quantity="42"):
     data = CSV.replace(b"P-01", item.sku.encode()).replace(
         b"C2", item.warehouse.encode()
     )
+    if quantity != "42":
+        from office_supply import qty
+
+        qty(quantity, positive=True)
+        require(data.count(b",42,kg,") == 1, "missing fixture quantity")
+        data = data.replace(b",42,kg,", b"," + quantity.encode("ascii") + b",kg,")
     folder = Folder("qa", item.company, doc, "offer", "member1", "room", "folder", 1)
     feed = a.drive.authorize(token, folder, a.now() + 900)
     scan, original = scan_file(a, "qa", feed, "scan", data)
@@ -195,12 +227,12 @@ def _order(a, client, token, doc, version, item):
     a.drive.step("qa", run)
     a.drive.step("qa", run, reviewer=Sandbox())
     client.call(
-        "qa",
+        author,
         "field.set",
         doc=doc,
         topic="stock.required",
         version=version,
-        value="42",
+        value=quantity,
         expected=0,
     )
     return run

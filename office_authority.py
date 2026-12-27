@@ -5,7 +5,7 @@ import time
 from contextvars import ContextVar
 
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
-from inference import Extractive
+from inference import Extractive, LocalChat
 from office_briefing import Briefing
 from office_day import ShiftPreparation
 from office_drive import Drive
@@ -19,7 +19,14 @@ from office_coordination import Coordination
 from office_fields import FIELD_ADAPTERS, Fields, shipment_alert, shipment_status
 from office_files import Files, fail, finite, scalar, sha
 from office_schema import VERSION, migrate, backup_legacy
-from office_models import PROFILE_NAMES, ProfileChat
+from office_models import (
+    PROFILE_NAMES,
+    RETIRED_HARNESSES,
+    RETIRED_NAMES,
+    RETIRED_NOTICE,
+    ProfileChat,
+    is_retired_model,
+)
 from office_storage import DIGEST, Objects, object_limit, private_dir
 from office_tools import Tools
 
@@ -55,6 +62,14 @@ class Office(
         clock=time.time,
         fault=lambda point: None,
     ):
+        if getattr(engine, "name", None) in RETIRED_HARNESSES or (
+            isinstance(engine, LocalChat) and engine.model in RETIRED_HARNESSES
+        ):
+            raise ValueError("Retired Hestia policy")
+        if is_retired_model(getattr(engine, "name", None)) or (
+            isinstance(engine, LocalChat) and is_retired_model(engine.model)
+        ):
+            raise ValueError(RETIRED_NOTICE)
         root = private_dir(directory)
         if (root / "RESTORE-FENCED").exists():
             raise ValueError("Offline restore requires policy reconciliation")
@@ -436,6 +451,7 @@ class Office(
         engine = self.engine
         if (
             not isinstance(engine, ProfileChat)
+            or engine.name in RETIRED_NAMES
             or not engine.configured()
             or w["adapter"] not in PROFILE_NAMES
             or w["selector"] not in ("exact", "latest")
@@ -729,9 +745,18 @@ class Office(
             self.db.execute("UPDATE tasks SET state='answered' WHERE id=?", (task,))
             self.db.execute("UPDATE work SET reason='answered' WHERE task=?", (task,))
             outcome = "published"
+        detail = "result withheld" if error else ""
+        if outcome == "published" and "_codex_steps" in run:
+            # Keep the successful procedure with its existing attempt/evidence.
+            # Never persist subprocess frames, operands or private model prompts.
+            steps = run["_codex_steps"]
+            if len(steps) <= 3 and all(
+                s in ("hestia_read", "hestia_sum") for s in steps
+            ):
+                detail = encode({"tools": steps})
         self.db.execute(
             "UPDATE attempts SET state=?,detail=? WHERE id=?",
-            (outcome, "" if not error else "result withheld", run["attempt"]),
+            (outcome, detail, run["attempt"]),
         )
 
     def report(self, actor, task):

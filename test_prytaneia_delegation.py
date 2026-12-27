@@ -446,19 +446,27 @@ class GateTests(Orders):
         self.assertIn("coordinate", [r["action"] for r in self.todo("qa")])
         self.scopes["schedule"] = self.grant("schedule")
         self.dates(1, "2031-06-08")
+        refs = set()
         for who in ("lead", "editor"):
             (item,) = self.todo(who)
+            # A document ID or fingerprint may contain the digits of a year.
+            # Check the complete public projection and its per-person reference.
+            ref = item.pop("ref")
+            self.assertRegex(ref, r"^[0-9a-f]{64}\Z")
+            self.assertNotIn(ref, self.scopes.values())
+            self.assertNotIn(ref, refs)
+            refs.add(ref)
             self.assertEqual(
-                (item["action"], item["affected"]), ("coordinate", ["schedule"])
+                item,
+                dict(
+                    action="coordinate",
+                    affected=["schedule"],
+                    change="new",
+                    doc=self.dest,
+                    priority=2,
+                    purpose="offer",
+                ),
             )
-            for private in (
-                "2031",
-                "order-8",
-                "factory",
-                "qa",
-                self.scopes["schedule"],
-            ):
-                self.assertNotIn(private, json.dumps(item))
         for who in ("reader", "outsider", "alt"):
             self.assertEqual(self.todo(who), [])
         self.api.close(self.desk)

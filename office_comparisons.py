@@ -24,6 +24,20 @@ def _watch(value):
         fail(400, "Expected 1 to 8 delivery prerequisites")
     rows = []
     for link in links:
+        if isinstance(link, dict) and set(link) == {"doc", "supply"}:
+            slot = ident(link["supply"])
+            # An older reader must not mistake this for a stock-only watch.
+            rows.append(
+                dict(doc=ident(link["doc"]), supply=slot, check="@supply." + slot)
+            )
+            continue
+        if isinstance(link, dict) and set(link) == {"doc", "inventory"}:
+            slot = ident(link["inventory"])
+            # A name outside the identifier alphabet also fails closed in older readers.
+            rows.append(
+                dict(doc=ident(link["doc"]), inventory=slot, check="@inventory." + slot)
+            )
+            continue
         if not isinstance(link, dict) or set(link) - {"allow_days"} != {"doc", "check"}:
             fail(400, "Expected a document and check")
         row = dict(doc=ident(link["doc"]), check=ident(link["check"]))
@@ -53,6 +67,15 @@ def normalize_checks(checks, rules):
             fail(400, "Invalid coordination check")
         kind = ident(spec.get("kind"))
         fields = {"id", "kind", "need", "supply", "team"}
+        if "schedule" in spec:
+            if (
+                kind != "dispatch"
+                or len(checks) != 1
+                or "pool" in spec
+                or "watch" in spec
+            ):
+                fail(400, "Scheduling needs one dedicated dispatch pair")
+            fields.add("schedule")
         if "pool" in spec:
             fields.add("pool")
         if "watch" in spec:

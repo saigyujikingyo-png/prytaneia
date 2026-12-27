@@ -1,6 +1,8 @@
 # Hestia 办公模型候选与验证记录
 
-**选型已定**　[Gemma 4 31B IT NVFP4，双卡切分](gemma.md)。下文保留当时的候选、容量估算和试验顺序。当前运行方式与验收范围见选型页。
+Codex 当前本机合成任务默认使用 [Muse Glimmer 1.5 30B NVFP4](glimmer.md)。新旧模型的同题比较见[双卡实测](glimmer15-lab.md)。
+
+**早期选型结论**　[Gemma 4 31B IT NVFP4，双卡切分](gemma.md)。下文保留当时的候选、容量估算和试验顺序。当前运行方式与验收范围见上方链接。
 
 后续实测采用 Qwen3.8 27B 稠密版、Gemma 4 31B IT 和 Qwen4 35B A3B。请以[双卡实测](tp2-results.md)及[权重清单](../../hardware/office-tp2.json)为准。本文保留第一次 CPU 估算和原 192 条用例的设计。
 
