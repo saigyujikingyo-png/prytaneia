@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from central import Obsolete, encode
 from office_fixed import Card, TEXT_TASKS, _guard
 from office_fixed_codex import Recommendation, recommend
+from office_tone import title as screen_title
 
 _LABELS = {
     "verify_gap": "有一项数量不足，请核对缺口",
@@ -48,7 +49,7 @@ class Preview:
     review_only: bool = True
 
 
-def preview(resolve, suggestion):
+def preview(resolve, suggestion, *, presentation=None):
     """Project a trusted host result. Do not accept this record from a client."""
     _guard(type(suggestion) is Recommendation and suggestion.review_only is True)
     card = resolve()
@@ -82,6 +83,7 @@ def preview(resolve, suggestion):
     if card.clarification == "action":
         title = "这句话可能还要求执行操作，请单独说明要核对的内容"
         notice = "已暂停分流。未查询、修改、代发消息或设置提醒。"
+    title = screen_title(card, step, title, presentation)
     result = Preview(title, clarify, notice)
     card.recheck(resolve)
     return result
@@ -98,7 +100,7 @@ def from_rules(resolve):
     return Recommendation(revision=card.revision, **answer)
 
 
-def prepare_review(resolve, *, runtime=None, complete=None):
+def prepare_review(resolve, *, runtime=None, complete=None, presentation=None):
     """Host entry for a private synthetic preview.
 
     Never infer a missing reading or send a mixed request to a model. Use
@@ -119,9 +121,10 @@ def prepare_review(resolve, *, runtime=None, complete=None):
         suggestion = from_rules(checked)
     elif card.clarification or runtime is None:
         # Offline or out-of-scope. Keep it unclassified, with a human question.
+        presentation = None
         suggestion = Recommendation(
             card.revision, card.task, "uncertain", 1, "ask_human"
         )
     else:
         suggestion = recommend(checked, runtime, complete)
-    return preview(checked, suggestion)
+    return preview(checked, suggestion, presentation=presentation)

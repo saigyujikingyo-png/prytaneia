@@ -57,6 +57,7 @@ def laboratory(
     plugins=None,
     plugin_manifest=None,
     public_web=False,
+    tone_preview=False,
     exercise_port=None,
     disabled=(),
 ):
@@ -93,6 +94,10 @@ def laboratory(
             disabled=disabled,
             exercise_port=exercise_port,
         )
+        if tone_preview is True:
+            from office_tone_desk import PersonalCards
+
+            bridge.personal_cards = PersonalCards(bridge)
         if sample_sources:
             from qa_wecom_inbox import synthetic_sources
 
@@ -126,6 +131,7 @@ def main():
     from office_plugins import arguments
 
     arguments(parser)
+    parser.add_argument("--tone-preview", action="store_true")
     parser.add_argument("--port", default=0, type=int)
     options = parser.parse_args()
     stop = threading.Event()
@@ -137,6 +143,7 @@ def main():
         plugins=options.plugins,
         plugin_manifest=options.plugin_manifest,
         public_web=options.public_web,
+        tone_preview=options.tone_preview,
         exercise_port=options.exercise_glimmer_port,
         disabled=options.disable_plugin,
     ):

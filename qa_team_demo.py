@@ -11,7 +11,7 @@ from qa_team_lab import laboratory, inventory
 from office_public import snapshot
 
 
-def lose_receipt(f):
+def lose_receipt(f, *, tone=False):
     # Other readers may wake as soon as the commit lands. Drop only the
     # committing response, never a simultaneous watch or an unrelated read.
     import threading
@@ -20,11 +20,13 @@ def lose_receipt(f):
     request = f.lab.team.request
 
     def track(session, desk, msg, **kw):
-        target.commit = msg.get("op") == "commit"
+        target.commit = msg.get("op") == ("tone.set" if tone else "commit")
         return request(session, desk, msg, **kw)
 
     def n():
         with f.a.cv:
+            if tone:
+                return f.a.one("SELECT count(*) FROM personal_card_copy")[0]
             return f.a.one("SELECT count(*) FROM receipts WHERE op='shelf.command'")[0]
 
     base = n()
@@ -51,8 +53,10 @@ def large_file(f):
 
 
 def main():
+    tone = sys.argv[-1] == "--tone-preview"
+    inputs = sys.argv[1:-1] if tone else sys.argv[1:]
     with laboratory(
-        sys.argv[1], plugins=Path(sys.argv[2]) if len(sys.argv) > 2 else None
+        inputs[0], plugins=Path(inputs[1]) if len(inputs) == 2 else None, tone_preview=tone
     ) as f:
         previous_note = None
         supply = None
@@ -83,6 +87,8 @@ def main():
                 supply.release("free","140")
             elif event == "watch-withdraw":
                 supply.release("free",None,active=False)
+            elif event == "lose-tone" and tone:
+                lose_receipt(f, tone=True)
             elif event == "disconnect":
                 bridge = f.lab.team
                 p = Path(sys.argv[1]) / "viewer.hestia"
