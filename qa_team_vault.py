@@ -114,6 +114,10 @@ def vault(
     *,
     resume=False,
     plugins=None,
+    plugin_manifest=None,
+    public_web=False,
+    exercise_port=None,
+    disabled=(),
     samples=False,
     port=0,
     export=None,
@@ -132,11 +136,14 @@ def vault(
         elif _receipt(a, OP, VAULT, "identity") != seal:
             raise ValueError("Wrong rehearsal store")
         issuer = Issuer(a)
+        from office_plugin_bundle import unavailable
+
+        disabled = unavailable(plugins, plugin_manifest, disabled)
         owner = None
-        if plugins:
+        if plugins and "connections" not in disabled:
             from qa_team_plugins import Directory
 
-            owner = Directory(a, plugins)
+            owner = Directory(a, plugins, use_sorter="sorter" not in disabled)
         if not resume:
             if samples:
                 from qa_wecom_inbox import synthetic_sources
@@ -144,6 +151,18 @@ def vault(
                 synthetic_sources(a, owner)
             _write(marker, seal)
         bridge = Team(Workspaces(a, issuer), owner=owner, participants=TEAM)
+        from office_form_desk import Forms
+        from qa_form_provider import SyntheticProvider
+
+        from office_plugins import install
+
+        bridge.forms = install(
+            Forms(bridge, SyntheticProvider(a)),
+            plugins,
+            public=public_web,
+            disabled=disabled,
+            exercise_port=exercise_port,
+        )
         with (
             LabServer(port, a, root, team=bridge) as server,
             tempfile.TemporaryDirectory(dir=root, prefix="profiles-") as temporary,
@@ -212,6 +231,9 @@ def main():
     paths.add_argument("--new", type=Path)
     paths.add_argument("--resume", type=Path)
     parser.add_argument("--plugins", type=Path)
+    from office_plugins import arguments
+
+    arguments(parser)
     parser.add_argument("--samples", action="store_true")
     parser.add_argument("--export", type=Path)
     parser.add_argument("--backup-to", type=Path)
@@ -227,6 +249,10 @@ def main():
         resume=bool(options.resume),
         samples=options.samples,
         plugins=options.plugins,
+        plugin_manifest=options.plugin_manifest,
+        public_web=options.public_web,
+        exercise_port=options.exercise_glimmer_port,
+        disabled=options.disable_plugin,
         port=options.port,
         export=options.export,
         backup_to=options.backup_to,

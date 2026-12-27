@@ -1,7 +1,7 @@
 """Bundled connectors for the isolated team rehearsal only.
 
 All provider claims and the ERP transport are synthetic. A local, digest-pinned
-copy of AegisCore's employee MCP handles discovery and calls. Only its fixed,
+copy of Hestia ERP employee MCP handles discovery and calls. Only its fixed,
 read-only capability names can reach the in-process provider. No site endpoint.
 """
 
@@ -21,13 +21,8 @@ from qa_office_pipelines import TEAM
 from qa_wecom_inbox import OWNER, BOT, bot
 from qa_wecom_receipts import FILES
 
-ERP_FILES = {
-    "client.py": "c8638861ebaca48ee6d443da7774b3ca167b7523846fb4ed7eb5cf124496c87f",
-    "catalog.py": "c7658dc9dabcc68c9e234260dc7a8051eed0f4ce658e83fecf66ea25eb56ec1a",
-    "discovery.py": "ff994030b2ab748fda8cee55b0b9cffdc14094ebd17baf00247137a593f16980",
-    "server.py": "730e2ff70778b4567251f83faedc7fa61f96f12b4feea7c786c6a77057b9cdb8",
-    "cli.py": "f0f94cdc04a7815a548f7d4e9189441bae79f99f005045ca19cee0b6008d2911",
-}
+from office_plugin_bundle import TRUST
+
 WE_FILES = {
     **FILES,
     "message_handler.py": "7273f4190c198439f33a8322026515cf94bcc6f15a9035c966c7d3aa8a838042",
@@ -39,8 +34,11 @@ def installed(root):
     root = Path(root)
     if not root.is_absolute() or root.is_symlink() or root != root.resolve():
         raise ValueError("Expected a fixed absolute connector directory")
+    if not TRUST:
+        raise ValueError("The locally installed verification policy is required")
+    _, release, pins = TRUST
     erp, sdk = root / "erp", root / "site"
-    for folder, selected in ((erp, ERP_FILES), (sdk / "aibot", WE_FILES)):
+    for folder, selected in ((erp, pins), (sdk / "aibot", WE_FILES)):
         if folder.resolve() != folder:
             raise ValueError("Connector directory changed")
         for name, expected in selected.items():
@@ -65,7 +63,7 @@ def installed(root):
         if (
             Path(wecom.__file__).parent != sdk / "aibot"
             or version("wecom-aibot-python-sdk") != "1.0.1"
-            or mcp.SERVER_VERSION != "0.5.0"
+            or mcp.SERVER_VERSION != release
         ):
             raise ValueError("Unexpected provider version")
         return mcp, wecom
@@ -105,10 +103,10 @@ class Directory:
     tenant = "synthetic-company"
     erp = "synthetic-erp"
 
-    def __init__(self, a, plugins, stock=None):
+    def __init__(self, a, plugins, stock=None, *, use_sorter=True):
         self.a, self.stock = a, stock
         self.mcp, self.sdk = installed(plugins)
-        if (Path(plugins) / "sorter").is_dir():
+        if use_sorter and (Path(plugins) / "sorter").is_dir():
             from office_sorter import Sorter
 
             a.local_sorter = Sorter(Path(plugins) / "sorter")
