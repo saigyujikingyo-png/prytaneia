@@ -85,6 +85,7 @@ class Team:
         self.spaces = spaces
         self._bindings = {}
         self.forms = None
+        self.personal_cards = None
         self.presence = None
         if participants:
             from office_presence import Presence
@@ -157,6 +158,8 @@ class Team:
         actor = self.spaces.require(session)
         if self.forms and type(op) is str and op.startswith("form."):
             return self.forms.handle(session, msg)
+        if op in ("tone.read", "tone.set") and self.personal_cards:
+            return self.personal_cards.request(session, msg)
         if op == "watch" and self.presence:
             change = self.presence.watch(
                 actor, msg, lambda: self.spaces.require(session)
@@ -229,6 +232,8 @@ class Team:
                     at=a.now(),
                     connection=self.links.status(session) if self.links else None,
                 )
+                if self.personal_cards and self.personal_cards.available(session):
+                    result["personalCards"] = True
                 if self.presence:
                     from office_presence import observe
 
@@ -314,6 +319,11 @@ class Team:
         self.spaces.require(session)
         if before:
             serial, until = before
+            if serial == "personal_cards":
+                if not self.personal_cards:
+                    fail(409)
+                self.personal_cards.guard(session, until)
+                return
             if serial == "forms":
                 self.forms.guard(session, until)
                 return
