@@ -2,6 +2,7 @@
 
 from central import encode
 from office_matters import discover
+from office_memory import discover as related, precedents
 from office_routines import personal
 
 
@@ -23,13 +24,30 @@ def visible(a, actor):
         (row.view for row in cases),
         key=lambda c: (not c["attention"], c["state"] == "confirmed"),
     )
-    remaining = BOARD_BYTES
+    records, constrained = related(a, actor)
+    memory = sorted(
+        (r.view for r in records),
+        key=lambda r: (not r["attention"], r["state"] in ("reference", "confirmed")),
+    )
+    remaining = BOARD_BYTES if not memory else BOARD_BYTES // 2
     for index, case in enumerate(cases):
         remaining -= len(encode(case).encode()) + 1
         if remaining < 0:
             cases, limited = cases[:index], True
             break
-    return dict(matters=cases, limited=limited, routines=personal(a, actor))
+    board = dict(matters=cases, limited=limited, routines=personal(a, actor))
+    if memory or constrained:
+        available = BOARD_BYTES - len(encode(cases).encode()) - 128
+        for i, record in enumerate(memory):
+            available -= len(encode(record).encode()) + 1
+            if available < 0:
+                memory, constrained = memory[:i], True
+                break
+        board["memory"] = dict(records=memory, limited=constrained)
+        hints = precedents(memory)
+        if hints and len(encode(hints).encode()) + 24 <= available:
+            board["memory"]["examples"] = hints
+    return board
 
 
 def earlier(a, until):
@@ -38,8 +56,8 @@ def earlier(a, until):
     due = a.one(
         """SELECT min(json_extract(r.reply, '$.due'))
             FROM changes c JOIN receipts r ON r.actor=c.actor
-                AND r.op='matter.step' AND r.nonce=CAST(c.id AS TEXT)
-            WHERE c.kind='matter.step' AND json_extract(r.reply, '$.due')>?
+                AND r.op=c.kind AND r.nonce=CAST(c.id AS TEXT)
+            WHERE c.kind IN ('matter.step','crosscheck.step') AND json_extract(r.reply, '$.due')>?
             AND NOT EXISTS (SELECT 1 FROM changes n WHERE n.kind=c.kind
                             AND n.target=c.target AND n.id>c.id)""",
         (a.now(),),

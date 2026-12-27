@@ -51,7 +51,7 @@ class Matter:
 def _roles(a, notes):
     editors = sorted({n["author"] for n in notes})
     reviewers = sorted({n["publisher"] for n in notes})
-    if len(editors) != 2 or not reviewers or set(editors).intersection(reviewers):
+    if len(editors) < 2 or not reviewers or set(editors).intersection(reviewers):
         return None
     holders = []
     for n in notes:
@@ -66,13 +66,13 @@ def _roles(a, notes):
     return digest(["joint/1", holders])
 
 
-def _history(a, key, audience):
+def _history(a, key, audience, op="matter.step", *, limit=16):
     rows = a.db.execute(
         """SELECT c.id,c.actor,c.at,r.reply FROM changes c
-           JOIN receipts r ON r.actor=c.actor AND r.op='matter.step'
+           JOIN receipts r ON r.actor=c.actor AND r.op=?
                            AND r.nonce=CAST(c.id AS TEXT)
-           WHERE c.kind='matter.step' AND c.target=? ORDER BY c.id DESC LIMIT 16""",
-        (key,),
+           WHERE c.kind=? AND c.target=? ORDER BY c.id DESC LIMIT ?""",
+        (op, op, key, limit),
     )
     for row in rows:
         note = json.loads(row["reply"])
@@ -84,7 +84,12 @@ def _history(a, key, audience):
 def _item(a, actor, company, ref, sources, role):
     key = digest(["matter/1", company, ref])
     reason, delta, audience = None, None, None
-    if len(sources) != 2:
+    expired = [
+        s["side"] + "依据有效至 " + s["expired"] for s in sources if s.get("expired")
+    ]
+    if expired:
+        reason = "、".join(expired) + "，已过期。请核实并修订原件。"
+    elif len(sources) != 2:
         reason = "只见一份依据，请核实对应的另一份正式资料"
     elif not all(n["note"] for n in sources):
         reason = "有效依据不全，请核实原件和有效期"
@@ -130,6 +135,7 @@ def _item(a, actor, company, ref, sources, role):
         # Evidence gaps are private to a relevant verifier. Never contact a
         # second party, publish a conclusion or expose the old discussion.
         if role == "reviewer":
+            view["attention"] = bool(expired)
             return Matter(view, "", proof, 0)
         return None
     until = min(n["note"]["until"] for n in sources)

@@ -122,7 +122,7 @@ class Desk:
         data = encode(raw).encode()
         self.app._check_workspace(actor, len(data))
         return self.app._insert_workspace(
-            actor, "Hestia · 私人演练", data, sha(data), len(data), expires
+            actor, "Hestia AI · 私人演练", data, sha(data), len(data), expires
         )
 
     def _task(self, actor, nonce):

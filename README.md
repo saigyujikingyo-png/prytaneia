@@ -1,5 +1,7 @@
 # Prytaneia · 组织共享认知后端
 
+**Hestia 项目 · Hestia AI 0.7**　[跨事项核实与组织记忆](docs/prytaneia/memory.md)把相关部门的已发布安排放到同一件事上核对。支持接手、退回补充、独立确认和历史参考。[十人合成演练](docs/prytaneia/memory-synthetic.json)覆盖重启、过期与跨公司隔离。Prytaneia 继续独立维护，Hestia ERP 保留业务裁定权。
+
 Prytaneia（原 Galatea Office）是**无前端的纯后端系统**。它为获授权的调用方提供文件版本、权限、审批、持续任务、确定性工具和收件回执。组织智能体 Hestia 按同一套规则服务员工和管理者。用户身份、私人工作区和可读范围分别核验。Galatea 的具身研究保持独立。
 
 [产品边界与历史地址](docs/prytaneia/README.md) · [产品原则与设计来源](docs/alpha/overview-zh.md#产品原则) · [HTTP API](docs/alpha/api.md) · [启动与恢复](docs/alpha/operations.md) · [Hestia 主机实测](docs/prytaneia/target-host.md) · [验收矩阵](docs/alpha/acceptance.md)

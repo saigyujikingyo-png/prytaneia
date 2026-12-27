@@ -7,13 +7,11 @@ An index can locate a document but cannot establish its facts or grant access.
 
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
-import json
 import re
 
-from central import Rejected
 from office_erp import _validate_value
-from office_files import fail, sha
-from office_library import _document, _meta, _receipt, digest
+from office_evidence import Evidence, LIMIT
+from office_library import project_role
 from office_resume import ZONE
 
 SALES = "销售"
@@ -21,7 +19,6 @@ STORE = "仓库"
 DATES = {SALES: "承诺发货日", STORE: "最早可发日"}
 BASE = {"事项编号", "环节", "货品编码", "数量", "单位", "有效至"}
 FIELDS = BASE | set(DATES.values())
-LIMIT = 2048
 CAP = 160
 
 
@@ -87,69 +84,8 @@ def parse(raw):
     )
 
 
-def _decode(data):
-    try:
-        return parse(data)
-    except (ValueError, OverflowError, OSError):
-        fail(400, "Check the delivery note fields")
-
-
-def inspect_submission(a, actor, parts):
-    """Reject unusable files at preview. Never look up a hidden document by ref."""
-    keys = set()
-    notes = []
-    for row, body in parts:
-        if row["size"] > LIMIT or not row["name"].lower().endswith((".txt", ".md")):
-            fail(400, "Expected a short delivery note")
-        if isinstance(body, bytes):
-            note = _decode(body)
-        else:
-            with a.store.verified(row["digest"], row["size"]) as blocks:
-                note = _decode(b"".join(blocks))
-        key = note["ref"], note["side"]
-        if key in keys:
-            fail(409, "One note per business line and side")
-        keys.add(key)
-        if row["action"] != "identical":
-            if note["until"] <= a.now():
-                fail(409, "Expired handoff")
-            a._valid_until(note["until"])
-            if row["doc"]:
-                d, _ = _document(a, actor, row["doc"])
-                fixed = _receipt(a, "@library", "handoff.identity", d["id"])
-                if fixed and fixed != _route(d["project"], *key):
-                    fail(409, "Keep the original line and side")
-        notes.append(note)
-    return notes
-
-
-def _extract(a, actor, doc, version):
-    v = a.version(actor, doc, version)
-    if v["bytes"] > LIMIT or not _meta(a, actor, v)["name"].lower().endswith(
-        (".txt", ".md")
-    ):
-        fail(400, "Expected a short delivery note")
-    data = a.read(actor, doc, version, max_bytes=LIMIT)
-    if sha(data) != v["blob"]:
-        fail(503)
-    return _decode(data)
-
-
-def _route(company, ref, side):
-    return digest(["delivery.route/1", company, ref, side])
-
-
-def check(a, actor, d, version):
-    note = _extract(a, actor, d["id"], version)
-    route = _route(d["project"], note["ref"], note["side"])
-    registered = _receipt(a, "@library", "handoff.route", route)
-    fixed = _receipt(a, "@library", "handoff.identity", d["id"])
-    if (registered and registered != d["id"]) or (fixed and fixed != route):
-        fail(409, "Use the original document for this line and side")
-    if note["until"] <= a.now():
-        fail(409, "Expired handoff")
-    a._valid_until(note["until"])
-    return note
+HANDOFF = Evidence("delivery", "handoff", parse)
+register = HANDOFF.register
 
 
 def comparable(left, right):
@@ -163,87 +99,12 @@ def comparable(left, right):
     )
 
 
-def register(a, actor, plan):
-    """Runs in Files.publish's transaction, before advancing the head."""
-    info = plan["entries"][0]
-    company, doc, version = info["company"], info["doc"], info["version"]
-    note = plan["delivery"]
-    route = _route(company, note["ref"], note["side"])
-    a.remember("@library", "handoff.route", route, doc, lambda: doc)
-    a.remember("@library", "handoff.identity", doc, route, lambda: route)
-    index = dict(
-        doc=doc,
-        side=note["side"],
-        ref=note["ref"],
-        until=note["until"],
-        signature=digest(note),
-        author=info["author"],
-    )
-    a.remember("@library", "handoff.index", version, index, lambda: index)
-    a.event("handoff-issued", version, actor)
-
-
-def _live(a, actor, d, row, index):
-    try:
-        if (
-            index["doc"] != d["id"]
-            or index["author"] != row["author"]
-            or index["until"] <= a.now()
-        ):
-            return None
-        note = _extract(a, actor, d["id"], d["head"])
-        route = _route(d["project"], note["ref"], note["side"])
-        if (
-            digest(note) != index["signature"]
-            or note["until"] != index["until"]
-            or note["side"] != index["side"]
-            or note["ref"] != index["ref"]
-            or _receipt(a, "@library", "handoff.identity", d["id"]) != route
-            or _receipt(a, "@library", "handoff.route", route) != d["id"]
-        ):
-            return None
-        return note
-    except (OSError, ValueError, Rejected):
-        return None
-
-
 def pairs(a, actor, project):
-    """Return only documents discoverable and readable by this viewer.
-
-    Group *after* permission filtering. In particular an inaccessible side
-    cannot even affect the viewer's 'one visible note' question.
-    """
-    query = """
-        SELECT d.id, v.source, v.author AS publisher, o.author, r.reply
-        FROM docs d JOIN versions v ON v.id=d.head AND v.doc=d.id AND v.kind='published'
-        JOIN versions o ON o.id=v.source AND o.doc=d.id AND o.kind='draft'
-        JOIN receipts r ON r.actor='@library' AND r.op='handoff.index' AND r.nonce=v.source
-        WHERE d.project=? ORDER BY v.rowid DESC
-    """
+    """A hidden counterpart cannot affect even the one-sided question."""
     grouped = {}
-    role = None
-    for row in a.db.execute(query, (project,)):
-        try:
-            d, role = _document(a, actor, row["id"])
-            if role not in ("reviewer", "editor"):
-                continue
-            a.need(actor, d["id"], "history", "edit" if role == "editor" else "publish")
-        except Rejected:
-            continue
-        index = json.loads(row["reply"])
-        item = dict(
-            doc=d["id"],
-            version=d["head"],
-            author=row["author"],
-            publisher=row["publisher"],
-            title=d["title"],
-            side=index["side"],
-            epoch=d["epoch"],
-        )
-        grouped.setdefault(index["ref"], []).append((d, row, index, item))
-    # The size warning must not reveal even the volume of cases assigned
-    # exclusively to other people. Never compare a partially scanned group.
-    field = "author" if role == "editor" else "publisher"
+    field = "author" if project_role(a, actor, project) == "editor" else "publisher"
+    for entry in HANDOFF.candidates(a, actor, project):
+        grouped.setdefault(entry[2]["ref"], []).append(entry)
     mine = [
         (ref, rows)
         for ref, rows in grouped.items()
@@ -255,7 +116,11 @@ def pairs(a, actor, project):
     for ref, entries in mine:
         sides = {}
         for d, row, index, item in entries:
-            item["note"] = _live(a, actor, d, row, index)
+            note = HANDOFF.read(a, actor, d, row, index)
+            if note and note["until"] <= a.now():
+                item["expired"] = note["through"]
+                note = None
+            item["note"] = note
             sides[item["side"]] = item
         if len(sides) != len(entries) or any(name not in DATES for name in sides):
             continue
