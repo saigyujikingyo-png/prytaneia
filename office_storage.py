@@ -50,6 +50,10 @@ def referenced_blobs(db):
         sql += " UNION SELECT blob FROM drive_parts"
     if version >= 3:
         sql += " UNION SELECT blob FROM workspace_objects"
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='form_v1'"
+    ).fetchone():
+        sql += " UNION SELECT blob FROM form_v1 WHERE blob IS NOT NULL"
     return {row[0] for row in db.execute(sql)}
 
 
@@ -269,8 +273,9 @@ def backup(office, destination):
     objects = private_dir(dest / "objects")
     with office.store.lock:
         with office.cv:
-            if office.db.execute("PRAGMA user_version").fetchone()[0]>=15:
+            if office.db.execute("PRAGMA user_version").fetchone()[0] >= 15:
                 from office_archive_schema import check
+
                 check(office.db)
             snapshot(office.db, dest / "ledger.sqlite")
             keys = sorted(referenced_blobs(office.db))
@@ -336,8 +341,9 @@ def restore(source, dest, expected_manifest):
         raise ValueError("Database changed during restore")
     db = sqlite3.connect(root / "ledger.sqlite")
     try:
-        if db.execute("PRAGMA user_version").fetchone()[0]>=15:
+        if db.execute("PRAGMA user_version").fetchone()[0] >= 15:
             from office_archive_schema import check
+
             check(db)
         keys = sorted(referenced_blobs(db))
         row = db.execute("SELECT coalesce(max(id),0) FROM changes").fetchone()[0]

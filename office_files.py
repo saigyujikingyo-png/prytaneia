@@ -507,6 +507,13 @@ class Files:
                                LIMIT 1""",
                             (staged.digest,)*4,
                         )
+                        if not live and self.one(
+                            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='form_v1'"
+                        ):
+                            live = self.one(
+                                "SELECT 1 FROM form_v1 WHERE blob=? LIMIT 1",
+                                (staged.digest,),
+                            )
                     if not live:
                         self.store.discard(target)
                         fsync_dir(self.store.objects)

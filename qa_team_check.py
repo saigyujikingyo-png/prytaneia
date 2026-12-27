@@ -53,10 +53,13 @@ def audit(path):
            WHERE v.parent IS NOT NULL AND (v.doc IS NOT p.doc OR p.kind='draft') LIMIT 1""").fetchone():
             raise ValueError("Broken version chain")
         required = {}
-        for key, count in db.execute("""
+        objects_sql = """
               SELECT blob,bytes FROM versions UNION SELECT blob,size FROM workspace_objects
               UNION SELECT blob,bytes FROM drive_parts UNION SELECT a.blob,a.size FROM archive_assets a
-              JOIN archive_batches b ON a.batch=b.id WHERE a.received IS NOT NULL AND b.state<>'abandoned'"""):
+              JOIN archive_batches b ON a.batch=b.id WHERE a.received IS NOT NULL AND b.state<>'abandoned'"""
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='form_v1'").fetchone():
+            objects_sql += " UNION SELECT blob,size FROM form_v1 WHERE blob IS NOT NULL"
+        for key, count in db.execute(objects_sql):
             if not DIGEST.fullmatch(key) or required.setdefault(key, count) != count:
                 raise ValueError("Conflicting object declaration")
         if set(required) != referenced_blobs(db):

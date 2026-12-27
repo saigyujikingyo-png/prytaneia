@@ -49,7 +49,17 @@ def inventory(f, short=True):
 
 
 @contextmanager
-def laboratory(path, port=0, *, sample_sources=True, plugins=None):
+def laboratory(
+    path,
+    port=0,
+    *,
+    sample_sources=True,
+    plugins=None,
+    plugin_manifest=None,
+    public_web=False,
+    exercise_port=None,
+    disabled=(),
+):
     path = Path(path)
     path.mkdir(mode=0o700)
     root = private_dir(path)
@@ -60,12 +70,29 @@ def laboratory(path, port=0, *, sample_sources=True, plugins=None):
         f.session(),
     ):
         inventory(f)
+        from office_plugin_bundle import unavailable
+
+        disabled = unavailable(plugins, plugin_manifest, disabled)
         owner = None
-        if plugins:
+        if plugins and "connections" not in disabled:
             from qa_team_plugins import Directory
 
-            owner = Directory(f.a, plugins, lambda: f.scope)
+            owner = Directory(
+                f.a, plugins, lambda: f.scope, use_sorter="sorter" not in disabled
+            )
         bridge = Team(f.server.workspaces, owner=owner, participants=TEAM)
+        from office_form_desk import Forms
+        from qa_form_provider import SyntheticProvider
+
+        from office_plugins import install
+
+        bridge.forms = install(
+            Forms(bridge, SyntheticProvider(f.a)),
+            plugins,
+            public=public_web,
+            disabled=disabled,
+            exercise_port=exercise_port,
+        )
         if sample_sources:
             from qa_wecom_inbox import synthetic_sources
 
@@ -96,12 +123,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--new", required=True)
     parser.add_argument("--plugins", type=Path)
+    from office_plugins import arguments
+
+    arguments(parser)
     parser.add_argument("--port", default=0, type=int)
     options = parser.parse_args()
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
-    with laboratory(options.new, options.port, plugins=options.plugins):
+    with laboratory(
+        options.new,
+        options.port,
+        plugins=options.plugins,
+        plugin_manifest=options.plugin_manifest,
+        public_web=options.public_web,
+        exercise_port=options.exercise_glimmer_port,
+        disabled=options.disable_plugin,
+    ):
         print("Synthetic team ready", flush=True)
         stop.wait()
 

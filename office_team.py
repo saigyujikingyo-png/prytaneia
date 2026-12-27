@@ -84,6 +84,7 @@ class Team:
         self.links = Links(spaces, owner) if owner else None
         self.spaces = spaces
         self._bindings = {}
+        self.forms = None
         self.presence = None
         if participants:
             from office_presence import Presence
@@ -109,6 +110,8 @@ class Team:
     def asset(self, session, msg):
         a = self.spaces.app
         actor = self.spaces.require(session)
+        if msg.get("op") == "form.file" and self.forms:
+            return self.forms.asset(session, msg)
         if msg.get("op") == "personal.file":
             from office_copies import original
 
@@ -152,6 +155,8 @@ class Team:
         ):
             fail(400)
         actor = self.spaces.require(session)
+        if self.forms and type(op) is str and op.startswith("form."):
+            return self.forms.handle(session, msg)
         if op == "watch" and self.presence:
             change = self.presence.watch(
                 actor, msg, lambda: self.spaces.require(session)
@@ -309,6 +314,9 @@ class Team:
         self.spaces.require(session)
         if before:
             serial, until = before
+            if serial == "forms":
+                self.forms.guard(session, until)
+                return
             if serial == "watch":
                 actor = self.spaces.require(session)
                 check = self.presence.watch(
