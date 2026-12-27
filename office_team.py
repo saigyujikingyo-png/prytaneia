@@ -241,6 +241,15 @@ class Team:
 
                 before = before[0], self.presence.boundary()
                 result = suggest(self.spaces, session, msg)
+            elif (
+                op == "memory.history"
+                and self.presence
+                and actor in self.presence.actors
+            ):
+                from office_memory import history_page
+
+                before = before[0], self.presence.boundary()
+                result = history_page(a, actor, msg)
             elif op == "consult.view" and self.presence:
                 from office_consult import view
 

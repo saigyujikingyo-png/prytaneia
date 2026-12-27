@@ -1,0 +1,640 @@
+{
+  "synthetic": true,
+  "people": 10,
+  "reads": 190,
+  "paired_reads": 180,
+  "expiry_view_reads": 10,
+  "roles": [
+    "author",
+    "colleague",
+    "reviewer",
+    "reader",
+    "other_company"
+  ],
+  "stages": {
+    "single": [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "draft": [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "reviewed": [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "overlap": [
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "owned": [
+      [
+        {
+          "state": "owned",
+          "finding": "overlap",
+          "actions": [
+            "submit",
+            "release"
+          ],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "review": [
+      [
+        {
+          "state": "review",
+          "finding": "overlap",
+          "actions": [
+            "release"
+          ],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "review",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "review",
+          "finding": "overlap",
+          "actions": [
+            "confirm",
+            "return"
+          ],
+          "attention": true,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "returned": [
+      [
+        {
+          "state": "owned",
+          "finding": "overlap",
+          "actions": [
+            "submit",
+            "release"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "clarified": [
+      [
+        {
+          "state": "review",
+          "finding": "overlap",
+          "actions": [
+            "release"
+          ],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "review",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "review",
+          "finding": "overlap",
+          "actions": [
+            "confirm",
+            "return"
+          ],
+          "attention": true,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "settled": [
+      [
+        {
+          "state": "confirmed",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "confirmed",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "confirmed",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "restart": [
+      [
+        {
+          "state": "confirmed",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "confirmed",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "confirmed",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": "distinct",
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "conflict": [
+      [
+        {
+          "state": "open",
+          "finding": "conflict",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "conflict",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "conflict",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "blocked": [
+      [
+        {
+          "state": "owned",
+          "finding": "conflict",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "conflict",
+          "actions": [
+            "release"
+          ],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "conflict",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "revised": [
+      [
+        {
+          "state": "owned",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "consistent",
+          "actions": [
+            "submit",
+            "release"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "owned",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "resubmitted": [
+      [
+        {
+          "state": "review",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "review",
+          "finding": "consistent",
+          "actions": [
+            "release"
+          ],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "review",
+          "finding": "consistent",
+          "actions": [
+            "confirm",
+            "return"
+          ],
+          "attention": true,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "aligned": [
+      [
+        {
+          "state": "confirmed",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "confirmed",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "confirmed",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "previous": [
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": true
+        },
+        {
+          "state": "confirmed",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": true
+        },
+        {
+          "state": "confirmed",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": true
+        },
+        {
+          "state": "confirmed",
+          "finding": "consistent",
+          "actions": [],
+          "attention": false,
+          "outcome": "aligned",
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "separate": [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "parallel": [
+      [
+        {
+          "state": "open",
+          "finding": "conflict",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "conflict",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "conflict",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ],
+    "expired": [
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        },
+        {
+          "state": "verify",
+          "finding": "expired",
+          "actions": [],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [
+            "take"
+          ],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [
+        {
+          "state": "verify",
+          "finding": "expired",
+          "actions": [],
+          "attention": true,
+          "outcome": null,
+          "earlier": false
+        },
+        {
+          "state": "open",
+          "finding": "overlap",
+          "actions": [],
+          "attention": false,
+          "outcome": null,
+          "earlier": false
+        }
+      ],
+      [],
+      []
+    ]
+  }
+}

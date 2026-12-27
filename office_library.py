@@ -25,8 +25,10 @@ CATEGORIES = {
     "public": "官网公开资料",
     "reference": "其他依据",
     "delivery": "交付核对",
+    "collaboration": "协作依据",
 }
 ACTIONS = (
+    "crosscheck",
     "meeting",
     "routine",
     "consult",
@@ -42,6 +44,7 @@ ACTIONS = (
     "withdraw",
 )
 TITLES = {
+    "crosscheck": "核对关联事项",
     "meeting": "核对共同事项",
     "routine": "核对个人跟进",
     "consult": "请提交人分别核对",
@@ -59,6 +62,7 @@ TITLES = {
 ROLES = ("editor", "reviewer", "reader")
 READ = ("discover", "read", "download", "history")
 OPS = {
+    "crosscheck": "shelf.crosscheck",
     "meeting": "shelf.meeting",
     "routine": "shelf.routine",
     "consult": "shelf.consult",
@@ -600,16 +604,32 @@ def _safe(row):
     return {k: v for k, v in row.items() if k not in ("epoch", "locator")}
 
 
+def _evidence(category):
+    if category == "delivery":
+        from office_delivery_notes import HANDOFF
+
+        return HANDOFF
+    if category == "collaboration":
+        from office_memory import RECORD
+
+        return RECORD
+    fail(400)
+
+
 def _proposal(a, desk, actor, login, intent):
     if type(intent) is not dict or intent.get("kind") not in ACTIONS:
         fail(400)
     kind = intent["kind"]
-    if kind in ("meeting", "routine"):
+    if kind in ("meeting", "routine", "crosscheck"):
         from office_workflow import active
 
         if not active(a, actor):
             fail()
-    if kind == "meeting":
+    if kind == "crosscheck":
+        from office_memory import proposal
+
+        fields, private, parts = proposal(a, actor, intent)
+    elif kind == "meeting":
         from office_matters import proposal
 
         fields, private, parts = proposal(a, actor, intent)
@@ -641,18 +661,18 @@ def _proposal(a, desk, actor, login, intent):
             category=intent["category"],
             entries=[_safe(row) for row, _ in parts],
         )
-        if intent["category"] == "delivery":
+        category = intent["category"]
+        if category in ("delivery", "collaboration"):
             from office_workflow import active
-            from office_delivery_notes import inspect_submission
 
             if receiver or not active(a, actor):
                 fail()
-            notes = inspect_submission(a, actor, parts)
+            notes = _evidence(category).inspect_submission(a, actor, parts)
             if len(notes) == 1:
-                fields["delivery"] = notes[0]
+                fields[category] = notes[0]
             else:
                 for item, note in zip(fields["entries"], notes, strict=True):
-                    item["delivery"] = note
+                    item[category] = note
         private = [row for row, _ in parts]
         if receiver:
             fields["receiver"] = receiver
@@ -679,14 +699,13 @@ def _proposal(a, desk, actor, login, intent):
             entries=[info],
             reason=reason,
         )
-        if info["category"] == "delivery" and kind in ("review", "publish"):
-            from office_delivery_notes import check
-
+        category = info["category"]
+        if category in ("delivery", "collaboration") and kind in ("review", "publish"):
             from office_workflow import active
 
             if not active(a, actor):
                 fail()
-            fields["delivery"] = check(a, actor, d, v["id"])
+            fields[category] = _evidence(category).check(a, actor, d, v["id"])
         if kind in ("review", "publish", "return"):
             from office_consult import impact
 
@@ -844,7 +863,11 @@ def receipt(a, actor, nonce, pin):
         result = _receipt(a, actor, OPS[stamp["kind"]], stamp["key"])
         if result is None:
             fail(503)
-        if stamp["kind"] in ("meeting", "routine"):
+        if stamp["kind"] in ("meeting", "routine", "crosscheck"):
+            if stamp["kind"] == "crosscheck":
+                from office_memory import acknowledge
+
+                acknowledge(a, actor, result)
             if stamp["kind"] == "meeting":
                 from office_matters import acknowledge
 
@@ -919,6 +942,10 @@ def commit(a, desk, actor, login, nonce, pin, intent, *, upload=None):
             fail(409)
         a.remember(actor, "shelf.command", nonce, stamp, lambda: stamp)
         a.event("shelf-" + kind + "-confirmed", nonce, actor)
+        if kind == "publish" and "collaboration" in current:
+            from office_memory import publication
+
+            publication(a, actor, current)
         if kind == "publish" and "delivery" in current:
             from office_matters import publication
 
@@ -926,6 +953,10 @@ def commit(a, desk, actor, login, nonce, pin, intent, *, upload=None):
         return fresh
 
     def save(fresh):
+        if kind == "crosscheck":
+            from office_memory import save as save_link
+
+            return save_link(a, actor, plan)
         if kind == "meeting":
             from office_matters import save as meet
 
@@ -1257,7 +1288,7 @@ def board(a, actor):
             categories={
                 key: value
                 for key, value in CATEGORIES.items()
-                if key != "delivery"
+                if key not in ("delivery", "collaboration")
                 or actor in getattr(getattr(a, "_presence", None), "actors", ())
             },
             mine=mine(a, actor),

@@ -113,6 +113,8 @@ def _snapshot(a, actor, day, shelf, issues, recap, decisions, work):
         if r["priority"] < 4 and r.get("doc") not in discussed | ordinary
     )
     matters = sum(int(item["attention"]) for item in work["matters"])
+    links = work.get("memory", {}).get("records", [])
+    matters += sum(int(item["attention"]) for item in links)
     triggered = [r for r in work["routines"] if r["state"] == "ready"]
     # Collecting the final reply is already a single ready consultation.
     repeated = {q["key"] for q in prompts if q["state"] == "ready"}
@@ -121,7 +123,7 @@ def _snapshot(a, actor, day, shelf, issues, recap, decisions, work):
         key,
         urgent + len(prompts) + len(ordinary) + matters + extra,
         len(issues),
-        len(work["matters"]),
+        len(work["matters"]) + len(links),
         len(triggered),
     )
 

@@ -221,7 +221,7 @@ class Intake:
                 return (
                     owner,
                     ref,
-                    f"当前业务提醒 {n} 条。请打开 Hestia 的今日待办核对详情。",
+                    f"当前业务提醒 {n} 条。请打开 Hestia AI 的今日待办核对详情。",
                 )
             if (
                 type(text) is not str
