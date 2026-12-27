@@ -130,6 +130,21 @@ class Workflow(unittest.TestCase):
     def setUp(self):
         self.path = Path(self.enterContext(TemporaryDirectory())) / "desk"
 
+    def test_connector_checks_scope_under_the_shared_reader_lock(self):
+        from unittest.mock import patch
+        from office_library import project_role
+
+        with vault(self.path) as f:
+            read = f.a.one
+
+            def checked(*args):
+                f.a.cv.notify(0)  # Reject any unlocked part of the role lookup.
+                return read(*args)
+
+            with patch.object(f.a, "one", checked):
+                self.assertEqual(project_role(f.a, "qa", "lib-jb"), "editor")
+                self.assertEqual(project_role(f.a, "planner", "lib-jb"), "reviewer")
+
     def test_detect_without_assignment_then_follow_to_verified_outcome(self):
         with vault(self.path) as f:
             c = connected(f)

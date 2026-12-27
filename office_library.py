@@ -105,11 +105,14 @@ def team(project, role):
 def project_role(a, actor, project):
     if type(project) is not str or project not in COMPANIES:
         fail()
-    a.member(actor, project)
-    active = [r for r in ROLES if a._in_team(actor, team(project, r))]
-    if len(active) != 1:
-        fail()
-    return active[0]
+    # A connector can resolve a role while the resident reader is running.
+    # Keep membership and all team checks on one committed view.
+    with a.cv:
+        a.member(actor, project)
+        active = [r for r in ROLES if a._in_team(actor, team(project, r))]
+        if len(active) != 1:
+            fail()
+        return active[0]
 
 
 def _receipt(a, actor, op, nonce):

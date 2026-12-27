@@ -86,6 +86,25 @@ class StaffTests(unittest.TestCase):
         s = self.a.staff
         return s.apply(OP, changes, s.preview(OP, changes)["pin"], nonce)
 
+    def test_adapter_revision_read_uses_the_owner_even_outside_a_request(self):
+        from unittest.mock import patch
+
+        a = self.a
+        self.switch(self.changes)
+        read = a.one
+
+        def checked(*args):
+            # Condition.notify checks ownership even with zero waiters.
+            a.cv.notify(0)
+            return read(*args)
+
+        with patch.object(a, "one", checked):
+            current = a.staff.state("prev")
+            self.assertTrue(current["active"])
+            with a.cv:
+                self.assertEqual(a.staff.state("prev")["revision"], current["revision"])
+            self.assertIsNone(a.staff.state("unassigned"))
+
     def test_transfer_admission_and_atomicity(self):
         a = self.a
         view = a.staff.preview(OP, self.changes)
