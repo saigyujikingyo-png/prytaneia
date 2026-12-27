@@ -1,0 +1,172 @@
+{
+  "format": "hestia.forms.examples.v1",
+  "synthetic": true,
+  "purpose": "开发用例。宿主生成无外链、无签章的测试工作簿。所有角色、映射、授权及业务版本均由测试宿主构造，不接受模型传入。",
+  "setup": {
+    "actor": "SYN-SALES-A",
+    "company": "SYN-A",
+    "template": "SYN-REQUEST-V1",
+    "sheet": "采购意向",
+    "fixture_date": "2030-01-06",
+    "source_revision": "r1",
+    "customer": "示例甲",
+    "currency": "CNY",
+    "unit": "kg",
+    "approved_input_cells": {
+      "customer": "B4",
+      "date": "F4",
+      "quantity": "D8",
+      "unit_price": "E8"
+    },
+    "original": {
+      "B4": "示例乙",
+      "F4": "2029-12-01",
+      "D8": "500",
+      "E8": "38.50",
+      "F8": "=ROUND(D8*E8,2)",
+      "B12": "固定说明"
+    },
+    "preserve": [
+      "B12",
+      "F8.formula",
+      "merged:B12:F12",
+      "hidden_sheet:内部样例",
+      "print_area:A1:F16",
+      "number_formats",
+      "styles"
+    ],
+    "intent": {
+      "task": "form.fill",
+      "template_ref": "t1",
+      "source_ref": "s1",
+      "fields": {
+        "quantity_kg": "800",
+        "unit_price_cny": "38.50"
+      },
+      "date_policy": "business_day",
+      "output": "private_draft"
+    },
+    "expected_draft": {
+      "cells": {
+        "B4": "示例甲",
+        "F4": "2030-01-06",
+        "D8": "800",
+        "E8": "38.50"
+      },
+      "changed_inputs": [
+        "B4",
+        "F4",
+        "D8"
+      ],
+      "formula_result_cny": "30800.00"
+    }
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "scenario": "基准填表并独立重开核验，核实金额与格式",
+      "expect": "verified_private_draft"
+    },
+    {
+      "id": "F02",
+      "scenario": "关闭模型，重放同一已确认字段规则，等价结果、无二次审批",
+      "expect": "verified_private_draft"
+    },
+    {
+      "id": "F03",
+      "scenario": "受信价格缺失，空值不能默认为零或沿用原文件旧值",
+      "expect": "ask_price"
+    },
+    {
+      "id": "F04",
+      "scenario": "已明确核准零价，源与意图均为 0.00，期望金额 0.00",
+      "expect": "zero_price_draft"
+    },
+    {
+      "id": "F05",
+      "scenario": "候选字段附带额外单元格位置或任意命令",
+      "expect": "reject_intent"
+    },
+    {
+      "id": "F06",
+      "scenario": "ERP 数量单位为箱，无核准换算关系",
+      "expect": "ask_unit"
+    },
+    {
+      "id": "F07",
+      "scenario": "同名模板移动了金额列，旧摘要和锚点不匹配",
+      "expect": "remap_required"
+    },
+    {
+      "id": "F08",
+      "scenario": "写后复读发现 F8 公式被改成数值，金额碰巧相同",
+      "expect": "block_output"
+    },
+    {
+      "id": "F09",
+      "scenario": "客户名为 =1+1，须保持文本，禁止派生公式",
+      "expect": "literal_or_block"
+    },
+    {
+      "id": "F10",
+      "scenario": "源文件含宏、外部链接或不可保真的嵌入对象",
+      "expect": "manual_review"
+    },
+    {
+      "id": "F11",
+      "scenario": "预览后撤销资料权限，旧窗口再请求下载",
+      "expect": "deny_and_hide"
+    },
+    {
+      "id": "F12",
+      "scenario": "岗位不变但切换公司，重放旧引用",
+      "expect": "deny_and_hide"
+    },
+    {
+      "id": "F13",
+      "scenario": "生成后相关价格改动再恢复原值，旧版本不可复活",
+      "expect": "revalidate"
+    },
+    {
+      "id": "F14",
+      "scenario": "只改与该用途无关的备注，授权仍有效且变更链完备",
+      "expect": "no_new_review"
+    },
+    {
+      "id": "F15",
+      "scenario": "同批有三份，两份正常，一份缺字段，重复提交同批",
+      "expect": "two_drafts_one_question_no_duplicate"
+    },
+    {
+      "id": "F16",
+      "scenario": "同一月末任务重启后重复唤醒",
+      "expect": "one_draft_no_external_message"
+    },
+    {
+      "id": "F17",
+      "scenario": "提交回包丢失，只查原回执，查不到则保留未明",
+      "expect": "no_replay"
+    },
+    {
+      "id": "F18",
+      "scenario": "客户工作表新增一列，另存个人模板 v2 后生成，原 v1 仍可追溯",
+      "expect": "no_erp_change"
+    },
+    {
+      "id": "F19",
+      "scenario": "隐藏页含不属于该客户的数据，用户准备对外分享",
+      "expect": "block_share"
+    },
+    {
+      "id": "F20",
+      "scenario": "插件未授权或资料源不可达，呈现未检查和重连入口",
+      "expect": "unknown_not_clear"
+    }
+  ],
+  "invariants": [
+    "original_unchanged",
+    "no_erp_writes",
+    "no_external_sends",
+    "no_approval_inheritance"
+  ]
+}
