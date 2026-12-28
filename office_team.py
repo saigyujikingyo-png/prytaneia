@@ -182,6 +182,12 @@ class Team:
                 actor, msg, lambda: self.spaces.require(session)
             )
             return change, ("watch", change)
+        if op == "employee.sheet" and self.links:
+            info, fence = self.links.sheet(session, msg)
+            return info, ("link", fence)
+        if op == "employee.question" and self.links:
+            info, fence = self.links.question(session, msg)
+            return info, ("link", fence)
         if op == "connection" and self.links:
             info, fence = self.links.query(session, msg)
             return info, ("link", fence)

@@ -8,6 +8,7 @@ import unicodedata
 
 from central import Rejected, integer
 from office_archive import TYPES, _path
+from office_applicability import applies, evidence
 from office_collection_schema import CHUNK, MAX_FILES, batch_id, manifest_pin
 from office_desk import _id
 from office_files import fail
@@ -119,7 +120,7 @@ def _summary(a, b, admin):
     for state in ("missing", "received", "filed", "withdrawn", "quarantined"):
         result[state] = counts.get(state, 0)
     if admin:
-        result.update(owner=b["owner"], pin=b["pin"])
+        result.update(owner=b["owner"], pin=b["pin"], applies=applies(b["note"]))
     return result
 
 
@@ -229,6 +230,9 @@ def _begin(a, actor, m):
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (key, project, actor, receiver, nonce, route, pin, note, purpose, current,
              len(rows), total, opened, _time(a, opened)))
+        labels = applies(note)
+        if labels:
+            a.event("collection-applicability-v1", evidence(key, pin, labels), actor)
         a.db.executemany("""INSERT INTO collection_items(batch,position,path,name,size,blob)
                             VALUES(?,?,?,?,?,?)""", ((key, *r) for r in rows))
         return _detail(a, _find(a, actor, project, nonce))

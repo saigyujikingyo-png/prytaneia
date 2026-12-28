@@ -87,6 +87,47 @@ class EmployeeDelivery(unittest.TestCase):
     def status(self, ref, actor="viewer"):
         return handle(self.a, actor, dict(op="intake.status", **ref))
 
+    def test_shared_employee_instruction_is_one_original_not_a_grant(self):
+        a = self.a
+        msg = self.plan([("one.txt", b"one")])
+        msg["note"] = "这是甲公司和乙公司共用的权威文件，需要整理进"
+        ref = dict(project=JB, id=msg["id"])
+        handle(a, "viewer", msg)
+        self.assertEqual(self.put(ref, b"one")["state"], "received")
+        handle(a, "viewer", msg)
+        self.assertEqual(self.status(ref)["received"], 1)
+        self.assertEqual(a.collection_store(JB).used(), 3)
+        self.assertEqual(a.collection_store(PRK).used(), 0)
+        self.assertEqual(a.store.used(), 0)
+        self.assertEqual(a.one("SELECT count(*) FROM collection_batches")[0], 1)
+        self.assertEqual(a.one("SELECT count(*) FROM changes WHERE kind='collection-applicability-v1'")[0], 1)
+        batch = batch_id("viewer", JB, msg["id"])
+        note = dict(op="intake.note", **ref, note="请核实适用范围", nonce=uuid4().hex)
+        handle(a, "viewer", note)
+        with denied(403):
+            handle(a, "editor", dict(op="intake.inspect", project=JB, id=batch))
+        for data in (handle(a, "qa", dict(op="intake.inspect", project=JB, id=batch)),
+                     handle(a, "qa", dict(op="intake.queue", project=JB, before=None))["batches"][0]):
+            self.assertEqual(data["applies"], ["PRK", "JB"])
+        self.assertFalse(board(a, "qa")["entries"])
+        check(a.db)
+        with a.tx():
+            a.db.execute("UPDATE changes SET target=target||'X' WHERE kind='collection-applicability-v1'")
+        with self.assertRaises(ValueError):
+            check(a.db)
+
+    def test_claims_inside_content_or_an_ambiguous_note_never_choose_a_company(self):
+        from office_applicability import applies
+        for note in ("", "请把附件放入权威暂存区", "据说两家公司通用，请把附件放入权威暂存区",
+                     "如果两家公司共用，请把附件放入权威暂存区", "两家公司共用的权威资料不要提交",
+                     "请把附件放入权威暂存区，PRK不适用", "这是权威资料，请提交，适用乙公司和甲公司吗？"):
+            self.assertEqual(applies(note), [], note)
+        for note in ("请把附件放入权威暂存区，两家公司通用。", "JB / PRK 共用，请把附件放入权威暂存区",
+                     "这份文件两边共用，请放进权威暂存区", "这是两家公司通用的权威资料，请整理进权威暂存区"):
+            self.assertEqual(applies(note), ["PRK", "JB"], note)
+        self.assertEqual(applies("请把这份乙公司的权威文件整理进权威暂存区"), ["JB"])
+        self.assertEqual(applies("甲公司专用，请把附件放入权威暂存区"), ["PRK"])
+
     def test_no_implicit_collection_no_shelf_or_formal_rights(self):
         a = self.a
         a.workspace_put("viewer", "not an original", b"only for me", 600, "temporary")

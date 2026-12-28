@@ -1,7 +1,8 @@
 """Durable employee preference, short-lived authority. No credentials in the ledger.
 
 The owner supplies two independently verified records. No request field, chat
-message, tool or model may name a tenant, user, role, company, or resource.
+message, tool or model may assert a tenant, user, role, assignment or resource grant.
+A requested ledger is a filter on the four independently authorized reads.
 """
 
 from dataclasses import dataclass
@@ -72,6 +73,8 @@ class Links:
         self.spaces = spaces
         self.a = spaces.app
         self.owner = owner
+        self.questions = {}
+        self.sheets = {}
 
     def _basis(self, session):
         a = self.a
@@ -204,6 +207,134 @@ class Links:
         if key != link:
             fail(409)
         return serial, key, employee
+
+    def question(self, session, request):
+        """An opaque, single-use clarification is not an ERP access token."""
+        import re
+        import secrets
+        from office_business_scope import Ask, Read, lookup
+
+        tabular = request.get("tabular") is True
+        exact(request, "op", "text", "reply", *(("tabular",) if tabular else ()))
+        text, reply = request["text"], request["reply"]
+        if (not isinstance(text, str) or not 0 < len(text) <= 180 or
+                not isinstance(reply, str) or (reply and not re.fullmatch("[0-9a-f]{32}", reply))):
+            fail(400)
+        a = self.a
+        with a.cv:
+            serial, key, employee = self._authorized(session)
+            now = a.now()
+            boundary = (session.login, session.person, serial, key)
+            self.questions = {ref: row for ref, row in self.questions.items() if row[0] > now}
+            pending = ""
+            if reply:
+                old = self.questions.get(reply)
+                if not old or old[1] != boundary:
+                    fail(409, "Please ask again")
+                pending = old[2]
+                del self.questions[reply]
+            intent = lookup(text, pending)
+            end = min(session.expires, employee.expires, now + 180)
+            if not isinstance(intent, Read):
+                ref = None
+                if isinstance(intent, Ask):
+                    ref = secrets.token_hex(16)
+                    if len(self.questions) >= 256:
+                        self.questions.pop(next(iter(self.questions)))
+                    self.questions[ref] = (end, boundary, intent.slot)
+                    explanation = intent.question
+                else:
+                    explanation = intent or "请重新说明要查的业务、品名或完整单号。本次未取数。"
+                def fresh():
+                    if a.now() >= end or (ref and ref not in self.questions):
+                        fail(409)
+                return (dict(text=explanation, reply=ref, validUntil=end, source="guide"),
+                        (serial, key, fresh))
+        # Only an independently configured owner can resolve a typed read.
+        # No lookup falls back to the model or uses the Desk team membership
+        # as a substitute for current ERP roles.
+        provider = getattr(self.owner, "employee_read", None)
+        if not callable(provider):
+            fail(503)
+        value, check = provider(session, employee, intent)
+        exact(value, "text", "validUntil", "source", *(("table",) if "table" in value else ()))
+        value = dict(value)
+        table = value.pop("table", None)
+        body = value["text"]
+        if (not callable(check) or value["source"] not in ("exercise", "erp")
+                or not isinstance(body, str) or not body.strip() or len(body.encode()) > 2200
+                or re.search(r"[\x00-\x09\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]", body)
+                or type(value["validUntil"]) not in (float, int)
+                or not a.now() < value["validUntil"] <= min(end, now + 60)):
+            fail(409)
+        if tabular and table is not None:
+            from office_result_tables import compile_rows
+
+            compiled = compile_rows(table, intent, now)
+            if compiled["rows"]:
+                ref = secrets.token_hex(16)
+                with a.cv:
+                    self.sheets = {k: s for k, s in self.sheets.items() if s[0] > a.now()}
+                    if len(self.sheets) >= 256:
+                        self.sheets.pop(next(iter(self.sheets)))
+                    self.sheets[ref] = (value["validUntil"], boundary, now, intent,
+                                        digest((compiled, value["source"], body)))
+                value["sheet"] = dict(compiled, ref=ref)
+        def fresh_answer():
+            if a.now() >= value["validUntil"]:
+                fail(409)
+            check()
+        fence = (serial, key, fresh_answer)
+        with a.tx():
+            self.guard(session, fence)
+            a.event("plugin-employee-read", intent.kind + "/" + intent.coverage + "/" + key,
+                    session.person)
+        return dict(value, reply=None), fence
+
+
+    def sheet(self, session, request):
+        """Fresh authorization and exact reprojection on copy and export.
+        The caller supplies neither rows nor paths or business identity.
+        """
+        from office_result_tables import compile_rows
+
+        exact(request, "op", "ref", "operation")
+        ref, method = request["ref"], request["operation"]
+        if type(ref) is not str or len(ref) != 32 or method not in ("copy", "xlsx"):
+            fail(400)
+        a = self.a
+        with a.cv:
+            serial, key, employee = self._authorized(session)
+            record = self.sheets.get(ref)
+            if not record or record[1] != (session.login, session.person, serial, key):
+                fail(409)
+            until, _, now, intent, expected = record
+            if a.now() >= until:
+                self.sheets.pop(ref)
+                fail(409)
+        provider = getattr(self.owner, "employee_read", None)
+        if not callable(provider):
+            fail(503)
+        result, check = provider(session, employee, intent)
+        exact(result, "table", "source", "text", "validUntil")
+        compiled = compile_rows(result["table"], intent, now)
+        if (digest((compiled, result["source"], result["text"])) != expected
+                or type(result["validUntil"]) not in (float, int)
+                or not a.now() < result["validUntil"] <= min(session.expires, employee.expires, a.now() + 60)
+                or not callable(check)):
+            fail(409)
+
+        def fresh():
+            if a.now() >= min(until, result["validUntil"]) or self.sheets.get(ref) != record:
+                fail(409)
+            check()
+
+        fence = (serial, key, fresh)
+        with a.tx():
+            self.guard(session, fence)
+            a.event("plugin-employee-" + method, intent.kind + "/" + intent.coverage + "/" + key,
+                    session.person)
+        return dict(compiled, ref=ref), fence
 
     def query(self, session, request):
         exact(request, "op")

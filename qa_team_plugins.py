@@ -112,6 +112,10 @@ class Directory:
             a.local_sorter = Sorter(Path(plugins) / "sorter")
         self.plugin, self.wecom = self.mcp.SERVER_VERSION, "1.0.1"
         self.online = True
+        # Fictional, role-scoped grants supplied by this fixture's ERP issuer.
+        both = frozenset({"stock", "transit", "production", "status"})
+        self.read_grants = {"qa": both, "editor": both, "viewer": frozenset({"stock"}),
+                            "manager": frozenset({"stock"})}
         self.members, self.employees = {}, {}
         self.calls = 0
         for actor in TEAM:
@@ -255,6 +259,55 @@ class Directory:
             transport._handle_frame(frame)
             await asyncio.wait_for(client.wait_for_complete(), 3)
         return received
+
+    def employee_read(self, session, employee, intent):
+        """Synthetic exercise only. No connection to a real supplier or business system."""
+        from office_business_scope import TITLES
+
+        captured = self.inspect(session)
+        basis = self.read_grants.get(session.person, frozenset())
+        if captured[1] != employee or intent.kind not in basis:
+            fail(403)
+        end = min(session.expires, employee.expires, captured[0].expires, self.a.now() + 40)
+        companies = ("PRK", "JB") if intent.coverage == "BOTH" else (intent.coverage,)
+        rows, groups = [], []
+        for company in companies:
+            prefix = TITLES[company] + " " + company + " · "
+            sample = {
+                "stock": ("SYN-42", "合成样品 SYN-42 可用 " + ("9" if company == "JB" else "6") + " kg"),
+                "transit": ("SYN-42", "合成样品 SYN-42 · 采购已下单，尚无发运依据"),
+                "production": ("SYN-42", "合成工单 JB-WO-204901-001 · 生产中"),
+                "status": (company + "-PO-204901-001", "合成采购单 " + company + "-PO-204901-001 · 已确认"),
+            }[intent.kind]
+            state, facts = "empty", []
+            if intent.kind == "production" and company == "PRK":
+                state = "inactive"
+                message = "生产工单仅在乙公司启用"
+            elif (not intent.query or intent.query.upper() == sample[0] or
+                  (intent.kind == "production" and intent.query.upper() == "JB-WO-204901-001")):
+                message = sample[1]
+                state = "ready"
+                qty = "9" if company == "JB" else "6"
+                facts = [{
+                    "stock": dict(product=company + "-SYN", model="SYN-42", sku=company + "-SYN-42",
+                                  spec="1 kg/袋", package="袋", warehouse="成品仓", store=company + "-FG",
+                                  batch="000042", balance=qty, available=qty, unit="kg", total=qty),
+                    "transit": dict(number=company + "-PO-204901-001", line="1", sku=company + "-SYN-42",
+                                    spec="1 kg/袋", outstanding="7.5", unit="kg", expected="未填"),
+                    "production": dict(number="JB-WO-204901-001", spec="1 kg/袋", stage="生产中"),
+                    "status": dict(category="采购单", number=company + "-PO-204901-001", status="已确认"),
+                }[intent.kind]]
+            else:
+                message = "演练样例未覆盖，不能据此判断实际情况"
+            rows.append(prefix + message)
+            groups.append(dict(company=company, rows=facts, state=state))
+        def verify():
+            if (self.a.now() >= end or captured != self.inspect(session)
+                    or basis != self.read_grants.get(session.person)):
+                fail(409)
+        return dict(source="exercise", text="\n".join(rows), validUntil=end,
+                    table=dict(schema="hestia.rows/1", coverage=intent.coverage,
+                               kind=intent.kind, groups=groups)), verify
 
     def read(self, session, employee):
         a = self.a

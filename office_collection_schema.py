@@ -160,6 +160,19 @@ def check(db):
              OR c.target<>i.batch||'/'||i.position||'/'||i.blob LIMIT 1""",
              ("collection-"+kind, kind)).fetchone():
             raise ValueError("Damaged collection receipt")
+    # Existing archives predate the event. Never synthesize a historical write.
+    from office_applicability import applies, evidence
+    seen = set()
+    for target, owner, batch, pin, note, actor in db.execute(
+        """SELECT c.target,b.owner,b.id,b.pin,b.note,c.actor FROM changes c
+           LEFT JOIN collection_batches b ON b.id=substr(c.target,1,instr(c.target,'/')-1)
+           WHERE c.kind='collection-applicability-v1'"""
+    ):
+        labels = applies(note)
+        if (not batch or not labels or owner != actor or batch in seen
+                or evidence(batch, pin, labels) != target):
+            raise ValueError("Damaged applicability evidence")
+        seen.add(batch)
     observed = dict(db.execute(
         "SELECT kind,count(*) FROM changes WHERE kind GLOB 'collection-*' GROUP BY kind"
     ))
