@@ -93,9 +93,33 @@ def one(port, host, lease, run, *, protect=False, factory=None):
     )
 
 
-def smoke(port, host, config, report, out):
+def _native_probe(port, host, lease):
+    # A parser-enabled server starts an assistant tool / reasoning turn. It
+    # cannot consume the production adapter's forced final continuation.
+    from qa_glimmer_dialogue import compile_request, label
+    from qa_glimmer_wire import CHAT, request as ask
+
+    payload = compile_request(CHAT, 10, ["summary", 192, "ack", "compact"], "probe")
+    payload["model"] = GLIMMER.served
+    source = digest(payload)
+    token = None
+    if host:
+        payload, token = host.issue(lease, payload)
+    event, text, call = ask(port, CHAT, payload, timeout=90)
+    require(event["state"] == "returned" and not call, "incomplete native probe")
+    require(text.strip() == label(10), "changed synthetic evidence")
+    n = event["usage"]["prompt"]
+    cached = event["cached"] if host else 0
+    return dict(
+        hit=cached, n=n, prefill=n-cached, request_hash=source,
+        trace=token, answer=digest(text), output=event["usage"]["completion"],
+    )
+
+
+def smoke(port, host, config, report, out, *, native=False):
     base = Assignment("org1", "order", "desk1", "task1", 1, "audit")
-    control = Lease(base, profile(config), lambda: True)
+    probe = profile(config, "native-recall", "tp2-mixed-294912") if native else profile(config)
+    control = Lease(base, probe, lambda: True)
     cases = workloads()["c10"][0]
     run = request(cases[0][0])
     client = ProfileChat(f"http://127.0.0.1:{port}/v1", "glimmer")
@@ -132,7 +156,10 @@ def smoke(port, host, config, report, out):
     rows = []
     for name, changes in scenarios:
         lease = replace(control, scope=replace(base, **changes))
-        row, _ = one(port, host, lease, run)
+        if native:
+            row = _native_probe(port, host, lease)
+        else:
+            row, _ = one(port, host, lease, run)
         report(
             "smoke",
             case=name,
@@ -141,7 +168,8 @@ def smoke(port, host, config, report, out):
             match=not rows or row["answer"] == rows[0]["answer"],
         )
         rows.append(row | dict(case=name))
-        require(row["token_ids"] == rows[0]["token_ids"], "different prompt")
+        key = "request_hash" if native else "token_ids"
+        require(row[key] == rows[0][key] and row["n"] == rows[0]["n"], "different prompt")
         if name in ("warm", "again") and host:
             require(row["hit"] > 0, "no isolated native hit")
         else:

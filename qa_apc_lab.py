@@ -118,7 +118,7 @@ def run_sealed(port):
         return bench(port, run, tell, args.action)
     from qa_apc_probe import smoke
 
-    smoke(port, host, get(run / "launch.json"), tell, run)
+    smoke(port, host, get(run / "launch.json"), tell, run, native=args.action == "compact")
     from qa_apc_batches import Bench
 
     b = Bench(port, host, get(run / "launch.json"), run, tell)
@@ -126,6 +126,18 @@ def run_sealed(port):
     for name in args.action.split(","):
         if name == "smoke":
             continue
+        elif name == "surge":
+            from qa_apc_cohorts import surge
+
+            surge(b)
+        elif name == "cohorts":
+            from qa_apc_cohorts import cohorts
+
+            cohorts(b)
+        elif name == "compact":
+            from qa_apc_dialogue import serve
+
+            serve(b)
         elif name == "capacity":
             from qa_apc_window import capacity
 
@@ -199,13 +211,16 @@ def run_sealed(port):
 def serve():
     import os
 
+    os.environ["HESTIA_QA_DIALOGUE"] = "1" if args.action == "compact" else "0"
     os.environ["HESTIA_QA_WINDOW"] = {
         "mixedcheck": "mixed32",
         "longcheck": "mixed294",
         "capacity": "mixed294",
         "compact": "mixed294",
     }.get(args.action, "short")
-    os.environ["HESTIA_QA_CONTEST"] = "1" if args.action == "contest" else "0"
+    os.environ["HESTIA_QA_CONTEST"] = (
+        "1" if args.action in ("contest", "surge") else "0"
+    )
     g = stats()
     if not idle(g):
         raise SystemExit("compute pair busy, no GPU allocation")

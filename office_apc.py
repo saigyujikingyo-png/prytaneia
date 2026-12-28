@@ -197,7 +197,7 @@ class Host:
             or body.get("stream") is not True
             or type(body.get("messages")) is not list
             or not body["messages"]
-            or body.keys() - ALLOWED
+            or not _permitted(lease, body)
         ):
             raise PermissionError("only a host-built Glimmer request can be admitted")
         private = self.partition(lease)
@@ -238,6 +238,23 @@ class Host:
             self._editions.check(item.lease, body_hash)
         self.ensure(item.private)
         return item
+
+
+def _permitted(lease, body):
+    extra = body.keys() - ALLOWED
+    if not extra:
+        return True
+    # Closed QA dialogue. Exactly the reviewed synthetic hestia_read([1])
+    # declaration (including choice and parallel policy). No other tools and
+    # never a shared prefix, even for another assignment of the same operator.
+    return (
+        extra == {"tools", "tool_choice", "parallel_tool_calls"}
+        and lease.shared is None
+        and lease.profile.adapter == "qa-dialogue-v1"
+        and lease.scope.purpose == "qa"
+        and digest({key: body[key] for key in extra})
+        == "74154e1bf7fb82d8d56e29c968a8820f0a241e81832e8c7c158103144b5332bc"
+    )
 
 
 ALLOWED = frozenset(

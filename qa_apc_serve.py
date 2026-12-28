@@ -118,8 +118,18 @@ def main():
         )
         checked, base = run["verified"], run["argv"]
     argv = flags(base, args.arm, args.stage)
+    if os.environ.get("HESTIA_QA_DIALOGUE") == "1":
+        if variant != "mixed294":
+            raise ValueError("dialogue requires the qualified long recipe")
+        argv += [
+            "--reasoning-parser",
+            "muse_glimmer",
+            "--tool-call-parser",
+            "muse_glimmer",
+            "--enable-auto-tool-choice",
+        ]
     if os.environ.get("HESTIA_QA_CONTEST") == "1":
-        if args.stage not in ("B", "C", "D") or args.arm != "G0-p1r0":
+        if args.arm != ("G0-p0r0" if args.stage == "A" else "G0-p1r0"):
             raise ValueError("unsupported arena")
         argv += ["--num-gpu-blocks-override", "1024"]
     print(

@@ -145,13 +145,7 @@ def run_trial(bench, waves):
         )
 
     with (
-        # Ten distinct 294K seats exceed measured KV capacity. Enqueue all
-        # employees together but admit two desks, retaining headroom and
-        # recording host admission time separately. One long plus nine short
-        # and all other waves really enter with up to ten concurrent calls.
-        ThreadPoolExecutor(
-            max_workers=2 if any(name == "long-ten" for name, _, _ in waves) else 10
-        ) as pool,
+        ThreadPoolExecutor(max_workers=10) as pool,
         (bench.out / "pressure.jsonl").open("x") as sink,
     ):
         for name, items, delay in waves:
@@ -241,6 +235,17 @@ def longcheck(bench):
 
 
 def capacity(bench):
+    import re
+    from qa_model_candidates import require
+
+    # Use the capacity for this window. The separate 32K engine reported
+    # a very different block budget despite the same KV dtype.
+    log = (bench.out / "vllm.log").read_text(errors="replace")
+    caps = re.findall(
+        r"Maximum concurrency for 294,?912 tokens per request: ([0-9.]+)x",
+        log,
+    )
+    require(caps and min(map(float, caps)) >= 11, "insufficient KV headroom")
     run_trial(bench, [("long-ten", [(294528, 650 + i, i) for i in range(10)], 0)])
 
 

@@ -138,3 +138,66 @@ do
   python3 -SB qa_apc_window_report.py "$R/$action-a" "$R/$action-b"
 done
 ```
+
+### 294,912 窗口和压缩恢复
+
+在相同的混合 KV 配置下，A 关闭 APC，B 开启 APC。输入内容逐条配对，DFlash 关闭。加载后两张卡各剩 5,081 MiB，试验结束各剩 24,047 MiB，未留下推理进程。表中按引擎报告的 KV 池统计峰值，不据此估算每张卡的显存峰值。
+
+| 合成请求 | A | B | 读法 |
+| --- | ---: | ---: | --- |
+| 单路 294,528 词元冷读 | 131.585 秒 | 131.545 秒 | 两组均零命中 |
+| 原席同题复读 | 131.250 秒 | 1.168 秒 | B 命中 294,464 词元 |
+| 一长九短，短请求首字 p95 | 975.26 毫秒 | 959.25 毫秒 | 保持分段预填充参数 |
+| 十路独立长输入冷读 | 1,320.842 秒 | 1,321.032 秒 | 两组各 10/10 正确，零淘汰 |
+| 十路首字 p95 | 1,320.37 秒 | 1,320.55 秒 | KV 采样峰值 56.34% 和 57.77% |
+
+十篇不同的超长文档并发等待约 22 分钟。日常交互应先按权限挑出相关段落，后台整理与前台分开调度。保留长文档实验，员工默认窗口不变。
+
+真实 Codex 驱动的两轮长对话均触及 258,073 输入词元。A 25 步，B 24 步，压缩、续问、客户端重启后三次分别保留 6/6 个锚点，没有出现外席标记。A 的三次首个可见内容分别用时 109.78、15.32、16.50 秒，B 分别是 1.89、16.17、3.60 秒。两次生成过程和轮数不同，这一组只能说明恢复能力。重启的是客户端，同一轮内 GPU 进程继续运行，没有跨引擎恢复 KV。另一次 A 在重连前丢失实验连接，未计入成功样本。
+
+```bash
+for action in longcheck capacity
+do
+  lab_run "$action-a" --arm G0-p0r0 --stage A --action "$action"
+  lab_run "$action-b" --arm G0-p1r0 --stage B --action "$action"
+  python3 -SB qa_apc_window_report.py "$R/$action-a" "$R/$action-b"
+done
+for stage in A B
+do
+  arm=G0-p0r0
+  if [ "$stage" = B ]; then arm=G0-p1r0; fi
+  CUDA_VISIBLE_DEVICES=0,1 HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 VLLM_NO_USAGE_STATS=1 \
+    python3 -SB qa_apc_office.py --codex "$CODEX" --out "$R/cli-$stage" --server "$PY" -- \
+    --pair-lock "$PAIR_LOCK" --weights "$SNAP" --verified "$VERIFIED" --serve-synthetic \
+    --out "$R/compact-$stage" --arm "$arm" --stage "$stage" --action compact
+done
+```
+
+### 相同文字的不同权限与连续改版
+
+`cohorts` 在两个互不相通的受众各冷读一次，其余八名同事共命中 3,072 个共同词元。四轮各十份相同文字的私人问题均为零跨席命中，保留引用峰值 256，退出归零。共同资料的版本、公司、受众和权限代次由宿主提供。
+
+`surge` 让十席同时面对三轮版本。首轮全冷。第二、三轮 A 均为零命中，B、C、D 每轮均命中 14,080，正确返回各自新值。D 的保留引用峰值 184，退出归零。这个负载看不到快照比原生 APC 多出的收益。更长的 2,898 词元版本触发滑窗淘汰，拒绝保留，改用完整可验证的短段。两种结果都要记录。
+
+```bash
+lab_run audiences --arm G0-p1r0 --stage D --action cohorts --probe
+lab_run changes-A --arm G0-p0r0 --stage A --action surge
+for stage in B C D
+do
+  lab_run "changes-$stage" --arm G0-p1r0 --stage "$stage" --action surge --probe
+done
+```
+
+试验保留原始单卡逻辑，现有环境未重跑旧单卡 GPU。DFlash、员工跨席私有上下文复用和生产配置切换均未启用。
+
+### 计算模式的回退依据
+
+在 [双卡对照表](glimmer-tp2-matrix.md) 约定下，单独放开图执行或自定义归约。每轮比较 192 道自然停止、192 道结构化和 30 道容量题，逐题核对输入词元。G1-p0r0 在合成第 77 题新增动作错误，自然停止与结构化均有新错。G0-p0r1 在第 108 题出现新动作错误。恢复 G0-p0r0 连跑两轮，没有相对原基线新增的错误，仍保留基线原有错题。两个实验配置均不进入员工服务。前缀复用、图执行和归约需分别判定。
+
+```bash
+# 每次使用不同的私有输出目录，下一次须在双卡恢复空闲后运行。
+lab_run graph-check --arm G1-p0r0 --stage A --action quick,panels
+lab_run reduction-check --arm G0-p0r1 --stage A --action quick,panels
+lab_run restore-one --arm G0-p0r0 --stage A --action quick,panels
+lab_run restore-two --arm G0-p0r0 --stage A --action quick,panels
+```

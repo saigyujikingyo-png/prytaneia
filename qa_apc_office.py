@@ -452,12 +452,19 @@ def main():
         return
     if args.server_args[:1] == ["--"]:
         args.server_args = args.server_args[1:]
-    if (
-        not args.server
-        or "--action" not in args.server_args
-        or "office" not in args.server_args
-    ):
+    if not args.server or args.server_args.count("--action") != 1:
         parser.error("require a sealed offline lab or --dry-run")
+    action = args.server_args[args.server_args.index("--action") + 1 :][:1]
+    if (
+        action not in (["office"], ["compact"])
+        or any(v.startswith("--action=") for v in args.server_args)
+        or "--serve-synthetic" not in args.server_args
+    ):
+        parser.error("require one synthetic office or compact lab")
+    if action == ["compact"]:
+        from qa_apc_dialogue import run_connected as runner
+    else:
+        runner = run_connected
     import subprocess
 
     argv = [
@@ -467,7 +474,7 @@ def main():
         *args.server_args,
     ]
     with subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
-        run_connected(child, args.codex, args.out, args.slots)
+        runner(child, args.codex, args.out, args.slots)
 
 
 def run_connected(child, binary, out, slots):
