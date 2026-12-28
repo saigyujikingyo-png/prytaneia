@@ -9,6 +9,7 @@ from pathlib import Path
 from office_apc import Assignment, Bound, Lease
 from office_models import ProfileChat
 from qa_apc_probe import Meter, one, profile
+from qa_apc_review import corroborate
 from qa_glimmer import FORMATS, request, row_check, workloads
 from qa_glimmer_monitor import watch
 from qa_glimmer_pressure import plain
@@ -133,10 +134,19 @@ class Bench:
                     ]
 
                     def assess(i, text, batch=batch, name=name):
+                        accepted = corroborate(
+                            request(batch[i][0]), text, sheet=name == "capacity"
+                        )
                         if name == "capacity":
                             status = row_check(batch[i], text)
-                            return status | dict(exact=status["status"] == "matched")
-                        return grade(text, batch[i][1])
+                            marks = status | dict(exact=status["status"] == "matched")
+                        else:
+                            marks = grade(text, batch[i][1])
+                        require(
+                            not accepted or marks.get("exact") is True,
+                            "unsupported answer accepted",
+                        )
+                        return dict(marks, corroborated=accepted)
 
                     rows.extend(
                         self.wave(pool, sink, offset, jobs, schema=schema, score=assess)

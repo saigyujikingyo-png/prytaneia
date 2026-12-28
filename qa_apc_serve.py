@@ -96,7 +96,27 @@ def main():
     if args.stage != "A" and not Path(os.environ["HESTIA_QA_SOCKET"]).is_socket():
         raise ValueError("missing host authority")
     verify()
-    checked, base = prepare(args.weights, args.port, GLIMMER.key)
+    variant = os.environ.get("HESTIA_QA_WINDOW", "short")
+    if variant == "short":
+        checked, base = prepare(args.weights, args.port, GLIMMER.key)
+    else:
+        from qa_glimmer_engine import MIXED, recipe
+
+        if (
+            variant not in ("mixed32", "mixed294")
+            or args.stage not in ("A", "B")
+            or not args.arm.startswith("G0-")
+        ):
+            raise ValueError("unverified window or shard layout")
+        run = recipe(
+            args.weights,
+            args.port,
+            "glimmer",
+            32768 if variant == "mixed32" else 294912,
+            MIXED,
+            share_prefill=512,
+        )
+        checked, base = run["verified"], run["argv"]
     argv = flags(base, args.arm, args.stage)
     if os.environ.get("HESTIA_QA_CONTEST") == "1":
         if args.stage not in ("B", "C", "D") or args.arm != "G0-p1r0":
@@ -108,6 +128,7 @@ def main():
                 verified=checked,
                 argv=argv,
                 stage=args.stage,
+                window_trial=variant,
                 arm=args.arm,
                 model=GLIMMER.served,
                 version=GLIMMER_ENGINE,

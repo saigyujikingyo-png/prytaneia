@@ -126,6 +126,22 @@ def run_sealed(port):
     for name in args.action.split(","):
         if name == "smoke":
             continue
+        elif name == "capacity":
+            from qa_apc_window import capacity
+
+            capacity(b)
+        elif name == "longcheck":
+            from qa_apc_window import longcheck
+
+            longcheck(b)
+        elif name == "mixedcheck":
+            from qa_apc_window import mixedcheck
+
+            mixedcheck(b)
+        elif name == "pressure":
+            from qa_apc_window import pressure
+
+            pressure(b)
         elif name == "office":
             from qa_apc_office import serve
 
@@ -181,6 +197,14 @@ def run_sealed(port):
 
 
 def serve():
+    import os
+
+    os.environ["HESTIA_QA_WINDOW"] = {
+        "mixedcheck": "mixed32",
+        "longcheck": "mixed294",
+        "capacity": "mixed294",
+        "compact": "mixed294",
+    }.get(args.action, "short")
     os.environ["HESTIA_QA_CONTEST"] = "1" if args.action == "contest" else "0"
     g = stats()
     if not idle(g):

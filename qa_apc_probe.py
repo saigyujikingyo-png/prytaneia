@@ -22,7 +22,14 @@ def profile(checked, adapter="profile", layout="tp2-bf16-8192"):
         files["chat_template.jinja"],
         VERSION,
         adapter,
-        digest([GLIMMER_ENGINE, layout, checked.get("arm", "G0-p0r0")]),
+        digest(
+            [
+                GLIMMER_ENGINE,
+                layout,
+                checked.get("arm", "G0-p0r0"),
+                checked.get("window_trial", "short"),
+            ]
+        ),
     )
 
 
