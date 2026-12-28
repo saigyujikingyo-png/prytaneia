@@ -115,9 +115,11 @@ def _page(rows, field="seq"):
 
 
 def _snapshot(a, cut, cursor):
+    from office_applicability import applies
+
     rows = a.db.execute(
         """SELECT s.seq,s.batch,s.position,s.state,s.receipt,s.blob AS digest,s.size,
-           i.state AS currentState,i.path,b.owner,b.purpose,b.current,i.correction IS NOT NULL AS correction,
+           i.state AS currentState,i.path,b.owner,b.purpose,b.current,b.note AS intake_note,i.correction IS NOT NULL AS correction,
            (SELECT count(*) FROM collection_sources x WHERE x.cut=s.cut
               AND x.blob=s.blob AND x.state='received') AS copies,
            EXISTS(SELECT 1 FROM collection_sources x WHERE x.cut=s.cut AND x.stem=s.stem
@@ -131,7 +133,12 @@ def _snapshot(a, cut, cursor):
            WHERE s.cut=? AND s.seq>=? ORDER BY s.seq LIMIT ?""",
         (cut, integer(cursor), PAGE + 1),
     )
-    return _page(dict(r) for r in rows)
+    def tagged(row):
+        item = dict(row)
+        item["applies"] = applies(item.pop("intake_note"))
+        return item
+
+    return _page(tagged(r) for r in rows)
 
 
 def _source(a, cut, seq):

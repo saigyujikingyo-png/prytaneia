@@ -10,6 +10,9 @@ import unicodedata
 from collections import Counter, deque
 from dataclasses import dataclass
 
+from office_business_scope import Ask, Read, SLOTS, STOP, CANCELLED, lookup
+from office_dialogue import Continuations
+
 import office_wecom_wire as wire
 
 TODAY = "请回到 Hestia AI 工作区，打开「今日待办」核对。"
@@ -218,6 +221,7 @@ class Entry:
     received: float
     created: float
     text: str
+    pending: str = ""
 
 
 @dataclass(frozen=True, repr=False)
@@ -225,6 +229,7 @@ class Answer:
     body: str
     check: object = None
     fallback: str = ""
+    slot: str = ""
 
 
 class Host:
@@ -264,6 +269,14 @@ class Host:
         self.times = deque()
         self.pause_until = 0
         self.active = 0
+        self.dialogue = Continuations(self.tick)
+
+    def boundary(self, epoch, subject, route):
+        # No bearer, question, file, business data or answer stored here.
+        tag = None
+        if getattr(self.readonly, "scoped", False) is True:
+            tag = self.readonly.preference(subject)
+        return epoch, route, tag
 
     def membership(self, sid):
         if sid not in self.directory:
@@ -407,7 +420,13 @@ class Host:
         if not self.throttle(sid):
             self.log.settle(ref, "held", "withheld", epoch)
             return None
-        return Entry(epoch, ref, sid, route, req, self.tick(), stamp, text)
+        try:
+            boundary = self.boundary(epoch, sid, route)
+            pending = self.dialogue.take(sid, boundary, ref, stamp)
+        except Exception:
+            self.dialogue.rows.pop(sid, None)
+            pending = ""
+        return Entry(epoch, ref, sid, route, req, self.tick(), stamp, text, pending)
 
     async def answer(self, e):
         text = e.text
@@ -422,6 +441,8 @@ class Host:
                 return Answer(TODAY)
         if not self.enabled:
             return None
+        if e.pending and text in STOP:
+            return Answer(CANCELLED)
         known = handbook(text)
         if known:
             return Answer(known)
@@ -435,6 +456,17 @@ class Host:
             if text in ("解绑", "/解绑", "解除绑定")
             else parse(text)
         )
+        scoped = getattr(self.readonly, "scoped", False) is True
+        if scoped and (action is None or action[0] not in ("today", "bind", "revoke")):
+            # Never retry an invalid scoped request via the single-ledger parser.
+            action = None
+            decision = lookup(text, e.pending if e.pending in SLOTS else "")
+            if isinstance(decision, Ask):
+                return Answer(decision.question + " 3 分钟内可接着回复，发「取消」结束。", slot=decision.slot)
+            if isinstance(decision, Read):
+                action = decision.kind, decision.query, decision.coverage
+            if isinstance(decision, str):
+                return Answer(decision)
         if action is not None:
             if not self.readonly:
                 return Answer(NOT_CONNECTED)
@@ -539,7 +571,12 @@ class Host:
         except Exception:
             self.metrics["fault"] += 1
         finally:
-            self.log.settle(ref, prior, state, ep)
+            settled = self.log.settle(ref, prior, state, ep)
+        if settled and state == "accepted" and answer.slot and body == answer.body:
+            try:
+                self.dialogue.arm(e.subject, self.boundary(ep, e.subject, e.route), ref, answer.slot)
+            except Exception:
+                self.dialogue.rows.pop(e.subject, None)
 
     async def receive(self, frame, epoch, namespace, send):
         item = self.intake(frame, epoch, namespace)
