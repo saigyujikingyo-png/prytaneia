@@ -78,6 +78,7 @@ class Office(
             raise ValueError("Unsafe database path")
         self.now, self.fault, self.next_tick = clock, fault, 0.0
         self.store = Objects(root, fault)
+        self.collection_stores = {}
         self.last_actor = ""
         # Request credentials remain local to the authenticated caller. Workers
         # and offline commands continue to use the durable authority directly.
@@ -105,6 +106,17 @@ class Office(
 
     def command(self, actor, raw):
         fail(404, "Use the authenticated document interface")
+
+    def collection_store(self, project):
+        from office_collection_store import open_store
+
+        with self.cv:
+            if project not in self.collection_stores:
+                store = open_store(self.store.root, project, self.fault)
+                # Backup and GC retain the same one-writer commit boundary.
+                store.lock = self.store.lock
+                self.collection_stores[project] = store
+            return self.collection_stores[project]
 
     def _backup_legacy(self, path):
         backup_legacy(self.db, path)

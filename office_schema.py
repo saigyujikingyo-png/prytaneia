@@ -10,7 +10,10 @@ from office_archive_schema import SCHEMA as ARCHIVE_SCHEMA, check as check_archi
 
 from office_copy_schema import SCHEMA as COPY_SCHEMA, check as check_copies
 
-VERSION = 16
+from office_collection_schema import SCHEMA as COLLECTION_SCHEMA, check as check_collection
+from office_collection_review_schema import SCHEMA as COLLECTION_REVIEW_SCHEMA, check as check_collection_review
+
+VERSION = 17
 DDL = """
 CREATE TABLE persons(id TEXT PRIMARY KEY);
 CREATE TABLE projects(id TEXT PRIMARY KEY);
@@ -374,6 +377,8 @@ def _verify_drive(db):
 def _verify_release_schema(db):
     check_archive(db)
     check_copies(db)
+    check_collection(db)
+    check_collection_review(db)
     _verify_drive(db)
     _verify_staff(db)
     _verify_services(db)
@@ -494,8 +499,12 @@ def migrate(db, path, existing):
         if version < 15:
             for statement in ARCHIVE_SCHEMA:
                 db.execute(statement)
-        for statement in COPY_SCHEMA:
-            db.execute(statement)
+        if version < 16:
+            for statement in COPY_SCHEMA:
+                db.execute(statement)
+        if version < 17:
+            for statement in (*COLLECTION_SCHEMA, *COLLECTION_REVIEW_SCHEMA):
+                db.execute(statement)
         _verify_release_schema(db)
         db.execute(f"PRAGMA user_version={VERSION}")
 

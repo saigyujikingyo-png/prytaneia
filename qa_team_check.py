@@ -12,6 +12,7 @@ if __name__ == "__main__":
 
 from central import encode
 from office_schema import _verify_release_schema, VERSION
+from office_collection_store import references, transfer
 from office_storage import filehash, regular, referenced_blobs, DIGEST, object_limit
 from qa_team_vault import VAULT, OP, _verify
 
@@ -52,6 +53,8 @@ def audit(path):
         if db.execute("""SELECT 1 FROM versions v LEFT JOIN versions p ON v.parent=p.id
            WHERE v.parent IS NOT NULL AND (v.doc IS NOT p.doc OR p.kind='draft') LIMIT 1""").fetchone():
             raise ValueError("Broken version chain")
+        collections = references(db)
+        transfer(store, collections)
         required = {}
         objects_sql = """
               SELECT blob,bytes FROM versions UNION SELECT blob,size FROM workspace_objects
@@ -84,6 +87,8 @@ def audit(path):
             objects=len(required),
             bytes=total,
             capacity=object_limit(db),
+            collection_objects=len(collections),
+            collection_bytes=sum(row[2] for row in collections),
             first=states,
             sources=db.execute(
                 "SELECT count(*) FROM archive_files f JOIN archive_batches b ON b.id=f.batch WHERE b.state='sealed'"

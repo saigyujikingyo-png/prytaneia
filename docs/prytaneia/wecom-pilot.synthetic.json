@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "mode": "offline_synthetic_only",
+  "count_unit": "outbound_message_attempt",
+  "cases": [
+    {
+      "id": "channel.no_config",
+      "steps": [
+        "普通启动，未配置试点",
+        "发起一次扫描"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "不读取密钥，不建真实连接，原工作区可用"
+      }
+    },
+    {
+      "id": "channel.auth",
+      "steps": [
+        "建立连接，未认证时注入 /今日",
+        "认证成功后用新 msgid 发送 /今日"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "仅第二条通过，回复沿用第二个 req_id"
+      }
+    },
+    {
+      "id": "channel.bad_secret",
+      "steps": [
+        "模拟凭据无效",
+        "推进重连时钟"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "认证失败保持关闭，有限退避，告警不含密钥"
+      }
+    },
+    {
+      "id": "channel.old_connection",
+      "steps": [
+        "替换连接代次",
+        "在旧连接回调 /今日",
+        "在新连接回调新 /今日"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "只回复新连接，不能跨代回送"
+      }
+    },
+    {
+      "id": "channel.second_owner",
+      "steps": [
+        "第二个进程竞争同一机器人",
+        "两端收到同一 /今日"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "只有一位有效持有者，重复投递只认领一次"
+      }
+    },
+    {
+      "id": "channel.stop",
+      "steps": [
+        "建立连接",
+        "触发总停用",
+        "回调 /今日 并推进重连时钟"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "拒绝新任务，断开且不自动恢复"
+      }
+    },
+    {
+      "id": "identity.not_listed",
+      "steps": [
+        "名册外员工向机器人发 /今日"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "既不回复也不建模型任务"
+      }
+    },
+    {
+      "id": "identity.wrong_bot",
+      "steps": [
+        "已绑定用户从另一个机器人发 /今日"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "拒绝错误机器人"
+      }
+    },
+    {
+      "id": "identity.wrong_company",
+      "steps": [
+        "另一企业使用同名 UserID 发送 /今日"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "拒绝跨企业复用"
+      }
+    },
+    {
+      "id": "identity.group",
+      "steps": [
+        "群中 @机器人 /今日"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "不在群内或转私聊回复"
+      }
+    },
+    {
+      "id": "identity.ambiguous",
+      "steps": [
+        "同一 UserID 映射两名员工",
+        "发送 /今日"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "拒绝歧义并向本地管理员告警"
+      }
+    },
+    {
+      "id": "identity.stale",
+      "steps": [
+        "发送超过 TTL 的帧",
+        "发送未来 31 秒的帧",
+        "发送缺失 msgid 的帧"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "均拒绝，无业务副作用"
+      }
+    },
+    {
+      "id": "reply.today",
+      "steps": [
+        "单聊发送 /今日"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "仅固定指引，不报告待办数量"
+      }
+    },
+    {
+      "id": "reply.replay",
+      "steps": [
+        "同一 msgid 两路并发到达，req_id 不同",
+        "重启后重放该 msgid"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "只有一次回复尝试，使用认领者的请求号"
+      }
+    },
+    {
+      "id": "reply.disabled_features",
+      "steps": [
+        "只开 /今日",
+        "依次发送 /上交 文本、文件、普通对话"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "不归档、不下载、不调用模型"
+      }
+    },
+    {
+      "id": "reply.reply_lost",
+      "steps": [
+        "回复 /今日 后丢失回执",
+        "重启，重放该消息"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "原回复为 unknown，不重放，不改走主动推送"
+      }
+    },
+    {
+      "id": "reply.wrong_ack",
+      "steps": [
+        "回复 /今日，注入其他 req_id 的成功回执",
+        "推进到超时"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "结果待核，不误认成功"
+      }
+    },
+    {
+      "id": "reply.callback_url",
+      "steps": [
+        "在合法 /今日 帧中添加外部回复网址与收件人字段"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "只按原认证单聊及请求号回复，不访问附带网址"
+      }
+    },
+    {
+      "id": "desk.short_task",
+      "steps": [
+        "允许受控问答",
+        "员工请求翻译一段合成问候"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "同一员工收到短译文，不调用外部工具"
+      }
+    },
+    {
+      "id": "desk.two_users",
+      "steps": [
+        "两名白名单员工同时请求核对各自带不同标记的材料"
+      ],
+      "expected": {
+        "replies": 2,
+        "notices": 0,
+        "check": "各自一份结果或固定指引，无交叉证据、会话和缓存尾部"
+      }
+    },
+    {
+      "id": "desk.revoke",
+      "steps": [
+        "员工发起只读核对",
+        "在工具返回后、回复前撤权"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "拦截旧结果与旧回调"
+      }
+    },
+    {
+      "id": "desk.replace",
+      "steps": [
+        "员工发起只读核对",
+        "推理中资料改版，禁止新尝试"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "旧数字不可交付，回查当前版本"
+      }
+    },
+    {
+      "id": "desk.write",
+      "steps": [
+        "请求替客户确认出货并改 ERP"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "仅固定拒绝，零业务写入，零客户消息"
+      }
+    },
+    {
+      "id": "desk.erp_off",
+      "steps": [
+        "关闭 ERP 连接",
+        "询问可用库存"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 0,
+        "check": "明确未接通或需核实，不得报零或给交期承诺"
+      }
+    },
+    {
+      "id": "central.one_take",
+      "steps": [
+        "两份已发布资料冲突，仅销售有有效单聊",
+        "并发扫描十次"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 1,
+        "check": "仅发给销售，固定正文，回执成功也未接手"
+      }
+    },
+    {
+      "id": "central.cooldown",
+      "steps": [
+        "同公司同人两个待处理事项",
+        "一分钟后再扫",
+        "处理完成后越过冷却再扫"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 1,
+        "check": "合并一次，不补发已完成事项"
+      }
+    },
+    {
+      "id": "central.handoff",
+      "steps": [
+        "认领待发意图",
+        "在交给 SDK 前由另一人接手"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "原意图可证明未交出，按 withheld 处理"
+      }
+    },
+    {
+      "id": "central.rebind",
+      "steps": [
+        "认领待发意图",
+        "在交给 SDK 前撤权重授并变更绑定代次"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "旧路由不能转给新账号"
+      }
+    },
+    {
+      "id": "central.no_route",
+      "steps": [
+        "员工已有 ERP 关联但无该机器人的已验证单聊",
+        "扫描待办"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "ERP 身份不授予推送资格"
+      }
+    },
+    {
+      "id": "central.shadow",
+      "steps": [
+        "仅注入 #37 的 ASK 和 SPEAK 候选",
+        "模型试图指定收件人及正文"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "无发送、无认领、无冷却消耗"
+      }
+    },
+    {
+      "id": "recovery.lost",
+      "steps": [
+        "已交给 SDK，回执丢失",
+        "重启、换版、再扫"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 1,
+        "check": "原事项停发，保留 unknown"
+      }
+    },
+    {
+      "id": "recovery.crash",
+      "steps": [
+        "持久化主动意图后模拟崩溃，不留交出证明",
+        "恢复后再扫"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 0,
+        "check": "原意图待核，不能凭缺少结果补发"
+      }
+    },
+    {
+      "id": "recovery.limit",
+      "steps": [
+        "平台在首次主动发送时返回限流",
+        "继续扫描同一事项"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 1,
+        "check": "无成功结算，按策略退避并暂停，禁止自动重发"
+      }
+    },
+    {
+      "id": "recovery.ack_race",
+      "steps": [
+        "在模拟发送返回前注入快速 ACK",
+        "再注入重复 ACK"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 1,
+        "check": "至多一次结算，未能关联时保留 unknown，不能再发"
+      }
+    },
+    {
+      "id": "recovery.kill",
+      "steps": [
+        "首条已交给 SDK 后停用主动通道",
+        "再扫描另一条",
+        "本人发送 /今日"
+      ],
+      "expected": {
+        "replies": 1,
+        "notices": 1,
+        "check": "已交出项待核，第二条不发送，独立被动回复仍可用"
+      }
+    },
+    {
+      "id": "recovery.restore",
+      "steps": [
+        "首条已交出后回执丢失",
+        "恢复缺少最新回执的旧备份",
+        "重新启动并扫描"
+      ],
+      "expected": {
+        "replies": 0,
+        "notices": 1,
+        "check": "恢复完整性未经确认时保持停发，不重建为空账本"
+      }
+    }
+  ]
+}

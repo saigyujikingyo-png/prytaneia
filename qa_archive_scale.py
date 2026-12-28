@@ -203,7 +203,7 @@ raise AssertionError()
         check.stop()
     return dict(
         synthetic=True,
-        version=16,
+        version=17,
         paths=res["names"],
         objects=res["received"],
         logical=res["logical"],

@@ -147,7 +147,7 @@ class Team:
         op = msg.get("op")
         if (
             upload is not None
-            and op != "archive.put"
+            and op not in ("archive.put", "intake.put")
             and (
                 op != "commit"
                 or type(msg.get("intent")) is not dict
@@ -156,6 +156,23 @@ class Team:
         ):
             fail(400)
         actor = self.spaces.require(session)
+        if type(op) is str and op.startswith("intake."):
+            from office_collection import handle
+
+            result = handle(a, actor, msg, upload)
+            return result, ("intake", [msg, result, None])
+        if type(op) is str and op.startswith("collection."):
+            from office_collection_review import handle
+
+            if op in (
+                "collection.planCut", "collection.cuts", "collection.snapshot",
+                "collection.candidate", "collection.proposals", "collection.baseline",
+                "collection.compare",
+            ):
+                with a.cv:
+                    before = stamp(a, "workday.get"), a._next_boundary()
+                return handle(a, actor, msg), before
+            return handle(a, actor, msg), None
         if self.forms and type(op) is str and op.startswith("form."):
             return self.forms.handle(session, msg)
         if op in ("tone.read", "tone.set") and self.personal_cards:
@@ -227,6 +244,7 @@ class Team:
                     before = before[0], self.presence.boundary()
                 exact(msg, "op")
                 result = dict(
+                    intake=True,
                     day=today(a, actor, for_monitor=bool(self.presence)),
                     library=board(a, actor),
                     at=a.now(),
@@ -319,6 +337,16 @@ class Team:
         self.spaces.require(session)
         if before:
             serial, until = before
+            if serial == "intake":
+                from office_collection import guard
+
+                with a.cv:
+                    # No TTL in the delivery ledger. The session itself was
+                    # checked above, including its separate expiry and fencing.
+                    if until[2] != a.db.total_changes:
+                        guard(a, session.person, until[0], until[1])
+                        until[2] = a.db.total_changes
+                return
             if serial == "personal_cards":
                 if not self.personal_cards:
                     fail(409)
