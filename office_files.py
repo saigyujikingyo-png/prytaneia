@@ -841,19 +841,27 @@ class Files:
     def collect_orphans(self, grace=3600):
         if finite(grace) < 60:
             fail(400, "Minimum grace is 60 seconds")
+        from office_collection_store import PROJECTS, references
+
         with self.store.lock, self.cv:
-            keep = referenced_blobs(self.db)
+            stores = [(self.store, referenced_blobs(self.db))]
+            collections = references(self.db)
+            for project in PROJECTS:
+                if (self.store.root / "collections" / project).exists():
+                    stores.append((self.collection_store(project),
+                                   {key for p, key, _ in collections if p == project}))
             removed = 0
-            for directory in (self.store.objects, self.store.staging):
-                for path in directory.iterdir():
-                    if (
-                        path not in self.store.active_staging
-                        and path.name not in keep
-                        and time.time() - path.lstat().st_mtime >= grace
-                    ):
-                        if directory == self.store.objects:
-                            self.store.discard(path)
-                        else:
-                            path.unlink()
-                        removed += 1
+            for store, keep in stores:
+                for directory in (store.objects, store.staging):
+                    for path in directory.iterdir():
+                        if (
+                            path not in store.active_staging
+                            and path.name not in keep
+                            and time.time() - path.lstat().st_mtime >= grace
+                        ):
+                            if directory == store.objects:
+                                store.discard(path)
+                            else:
+                                path.unlink()
+                            removed += 1
             return removed

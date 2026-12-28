@@ -397,44 +397,53 @@ class _Handoff:
             self.request = req
             append(packet)
 
-    async def deliver(self):
-        import asyncio
-
-        a = self.service.app
-        with a.cv:
+    def begin(self):
+        with self.service.app.cv:
             if self.started:
                 fail(409)
             self.started = self.open = True
-        state = "unknown"
+
+    def record(self, reply):
+        """Settle once, in the host's settlement transaction, including a lost ACK."""
+        a = self.service.app
+        if not self.started or not a.db.in_transaction:
+            fail(409)
+        self.open = False
+        state = "unknown" if self.request else "withheld"
+        if (
+            self.request
+            and type(reply) is dict
+            and reply.get("headers") == {"req_id": self.request}
+            and type(reply.get("errcode")) is int
+            and reply["errcode"] == 0
+        ):
+            state = "accepted"
+        a.db.execute(
+            "INSERT INTO central_results VALUES(?,?,?,?)",
+            (
+                self.ticket,
+                state,
+                digest(self.request) if self.request else None,
+                a.now(),
+            ),
+        )
+        return Receipt(self.ticket, state)
+
+    async def deliver(self):
+        import asyncio
+
+        self.begin()
+        reply = None
         try:
             reply = await asyncio.wait_for(
                 self.service.channel.offer(self.address.user, self.admit), timeout=6
             )
-            if (
-                self.request
-                and type(reply) is dict
-                and reply.get("headers") == {"req_id": self.request}
-                and type(reply.get("errcode")) is int
-                and reply["errcode"] == 0
-            ):
-                state = "accepted"
         except (Rejected, TimeoutError, OSError, RuntimeError, ValueError, TypeError):
             pass
         finally:
-            with a.tx(settlement=True):
-                self.open = False
-                if self.request is None:
-                    state = "withheld"
-                a.db.execute(
-                    "INSERT INTO central_results VALUES(?,?,?,?)",
-                    (
-                        self.ticket,
-                        state,
-                        digest(self.request) if self.request else None,
-                        a.now(),
-                    ),
-                )
-        return Receipt(self.ticket, state)
+            with self.service.app.tx(settlement=True):
+                receipt = self.record(reply)
+        return receipt
 
 
 class Resident:

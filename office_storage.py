@@ -266,6 +266,8 @@ def snapshot(db, dest):
 
 
 def backup(office, destination):
+    from office_collection_store import inventory, transfer
+
     dest = Path(destination).absolute()
     if dest.is_relative_to(office.store.root) or dest.exists():
         raise ValueError("Choose a fresh independent destination")
@@ -277,6 +279,7 @@ def backup(office, destination):
                 from office_archive_schema import check
 
                 check(office.db)
+            collections = inventory(office.db)
             snapshot(office.db, dest / "ledger.sqlite")
             keys = sorted(referenced_blobs(office.db))
             checkpoint = office.checkpoint()
@@ -297,8 +300,10 @@ def backup(office, destination):
                 out.flush()
                 os.fsync(out.fileno())
         fsync_dir(objects)
+        transfer(office.store.root, collections, dest)
         manifest = {
-            "format": 1,
+            "format": 2 if collections else 1,
+            "collections": collections,
             "checkpoint": checkpoint,
             "sqlite": filehash(dest / "ledger.sqlite"),
             "objects": keys,
@@ -313,13 +318,15 @@ def backup(office, destination):
 
 def restore(source, dest, expected_manifest):
     """Always restore fenced; no identities or grants are usable until offline reconciliation."""
+    from office_collection_store import inventory, transfer
+
     source, dest = Path(source), Path(dest)
     if dest.exists() or filehash(source / "manifest.json") != expected_manifest:
         raise ValueError("Restore pin mismatch or destination exists")
     with regular(source / "manifest.json") as f:
         manifest = json.load(f)
     if (
-        manifest["format"] != 1
+        manifest["format"] != (2 if manifest.get("collections") else 1)
         or filehash(source / "ledger.sqlite") != manifest["sqlite"]
     ):
         raise ValueError("Invalid backup database")
@@ -345,10 +352,12 @@ def restore(source, dest, expected_manifest):
             from office_archive_schema import check
 
             check(db)
+        collections = inventory(db)
         keys = sorted(referenced_blobs(db))
         row = db.execute("SELECT coalesce(max(id),0) FROM changes").fetchone()[0]
         if (
-            keys != manifest["objects"]
+            collections != manifest.get("collections", [])
+            or keys != manifest["objects"]
             or row != manifest["checkpoint"]
             or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
         ):
@@ -356,6 +365,7 @@ def restore(source, dest, expected_manifest):
         limit = object_limit(db)
     finally:
         db.close()
+    transfer(source, collections, root)
     store = Objects(root)
     store.limit = limit
     for key in manifest["objects"]:
@@ -388,5 +398,8 @@ def release_restore(dest, current_backup, trusted_current_pin):
     for obj in m["objects"]:
         if filehash(dest / "objects" / obj) != obj:
             raise ValueError("Damaged restore")
+    from office_collection_store import transfer
+
+    transfer(dest, m.get("collections", []))
     fence.unlink()
     fsync_dir(dest)

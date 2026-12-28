@@ -18,6 +18,7 @@ from central import Rejected, encode
 from office_authority import Office, Offline
 from office_codex import CodexChat
 from office_desk import Desk
+from office_collection_schema import CHUNK as INTAKE_CHUNK
 from office_files import fail, sha
 from office_models import GLIMMER
 from office_security import local_origin
@@ -74,7 +75,10 @@ class PrivateHandler(Handler):
         n = int(lengths[0])
         if binary:
             msg = _metadata(self.headers)
-            if type(msg) is not dict or n>MAX_FILE or (n<=1<<20 and msg.get("op")!="archive.put"):
+            if msg.get("op") == "intake.put":
+                if n > INTAKE_CHUNK:
+                    fail(413)
+            elif n > MAX_FILE or (n <= 1 << 20 and msg.get("op") != "archive.put"):
                 fail(413)
         else:
             if n > (1500000 if op in ("submit", "team") else 512):

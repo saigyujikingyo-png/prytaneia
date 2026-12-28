@@ -223,7 +223,7 @@ def _state(a, actor, doc, v, role):
             actions = ["publish", "return"]
         elif status == "official" and entry["category"] == "public":
             actions = ["withdraw"] if released else ["release"]
-    return dict(
+    info = dict(
         **(
             {"resolution": entry["resolution"]}
             if role != "reader" and entry.get("resolution")
@@ -247,6 +247,11 @@ def _state(a, actor, doc, v, role):
         released=released,
         reason=(rejected or {}).get("reason"),
     )
+    if entry["origin"] == "collection":
+        from office_collection_review import library_state
+
+        library_state(a, actor, doc, source, role, info, entry["locator"])
+    return info
 
 
 def _file(a, desk, actor, incoming, project):
@@ -355,7 +360,7 @@ def _file(a, desk, actor, incoming, project):
     return _basename(r["title"]), body, origin["source"] if origin else "transfer", item
 
 
-def _same(a, actor, project, category, checksum, title):
+def _same(a, actor, project, category, checksum, title, *, require_title=False):
     # Only a current, readable head or the employee's own active draft.
     # A digest must not serve as a probe of another employee's private files.
     matches = {}
@@ -384,6 +389,8 @@ def _same(a, actor, project, category, checksum, title):
     ]
     if len(same_name) == 1:
         return same_name[0]
+    if require_title and not same_name:
+        return None
     if len(matches) > 1:
         fail(409, "Please select the intended document")
     return next(iter(matches.values()), None)
@@ -472,11 +479,18 @@ def _prepare(a, desk, actor, data, receiver=None):
             or type(row["source"]) is not dict
             or "copy" in row["source"]
             or "archive" in row["source"]
+            or "collection" in row["source"]
             or "item" in row["source"]
             or "edited" in row["source"]
         ):
             fail(403)
-        if type(row["source"]) is dict and "copy" in row["source"]:
+        if type(row["source"]) is dict and "collection" in row["source"]:
+            from office_collection_review import prepare
+
+            if len(entries) != 1:
+                fail(400)
+            name, body, origin, locator = prepare(a, actor, project, category, row)
+        elif type(row["source"]) is dict and "copy" in row["source"]:
             from office_copies import submission
 
             name, body, origin, locator = submission(
@@ -496,6 +510,7 @@ def _prepare(a, desk, actor, data, receiver=None):
             "wecom",
             "colleague",
             "archive",
+            "collection",
         ):
             total += size
         if total > LIMIT or not 0 < size <= MAX_FILE:
@@ -527,7 +542,9 @@ def _prepare(a, desk, actor, data, receiver=None):
         elif doc is None:
             if parent is not None:
                 fail(400)
-            same = _same(a, actor, project, category, h, title)
+            same = _same(
+                a, actor, project, category, h, title, require_title=origin == "collection"
+            )
             if same:
                 found, matched = same
                 doc, parent = found["id"], found["head"]
@@ -572,6 +589,11 @@ def _prepare(a, desk, actor, data, receiver=None):
         if doc and any(x["doc"] == doc for x, _ in prepared):
             fail(409)
         note = None
+        if origin == "collection":
+            from office_collection_review import match
+
+            match(a, locator, matched or parent, action == "identical")
+            note = locator["resolution"]
         if origin == "working":
             from office_copies import resolution
 
@@ -601,7 +623,11 @@ def _prepare(a, desk, actor, data, receiver=None):
 
 
 def _safe(row):
-    return {k: v for k, v in row.items() if k not in ("epoch", "locator")}
+    info = {k: v for k, v in row.items() if k not in ("epoch", "locator")}
+    if row["origin"] == "collection":
+        for field in ("scope", "effective", "location", "confirmedBy"):
+            info[field] = row["locator"][field]
+    return info
 
 
 def _evidence(category):
@@ -766,7 +792,7 @@ def _collect(a, actor, info, parts):
             doc = _create(a, actor, project, row["title"], category)
         version = None
         if row["action"] != "identical":
-            if row["origin"] in ("archive", "working"):
+            if row["origin"] in ("archive", "working", "collection"):
                 item = None
             elif row["origin"] in ("transfer", "wecom", "wedrive", "colleague"):
                 item = raw["locator"]
@@ -787,7 +813,9 @@ def _collect(a, actor, info, parts):
                 "workspace:" + item
                 if item
                 else (
-                    "working:" + raw["locator"]
+                    "collection:" + raw["locator"]["pin"]
+                    if row["origin"] == "collection"
+                    else "working:" + raw["locator"]
                     if row["origin"] == "working"
                     else "archive:" + raw["locator"][0] + "/" + str(raw["locator"][1])
                 ),
@@ -824,6 +852,10 @@ def _collect(a, actor, info, parts):
             a.remember(
                 actor, "shelf.duplicate", str(event), provenance, lambda: provenance
             )
+        if row["origin"] == "collection":
+            from office_collection_review import filed
+
+            filed(a, actor, raw, doc, version)
         if row["origin"] == "working":
             from office_copies import submitted
 
@@ -941,7 +973,11 @@ def commit(a, desk, actor, login, nonce, pin, intent, *, upload=None):
         if current["pin"] != pin:
             fail(409)
         a.remember(actor, "shelf.command", nonce, stamp, lambda: stamp)
-        a.event("shelf-" + kind + "-confirmed", nonce, actor)
+        event = a.event("shelf-" + kind + "-confirmed", nonce, actor)
+        if kind == "review" and current["entries"][0]["origin"] == "collection":
+            from office_collection_review import record_review
+
+            record_review(a, actor, doc, version, event)
         if kind == "publish" and "collaboration" in current:
             from office_memory import publication
 
@@ -996,6 +1032,10 @@ def commit(a, desk, actor, login, nonce, pin, intent, *, upload=None):
     binary = len(parts) == 1 and parts[0][0]["origin"] == "device"
     if binary != (upload is not None):
         fail(400, "Original must accompany this handoff")
+    if kind in ("review", "publish") and plan["entries"][0]["origin"] == "collection":
+        source = plan["entries"][0]
+        with a.collection_store(plan["company"]).verified(source["digest"], source["size"]):
+            pass
     with ExitStack() as stack:
         for row, body in parts:
             if binary:
@@ -1009,6 +1049,10 @@ def commit(a, desk, actor, login, nonce, pin, intent, *, upload=None):
                 ):
                     fail(409)
                 stack.enter_context(a._link_staged(stage))
+            elif row["origin"] == "collection":
+                from office_collection_review import staged
+
+                stack.enter_context(staged(a, plan["company"], body))
             elif isinstance(body, Attachment) or row["action"] == "identical":
                 with a.store.verified(row["digest"], row["size"]):
                     pass

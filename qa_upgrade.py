@@ -1,4 +1,4 @@
-"""Run a real v4 to v15 writer, interrupted v16 upgrade and old-writer refusal.
+"""Run a real v4 to v16 writer, interrupted v17 upgrade and old-writer refusal.
 
 Use only reviewed local source for --previous. Each side runs in a clean Python
 process on the same new synthetic database. No daemon, user data or network.
@@ -90,7 +90,10 @@ def verify_snapshot(path, previous):
             bool(db.execute("SELECT 1 FROM sqlite_master WHERE tbl_name GLOB 'archive_*'").fetchone()) == (previous >= 15)
         )
         check(
-            not db.execute("SELECT 1 FROM sqlite_master WHERE tbl_name GLOB 'copy_*'").fetchone()
+            bool(db.execute("SELECT 1 FROM sqlite_master WHERE tbl_name GLOB 'copy_*'").fetchone()) == (previous >= 16)
+        )
+        check(
+            not db.execute("SELECT 1 FROM sqlite_master WHERE tbl_name GLOB 'collection_*'").fetchone()
         )
         if previous >= 12:
             check(
@@ -198,7 +201,7 @@ def stage(mode, path, root, previous):
     import office_schema
     from office_authority import Office, Offline
 
-    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 16))
+    check(office_schema.VERSION == (previous if mode in ("seed", "old") else 17))
     data = root / "data"
     backup = f"ledger.pre-v{previous + 1}.sqlite"
     state = root / "synthetic.json"
@@ -215,7 +218,7 @@ def stage(mode, path, root, previous):
         app.stop()
         raise AssertionError("Older writer reopened an upgraded ledger")
     if mode == "failure":
-        office_schema.COPY_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
+        office_schema.COLLECTION_SCHEMA += ("CREATE TABLE docs (dummy INTEGER)",)
         try:
             app = open_app()
         except sqlite3.OperationalError as exc:
@@ -358,7 +361,7 @@ def stage(mode, path, root, previous):
             )
             == (0, None, None, None)
         )
-        check(app.one("PRAGMA user_version")[0] == 16)
+        check(app.one("PRAGMA user_version")[0] == 17)
         if previous >= 12:
             check(app.one("SELECT count(*) FROM drive_parts")[0] == 2)
         else:
@@ -406,7 +409,7 @@ def stage(mode, path, root, previous):
             verify_snapshot(p, previous)
         if mode == "verify" and previous >= 12:
             drive_sample(app, root)
-        return "v16_preserved"
+        return "v17_preserved"
     finally:
         app.stop()
 
@@ -434,7 +437,7 @@ def run(previous, from_version=4):
             )
             results.append(proc.stdout.strip())
         report = dict(
-            stages=results, schema=[from_version, 16], network=False, fixture_only=True
+            stages=results, schema=[from_version, 17], network=False, fixture_only=True
         )
         if from_version >= 12:
             report["drive"] = json.loads((Path(tmp) / "drive-result.json").read_text())
@@ -458,7 +461,7 @@ if __name__ == "__main__":
         cli.add_argument(
             "--from-version",
             type=int,
-            choices=(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15),
+            choices=(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16),
             default=4,
         )
         cli.add_argument("--out", type=Path, required=True)

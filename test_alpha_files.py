@@ -21,6 +21,9 @@ from office_storage import backup, restore, release_restore
 def remove_release_schema(db):
     """Construct a pre-v4 fixture. Real migrations must reject partial schemas."""
     for name in (
+        "collection_baselines", "collection_checks", "collection_steps",
+        "collection_sources", "collection_cuts", "collection_notes", "collection_parts",
+        "collection_items", "collection_batches",
         "copy_ends", "copy_submissions", "copy_edits",
         "archive_filings", "archive_files", "archive_assets", "archive_batches",
         "inventory_heads",

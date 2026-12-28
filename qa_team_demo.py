@@ -11,7 +11,7 @@ from qa_team_lab import laboratory, inventory
 from office_public import snapshot
 
 
-def lose_receipt(f, *, tone=False):
+def lose_receipt(f, *, tone=False, intake=False):
     # Other readers may wake as soon as the commit lands. Drop only the
     # committing response, never a simultaneous watch or an unrelated read.
     import threading
@@ -20,11 +20,17 @@ def lose_receipt(f, *, tone=False):
     request = f.lab.team.request
 
     def track(session, desk, msg, **kw):
-        target.commit = msg.get("op") == ("tone.set" if tone else "commit")
+        target.commit = msg.get("op") == (
+            "intake.put" if intake else "tone.set" if tone else "commit"
+        )
         return request(session, desk, msg, **kw)
 
     def n():
         with f.a.cv:
+            if intake:
+                return f.a.one(
+                    "SELECT count(*) FROM changes WHERE kind IN ('collection-part','collection-received')"
+                )[0]
             if tone:
                 return f.a.one("SELECT count(*) FROM personal_card_copy")[0]
             return f.a.one("SELECT count(*) FROM receipts WHERE op='shelf.command'")[0]
@@ -89,6 +95,8 @@ def main():
                 supply.release("free",None,active=False)
             elif event == "lose-tone" and tone:
                 lose_receipt(f, tone=True)
+            elif event == "lose-intake":
+                lose_receipt(f, intake=True)
             elif event == "disconnect":
                 bridge = f.lab.team
                 p = Path(sys.argv[1]) / "viewer.hestia"
