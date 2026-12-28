@@ -1,5 +1,7 @@
 # Prytaneia · 组织共享认知后端
 
+**[中央 Hestia AI 单聊提醒](docs/prytaneia/central-reminders.md)**　同一件事由有权的员工接手和复核。中央在隔离演练中只提醒回「今日待办」，分身没有发信权限。附[十人合成结果](docs/prytaneia/central-reminders.synthetic.json)及当前并发与缓存边界。
+
 **Hestia AI 0.8 · [来表、文书和预装浏览器](docs/prytaneia/office-forms.md)**　从原件到核对副本，支持换版、月末准备和授权变化。浏览器为 Hestia 在独立 Codex 回合里提供打开、跟随与查找三个只读工具。默认使用合成资料。生产服务和正式权限保持不变。
 
 **Hestia 项目 · Hestia AI 0.7**　[跨事项核实与组织记忆](docs/prytaneia/memory.md)把相关部门的已发布安排放到同一件事上核对。支持接手、退回补充、独立确认和历史参考。[十人合成演练](docs/prytaneia/memory-synthetic.json)覆盖重启、过期与跨公司隔离。Prytaneia 继续独立维护，Hestia ERP 保留业务裁定权。

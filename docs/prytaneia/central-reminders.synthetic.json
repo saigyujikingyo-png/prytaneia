@@ -1,0 +1,20 @@
+{
+    "accepted": 4,
+    "coalesced_frames": 2,
+    "coalesced_reasons": 4,
+    "denied_desk_calls": 30,
+    "erp_calls": 0,
+    "final_state": "confirmed",
+    "passive_replies": 6,
+    "production": false,
+    "profiles": 10,
+    "resident_frames": 2,
+    "restart_frames": 0,
+    "sdk": "1.0.1",
+    "separate_revisions": true,
+    "stale_and_foreign_previews_denied": 2,
+    "synthetic": true,
+    "transport": "memory",
+    "unknown": 2,
+    "workers": 10
+}

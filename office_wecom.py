@@ -15,7 +15,7 @@ from office_desk import LIMIT, _extract
 from office_files import fail, sha
 from office_intake import _basename
 from office_library import digest, project_role, _receipt
-from office_team import today
+from office_reminders import REMINDER
 from office_wedrive import page_request, parse_page, read_request
 from base64 import b64encode
 
@@ -169,10 +169,12 @@ class Intake:
         self.bindings = dict(bindings)
         self.staged = staged
         self.clock, self.ttl = clock, ttl
+        self._bound = None
 
     def _sender(self, frame):
         if (
-            type(frame) is not dict
+            self.a._session_check.get() is not None
+            or type(frame) is not dict
             or frame.get("cmd") != "aibot_msg_callback"
             or type(frame.get("body")) is not dict
             or type(frame.get("headers")) is not dict
@@ -213,16 +215,12 @@ class Intake:
                     owner.require(self.a)
                     if _receipt(self.a, owner.actor, "shelf.day", ref):
                         return None
-                    n = len(today(self.a, owner.actor)["queue"])
                     self.a.remember(
                         owner.actor, "shelf.day", ref, [ref], lambda: dict(claimed=True)
                     )
                     self.a.event("shelf-ack-start", ref, owner.actor)
-                return (
-                    owner,
-                    ref,
-                    f"当前业务提醒 {n} 条。请打开 Hestia AI 的今日待办核对详情。",
-                )
+                # The old count omitted shared decisions, including active conflicts.
+                return owner, ref, REMINDER
             if (
                 type(text) is not str
                 or not text.startswith("/上交 ")
@@ -267,10 +265,13 @@ class Intake:
     async def handle(self, client, frame):
         # Never echo private material or exception details, or follow reply URLs.
         try:
+            if self._bound is not None and self._bound is not client:
+                fail(403)
             result = self.intake(frame)
             if not result:
                 return "ignored"
             owner, ref, text = result
+            request = frame["headers"]["req_id"]
             with self.a.cv:
                 owner.require(self.a)
         except (
@@ -279,18 +280,21 @@ class Intake:
             UnicodeError,
             TypeError,
             ValueError,
-            ConnectionError,
+            OSError,
         ):
             return "rejected"
         state = "unknown"
         try:
             ack = await asyncio.wait_for(
-                client.reply_stream(frame, uuid.uuid4().hex, text, True), timeout=5
+                client.reply_stream(
+                    {"headers": {"req_id": request}}, uuid.uuid4().hex, text, True
+                ),
+                timeout=5,
             )
             if (
                 type(ack) is dict
                 and type(ack.get("headers")) is dict
-                and ack["headers"].get("req_id") == frame["headers"]["req_id"]
+                and ack["headers"].get("req_id") == request
                 and type(ack.get("errcode")) is int
                 and ack["errcode"] == 0
             ):
@@ -303,6 +307,10 @@ class Intake:
 
     def bind(self, client):
         """Called only after the host selects an authenticated SDK bot channel."""
+
+        if self._bound is not None or self.a._session_check.get() is not None:
+            fail(403)
+        self._bound = client
 
         @client.on("message.text")
         @client.on("message.file")
