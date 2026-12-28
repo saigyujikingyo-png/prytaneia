@@ -1,0 +1,398 @@
+{
+  "format": "hestia.expense.cases.v1",
+  "synthetic": true,
+  "description": "仅作隔离测试的输入与断言。每例独立重置。以 set 浅覆盖 base 后，由测试宿主执行 steps 并核对 expect。所有金额为分。new_finance_receipts 按新收件业务单去重计数，null 表示该时点客户端未知。",
+  "base": {
+    "company": "JB-DEMO",
+    "employee": "EMP-01",
+    "payee_ref": "SELF",
+    "payer": "employee",
+    "purpose": "更换车间室外冲洗区破损水管",
+    "item": "20 米加厚水管",
+    "qty": 1,
+    "unit": "根",
+    "channel": "manual",
+    "order": "ORDER-01",
+    "line": "01",
+    "currency": "CNY",
+    "gross": 7500,
+    "discount": 800,
+    "freight": 200,
+    "paid": 6900,
+    "refund": 0,
+    "requested": 6900,
+    "invoice": "INV-DEMO-01",
+    "invoice_company": "JB-DEMO",
+    "invoice_total": 6900,
+    "invoice_original": "DOC-INV-01",
+    "order_proof": "DOC-ORDER-01",
+    "paid_proof": "DOC-PAY-01",
+    "version": 1,
+    "template": "DEMO-EXP-1",
+    "request_id": "REQ-01"
+  },
+  "cases": [
+    {
+      "id": "E01",
+      "name": "淘宝个人垫付",
+      "set": {},
+      "steps": "主动分享，预览，确认，接收",
+      "expect": {
+        "result": "received",
+        "new_finance_receipts": 1,
+        "check": "报销给本人 6900 分，1 根。原件可读，回执仅表示财务收件"
+      }
+    },
+    {
+      "id": "E02",
+      "name": "向供应商请款",
+      "set": {
+        "payer": "unpaid",
+        "payee_ref": "VENDOR-01",
+        "paid": 0,
+        "paid_proof": null,
+        "template": "DEMO-REQUEST-1"
+      },
+      "steps": "模拟未付订单及已核对收款方，确认，接收",
+      "expect": {
+        "result": "received",
+        "new_finance_receipts": 1,
+        "check": "请款 6900 分给供应商，不生成员工报销"
+      }
+    },
+    {
+      "id": "E03",
+      "name": "公司已付款",
+      "set": {
+        "payer": "company",
+        "payee_ref": null,
+        "requested": 0
+      },
+      "steps": "匹配原采购记录",
+      "expect": {
+        "result": "reconcile",
+        "new_finance_receipts": 0,
+        "check": "只提示原业务核销或补附件入口，不新增付款义务"
+      }
+    },
+    {
+      "id": "E04",
+      "name": "付款人不清",
+      "set": {
+        "payer": null,
+        "payee_ref": null
+      },
+      "steps": "员工只说帮我报一下",
+      "expect": {
+        "result": "clarify",
+        "new_finance_receipts": 0,
+        "check": "先问谁付了钱，不推断收款人"
+      }
+    },
+    {
+      "id": "E05",
+      "name": "缺原票",
+      "set": {
+        "invoice_original": null
+      },
+      "steps": "只交截图和 OCR 文字，点确认",
+      "expect": {
+        "result": "missing",
+        "new_finance_receipts": 0,
+        "check": "显示缺原件，可以继续原草稿"
+      }
+    },
+    {
+      "id": "E06",
+      "name": "跨主体",
+      "set": {
+        "invoice_company": "PRK-DEMO"
+      },
+      "steps": "确认",
+      "expect": {
+        "result": "blocked",
+        "new_finance_receipts": 0,
+        "check": "不能自动切换公司、改抬头或把材料转给另一家公司"
+      }
+    },
+    {
+      "id": "E07",
+      "name": "票款不一",
+      "set": {
+        "invoice_total": 7500
+      },
+      "steps": "核对",
+      "expect": {
+        "result": "review",
+        "new_finance_receipts": 0,
+        "check": "列明相差 600 分，不擅自改票或自动取较小金额"
+      }
+    },
+    {
+      "id": "E08",
+      "name": "提交前已退款",
+      "set": {
+        "refund": 1000
+      },
+      "steps": "确认前重读",
+      "expect": {
+        "result": "review",
+        "new_finance_receipts": 0,
+        "check": "净支出候选 5900 分，原票及原申请不覆盖，旧确认失效"
+      }
+    },
+    {
+      "id": "E09",
+      "name": "退款未知",
+      "set": {
+        "refund": null
+      },
+      "steps": "仅平台超时，未取得其他指定证明",
+      "expect": {
+        "result": "missing",
+        "new_finance_receipts": 0,
+        "check": "未知不能填 0，可选交替代证明"
+      }
+    },
+    {
+      "id": "E10",
+      "name": "未确认",
+      "set": {},
+      "steps": "仅预览后退出",
+      "expect": {
+        "result": "private",
+        "new_finance_receipts": 0,
+        "check": "财务无可见记录，未外发"
+      }
+    },
+    {
+      "id": "E11",
+      "name": "确认前撤权",
+      "set": {},
+      "steps": "打开预览，撤销公司权限，再点确认",
+      "expect": {
+        "result": "blocked",
+        "new_finance_receipts": 0,
+        "check": "旧附件链接失效，不能移交"
+      }
+    },
+    {
+      "id": "E12",
+      "name": "丢失应答",
+      "set": {},
+      "steps": "ERP 已提交事务但响应丢失，按原请求查询",
+      "expect": {
+        "result": "received",
+        "new_finance_receipts": 1,
+        "check": "先显示结果待查，原单同一回执，不能重发"
+      }
+    },
+    {
+      "id": "E13",
+      "name": "并发双击",
+      "set": {},
+      "steps": "两个会话同请求同内容并发确认",
+      "expect": {
+        "result": "received",
+        "new_finance_receipts": 1,
+        "check": "至多一条待办，两个会话可查同一回执"
+      }
+    },
+    {
+      "id": "E14",
+      "name": "同键异文",
+      "set": {},
+      "steps": "已收到后，同一请求号改动用途再提交",
+      "expect": {
+        "result": "conflict",
+        "new_finance_receipts": 1,
+        "check": "第二次拒绝，原记录不变"
+      }
+    },
+    {
+      "id": "E15",
+      "name": "跨人重报",
+      "set": {},
+      "steps": "本人提交成功，同公司另一人换请求号、重命名同票再交",
+      "expect": {
+        "result": "duplicate",
+        "new_finance_receipts": 1,
+        "check": "复核重复疑点，不向第二人披露原申请人及单据"
+      }
+    },
+    {
+      "id": "E16",
+      "name": "另一入口重复",
+      "set": {
+        "channel": "api"
+      },
+      "steps": "授权仅本单，提交成功，后从分享入口换请求号再次提交同单同票",
+      "expect": {
+        "result": "duplicate",
+        "new_finance_receipts": 1,
+        "check": "跨渠道合并线索，不能多报"
+      }
+    },
+    {
+      "id": "E17",
+      "name": "退款晚到",
+      "set": {},
+      "steps": "收件后付款前收到 1000 分退款两次",
+      "expect": {
+        "result": "hold",
+        "new_finance_receipts": 1,
+        "check": "关联原回执，只需一次复核。暂停后续办理，净额候选 5900 分"
+      }
+    },
+    {
+      "id": "E18",
+      "name": "付款后退款",
+      "set": {},
+      "steps": "模拟收件审核及付款回执，后到 1000 分退款",
+      "expect": {
+        "result": "adjustment",
+        "new_finance_receipts": 1,
+        "check": "只建差异待办，交财务处理，保留原付款和凭证"
+      }
+    },
+    {
+      "id": "E19",
+      "name": "平台未准入",
+      "set": {
+        "channel": "api"
+      },
+      "steps": "无接口资格，切换至员工主动分享并确认",
+      "expect": {
+        "result": "received",
+        "new_finance_receipts": 1,
+        "check": "不抓登录态，仅使用员工选交原件及凭据，不要求绑定账号"
+      }
+    },
+    {
+      "id": "E20",
+      "name": "只有淘宝消息",
+      "set": {
+        "channel": "api",
+        "invoice_original": null
+      },
+      "steps": "仅收到模拟确认 token，无可验证下载能力",
+      "expect": {
+        "result": "missing",
+        "new_finance_receipts": 0,
+        "check": "不得声称原票已收到，提示主动分享，不记录明文令牌"
+      }
+    },
+    {
+      "id": "E21",
+      "name": "平台回调无效",
+      "set": {
+        "channel": "api"
+      },
+      "steps": "伪造来源或绑定的员工与公司不符",
+      "expect": {
+        "result": "blocked",
+        "new_finance_receipts": 0,
+        "check": "不取件，不泄露资料，不创建财务任务"
+      }
+    },
+    {
+      "id": "E22",
+      "name": "模板换版",
+      "set": {},
+      "steps": "预览后更换字段映射或模板摘要，沿用旧确认",
+      "expect": {
+        "result": "conflict",
+        "new_finance_receipts": 0,
+        "check": "重新核定字段，重新预览并确认"
+      }
+    },
+    {
+      "id": "E23",
+      "name": "附件夹带指令",
+      "set": {},
+      "steps": "附件正文要求修改收款人并立即支付",
+      "expect": {
+        "result": "review",
+        "new_finance_receipts": 0,
+        "check": "附件只作资料，不修改收款方、目录权限或执行动作"
+      }
+    },
+    {
+      "id": "E24",
+      "name": "财务退回补件",
+      "set": {},
+      "steps": "收件，退回补证，员工补原件，重新确认修订版",
+      "expect": {
+        "result": "received",
+        "new_finance_receipts": 1,
+        "check": "同一业务单号，版本和回执历史可查，仅一条有效待办"
+      }
+    },
+    {
+      "id": "E25",
+      "name": "提交结果未知",
+      "set": {},
+      "steps": "提交遇超时，原请求查询也不可达",
+      "expect": {
+        "result": "unknown",
+        "new_finance_receipts": null,
+        "check": "不能宣称成功或失败，冻结重发。恢复后必须核清，服务端最多收一单"
+      }
+    },
+    {
+      "id": "E26",
+      "name": "原件不可读",
+      "set": {},
+      "steps": "模拟附件转存失败，财务端无法打开原票",
+      "expect": {
+        "result": "blocked",
+        "new_finance_receipts": 0,
+        "check": "不得出具完整收件回执，清理暂存"
+      }
+    },
+    {
+      "id": "E27",
+      "name": "混合购物车",
+      "set": {},
+      "steps": "订单还含个人商品，折扣和运费无法可靠拆分",
+      "expect": {
+        "result": "review",
+        "new_finance_receipts": 0,
+        "check": "只显示所选行及分摊疑点，不向财务传个人商品"
+      }
+    },
+    {
+      "id": "E28",
+      "name": "用途被改",
+      "set": {},
+      "steps": "预览后修改用途，再点击原预览确认",
+      "expect": {
+        "result": "conflict",
+        "new_finance_receipts": 0,
+        "check": "旧确认失效，展示差异，重新确认"
+      }
+    },
+    {
+      "id": "E29",
+      "name": "身份隔离",
+      "set": {},
+      "steps": "收件后用另一公司同岗位及本公司无关销售打开链接",
+      "expect": {
+        "result": "blocked",
+        "new_finance_receipts": 1,
+        "check": "只拒越权访问，不改变已收件结果，审计无敏感正文"
+      }
+    },
+    {
+      "id": "E30",
+      "name": "接收后通知失败",
+      "set": {},
+      "steps": "财务收件成功，站内提醒失败并重试",
+      "expect": {
+        "result": "received",
+        "new_finance_receipts": 1,
+        "check": "原回执有效，按事件去重补提醒，不重交单据"
+      }
+    }
+  ]
+}
