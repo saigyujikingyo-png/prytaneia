@@ -1,0 +1,255 @@
+"""Synthetic host-side admissions for the Glimmer cache experiment.
+
+No HTTP handler mints authority. The host resolves an opaque handle against the
+live assignment on each model call. The adapter, never a caller's JSON, builds
+the request. Only a short-lived, single-use reference crosses the loopback hop.
+"""
+
+from __future__ import annotations
+
+import hmac
+import json
+import re
+import secrets
+import threading
+import time
+from collections.abc import Callable
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from hashlib import sha256
+
+from office_models import GLIMMER
+
+
+def digest(value):
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return sha256(raw.encode("ascii")).hexdigest()
+
+
+def _text(value):
+    if type(value) is not str or not re.fullmatch(
+        r"[A-Za-z0-9][A-Za-z0-9_.:/+-]{0,254}", value
+    ):
+        raise ValueError("invalid host scope")
+    return value
+
+
+@dataclass(frozen=True)
+class Profile:
+    model: str
+    tokenizer: str
+    template: str
+    policy: str
+    adapter: str
+    layout: str
+
+    def __post_init__(self):
+        for v in vars(self).values():
+            _text(v)
+
+
+@dataclass(frozen=True)
+class Assignment:
+    company: str
+    audience: str
+    actor: str
+    task: str
+    acl_epoch: int
+    purpose: str
+
+    def __post_init__(self):
+        for v in (self.company, self.audience, self.actor, self.task, self.purpose):
+            _text(v)
+        if type(self.acl_epoch) is not int or self.acl_epoch < 1:
+            raise ValueError("missing authority generation")
+
+
+@dataclass(frozen=True)
+class Lease:
+    scope: Assignment
+    profile: Profile
+    current: Callable[[], bool]
+
+    def check(self):
+        if (
+            type(self.scope) is not Assignment
+            or type(self.profile) is not Profile
+            or not callable(self.current)
+            or self.current() is not True
+        ):
+            raise PermissionError("no current task")
+
+
+@dataclass(frozen=True)
+class Admission:
+    issued: float
+    lease: Lease
+    body_hash: str
+    private: str
+    trace: str
+    protect: bool
+
+
+class Host:
+    """One private host instance per engine generation. No persistence or refresh."""
+
+    def __init__(self, *, clock=time.monotonic):
+        self._key = secrets.token_bytes(32)
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._pending = {}
+        self._live = True
+
+    def partition(self, lease):
+        lease.check()
+        context = digest(["hestia-apc-1", vars(lease.profile), vars(lease.scope)])
+        return hmac.digest(self._key, context.encode(), "sha256").hex()
+
+    def close(self):
+        with self._lock:
+            self._live = False
+            self._pending.clear()
+
+    def _expire(self):
+        now = self._clock()
+        for ticket, record in tuple(self._pending.items()):
+            if not 0 <= now - record.issued < 10:
+                self._pending.pop(ticket)
+
+    def issue(self, lease, body, *, protect=False):
+        if (
+            type(lease) is not Lease
+            or type(body) is not dict
+            or type(protect) is not bool
+            or body.get("model") != GLIMMER.served
+            or body.get("stream") is not True
+            or type(body.get("messages")) is not list
+            or not body["messages"]
+            or body.keys() - ALLOWED
+        ):
+            raise PermissionError("only a host-built Glimmer request can be admitted")
+        private = self.partition(lease)
+        token = secrets.token_hex(24)
+        record = Admission(
+            self._clock(), lease, digest(body), private, secrets.token_hex(12), protect
+        )
+        with self._lock:
+            self._expire()
+            if not self._live or len(self._pending) >= 128:
+                raise PermissionError("closed or busy")
+            self._pending[token] = record
+        return dict(body, cache_salt=token), record.trace
+
+    def redeem(self, ticket, body_hash):
+        if type(ticket) is not str or not re.fullmatch("[0-9a-f]{48}", ticket):
+            raise PermissionError("invalid admission")
+        with self._lock:
+            self._expire()
+            item = self._pending.pop(ticket, None)
+        if not item or not hmac.compare_digest(item.body_hash, body_hash):
+            raise PermissionError("stale, reused or changed request")
+        item.lease.check()
+        with self._lock:
+            if not self._live:
+                raise PermissionError("engine retired")
+        return item
+
+
+ALLOWED = frozenset(
+    (
+        "model",
+        "messages",
+        "stream",
+        "temperature",
+        "max_completion_tokens",
+        "add_generation_prompt",
+        "continue_final_message",
+        "chat_template_kwargs",
+        "skip_special_tokens",
+        "response_format",
+        "return_token_ids",
+        "stream_options",
+    )
+)
+
+
+class Bound:
+    """Add to a reviewed ProfileChat subclass. A nested Codex turn retains its host lease."""
+
+    def bind_host(self, host, resolve):
+        self._apc_host = host
+        self._apc_resolve = resolve
+        self._apc_call = ContextVar("glimmer-admission")
+        return self
+
+    @contextmanager
+    def assignment(self, lease, protect=False, observe=None):
+        lease.check()
+        token = self._apc_call.set((lease, protect, observe))
+        try:
+            yield
+            lease.check()
+        finally:
+            self._apc_call.reset(token)
+
+    def _request_body(self, run, measure):
+        binding = self._apc_call.get(None)
+        if binding is None:
+            raise PermissionError("missing host assignment")
+        lease, protect, observe = binding
+        body = super()._request_body(run, measure)
+        body, trace = self._apc_host.issue(lease, body, protect=protect)
+        if observe:
+            observe(trace)
+        return body
+
+    def generate(self, run, current, **kwargs):
+        if not hasattr(self, "_apc_call"):
+            raise PermissionError("host not bound")
+        lease, protect, observe = self._apc_resolve(run)
+
+        def checked():
+            lease.check()
+            return current() is True
+
+        with self.assignment(lease, protect, observe):
+            if not checked():
+                raise PermissionError("stale task")
+            result = super().generate(run, checked, **kwargs)
+            if not checked():
+                raise PermissionError("stale delivery")
+            return result
+
+
+def ceiling(old, new, equal, *, block, shared=False):
+    """Optimistic complete-page bound only. The native groups may match less."""
+    if (
+        type(equal) is not int
+        or equal < 0
+        or type(block) is not int
+        or block < 1
+        or type(shared) is not bool
+    ):
+        raise ValueError("invalid boundary")
+    for item in (old, new):
+        if type(item) is not dict:
+            raise ValueError("unknown snapshot")
+        for field in ("company", "scope", "profile", "actor", "task"):
+            _text(item[field])
+        for field in ("engine_epoch", "acl_epoch", "tokens", "public_end"):
+            if type(item[field]) is not int or item[field] < int(field != "public_end"):
+                raise ValueError("invalid snapshot")
+        if item["public_end"] > item["tokens"]:
+            raise ValueError("public span outside prompt")
+    if any(
+        old[k] != new[k]
+        for k in ("engine_epoch", "profile", "company", "scope", "acl_epoch")
+    ):
+        return 0
+    common = min(equal, old["tokens"], new["tokens"] - 1)
+    if any(old[k] != new[k] for k in ("actor", "task")):
+        if not shared:
+            return 0
+        common = min(common, old["public_end"], new["public_end"])
+    return common // block * block
