@@ -367,6 +367,28 @@ class ReadTests(Team):
         self.assertFalse(self.app.one("SELECT 1 FROM workspaces WHERE owner='qa'"))
         self.assertEqual(self.t.calls, ["catalog", "download", "bytes"])
 
+    def test_source_withdrawal_between_lease_and_current_read(self):
+        from office_connectors import _DriveRead
+
+        run = self.file()
+        handle = self.port.offer(self.ref, run)
+        current = _DriveRead._current
+        triggered = []
+
+        def after_lease(reader):
+            if reader.lease is not None and reader.stream is not None and not triggered:
+                triggered.append(True)
+                self.app.drive.withdraw(self.feed)
+            return current(reader)
+
+        with patch.object(_DriveRead, "_current", after_lease):
+            self.api("workspace.read", 403, job=handle)
+        self.assertEqual(triggered, [True])
+        self.assertFalse(self.app.one("SELECT 1 FROM drive_parts WHERE run=?", (run,)))
+        self.assertFalse(self.app.one("SELECT 1 FROM workspaces WHERE owner='qa'"))
+        self.api("workspace.read", 404, job=handle)
+        self.assertEqual(self.t.calls, ["catalog", "download", "bytes"])
+
     def test_inventory_proof_and_source_lease_both_required(self):
         run, first = self.preview()
         desk = self.app.erp._grants[first].workspace

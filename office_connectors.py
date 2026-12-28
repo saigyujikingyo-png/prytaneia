@@ -159,14 +159,27 @@ class WeDrive:
                 fail(403, "No matching directory identity")
         with ExitStack() as stack:
             read = _DriveRead(self, stack, app, token, run, folder, feed, binding)
-            return app.drive.resume(
-                actor,
-                run,
-                reader=read,
-                reviewer=reviewer,
-                limit=limit,
-                expected_revision=expected_revision,
-            )
+            try:
+                return app.drive.resume(
+                    actor,
+                    run,
+                    reader=read,
+                    reviewer=reviewer,
+                    limit=limit,
+                    expected_revision=expected_revision,
+                )
+            except Rejected as exc:
+                # The owner can revoke the feed between the last lease check and
+                # loading the next chunk. Only this admitted call knows the feed.
+                # Keep hidden resources and later attempts indistinguishable.
+                if exc.status == 404:
+                    with app.cv:
+                        if app.one(
+                            "SELECT 1 FROM drive_feeds WHERE id=? AND revoked IS NOT NULL",
+                            (feed["id"],),
+                        ):
+                            fail(403, "Source no longer authorized")
+                raise
 
 
 class _DriveRead:
