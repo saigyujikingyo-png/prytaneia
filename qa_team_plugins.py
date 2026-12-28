@@ -138,6 +138,20 @@ class Directory:
                     True,
                 )
         self._unique()
+        # These fixtures independently model verified direct conversations.
+        # Having a directory entry or an ERP link alone is insufficient.
+        from office_reminders import DirectChat
+
+        self.chats = {
+            actor: DirectChat(member, BOT, "single", 1, member.expires, True)
+            for actor in ("qa", "clerk", "planner", "editor", "buyer", "lead")
+            if (member := self.members.get(actor)) is not None
+        }
+
+    def chat(self, actor):
+        if not self.online:
+            raise OSError("Synthetic provider offline")
+        return self.chats.get(actor)
 
     def _unique(self):
         for rows, field in (
@@ -149,36 +163,55 @@ class Directory:
             if len(set(ids)) != len(ids):
                 fail(403)
 
+    def recipient(self, actor):
+        """Local corporate identity only. No chat ID supplied by the desk."""
+        if not self.online:
+            raise OSError("Synthetic provider offline")
+        member = self.members.get(actor)
+        if (
+            actor not in TEAM
+            or type(member) is not Member
+            or member.user != (OWNER if actor == "qa" else "sample-" + actor)
+            or member.person != actor
+            or member.issuer != self.directory
+            or member.tenant != self.tenant
+            or member.verified is not True
+            or any(
+                type(row) is not Member
+                or type(row.user) is not str
+                or (key != actor and row.user.casefold() == member.user.casefold())
+                for key, row in self.members.items()
+            )
+        ):
+            fail(403)
+        return member
+
     def inspect(self, session):
         if not self.online:
             raise OSError("Synthetic provider offline")
         self._unique()
         return self.members.get(session.person), self.employees.get(session.person)
 
-    def assignment(self):
-        """Issue a fresh capture permit for the same synthetic member used by ERP."""
+    def assignment(self, actor="qa"):
+        """A verified chat can ask for today's desk. Only the fixture custodian can deposit."""
         from office_wecom import Assignment
+        from office_reminders import verified_chat
 
-        current = self.members["qa"]
+        with self.a.cv:
+            chat = verified_chat(self, actor, BOT, self.a.now())
+            state = self.a.staff.state(actor)
+            if not state or not state["active"]:
+                fail(403)
 
         def check():
-            self._unique()
-            return (
-                current == self.members.get("qa")
-                and current.user == OWNER
-                and current.tenant == self.tenant
-                and current.issuer == self.directory
-                and current.person == "qa"
-                and current.verified is True
-                and self.online
-            )
+            return chat == verified_chat(self, actor, BOT, self.a.now())
 
         return Assignment(
-            "qa",
-            current.project,
-            self.a.staff.state("qa")["revision"],
-            min(current.expires, int(self.a.now()) + 300),
-            True,
+            actor,
+            chat.member.project,
+            state["revision"],
+            min(chat.expires, chat.member.expires, int(self.a.now()) + 300),
+            actor == "qa",
             check,
         )
 
@@ -209,7 +242,14 @@ class Directory:
 
         transport._ws = SimpleNamespace(open=True, send=send)
         channel = bot(self.a)
-        channel.bindings = {OWNER: self.assignment()}
+        channel.bindings = {}
+        for actor in TEAM:
+            try:
+                with self.a.cv:
+                    assignment = self.assignment(actor)
+                    channel.bindings[self.recipient(actor).user] = assignment
+            except (Rejected, OSError):
+                continue
         channel.bind(client)
         for frame in frames:
             transport._handle_frame(frame)

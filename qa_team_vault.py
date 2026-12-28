@@ -82,6 +82,7 @@ class Vault:
     root: Path
     lab: LabServer
     profiles: Path
+    central: object = None
 
 
 def _verify(path, resume):
@@ -117,6 +118,7 @@ def vault(
     plugin_manifest=None,
     public_web=False,
     tone_preview=False,
+    central_inbox=False,
     exercise_port=None,
     disabled=(),
     samples=False,
@@ -194,7 +196,10 @@ def vault(
             thread = threading.Thread(target=server.serve_forever, args=(0.05,))
             thread.start()
             try:
-                yield Vault(a, root, server, profiles)
+                from qa_central_wecom import simulated
+
+                with simulated(a, owner, central_inbox) as central:
+                    yield Vault(a, root, server, profiles, central)
             finally:
                 server.shutdown()
                 thread.join(5)
@@ -240,6 +245,11 @@ def main():
 
     arguments(parser)
     parser.add_argument("--tone-preview", action="store_true")
+    parser.add_argument(
+        "--central-inbox",
+        action="store_true",
+        help="Only simulate central reminders in memory with the installed connectors",
+    )
     parser.add_argument("--samples", action="store_true")
     parser.add_argument("--export", type=Path)
     parser.add_argument("--backup-to", type=Path)
@@ -258,6 +268,7 @@ def main():
         plugin_manifest=options.plugin_manifest,
         public_web=options.public_web,
         tone_preview=options.tone_preview,
+        central_inbox=options.central_inbox,
         exercise_port=options.exercise_glimmer_port,
         disabled=options.disable_plugin,
         port=options.port,

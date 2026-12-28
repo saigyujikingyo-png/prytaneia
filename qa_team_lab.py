@@ -58,6 +58,7 @@ def laboratory(
     plugin_manifest=None,
     public_web=False,
     tone_preview=False,
+    central_inbox=False,
     exercise_port=None,
     disabled=(),
 ):
@@ -118,7 +119,11 @@ def laboratory(
                             cert=cert,
                         ),
                     )
-                yield f
+                from qa_central_wecom import simulated
+
+                with simulated(f.a, owner, central_inbox) as central:
+                    f.central = central
+                    yield f
             finally:
                 server.shutdown()
                 thread.join(5)
@@ -132,6 +137,11 @@ def main():
 
     arguments(parser)
     parser.add_argument("--tone-preview", action="store_true")
+    parser.add_argument(
+        "--central-inbox",
+        action="store_true",
+        help="Only simulate central reminders in memory with the installed connectors",
+    )
     parser.add_argument("--port", default=0, type=int)
     options = parser.parse_args()
     stop = threading.Event()
@@ -144,6 +154,7 @@ def main():
         plugin_manifest=options.plugin_manifest,
         public_web=options.public_web,
         tone_preview=options.tone_preview,
+        central_inbox=options.central_inbox,
         exercise_port=options.exercise_glimmer_port,
         disabled=options.disable_plugin,
     ):

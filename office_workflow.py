@@ -16,7 +16,7 @@ def active(a, actor):
     return bool(monitor and actor in monitor.actors)
 
 
-def visible(a, actor):
+def visible(a, actor, *, shared_only=False):
     if not active(a, actor):
         return dict(matters=[], limited=False, routines=[])
     cases, limited = discover(a, actor)
@@ -35,7 +35,11 @@ def visible(a, actor):
         if remaining < 0:
             cases, limited = cases[:index], True
             break
-    board = dict(matters=cases, limited=limited, routines=personal(a, actor))
+    board = dict(
+        matters=cases,
+        limited=limited,
+        routines=[] if shared_only else personal(a, actor),
+    )
     if memory or constrained:
         available = BOARD_BYTES - len(encode(cases).encode()) - 128
         for i, record in enumerate(memory):
@@ -44,7 +48,7 @@ def visible(a, actor):
                 memory, constrained = memory[:i], True
                 break
         board["memory"] = dict(records=memory, limited=constrained)
-        hints = precedents(memory)
+        hints = [] if shared_only else precedents(memory)
         if hints and len(encode(hints).encode()) + 24 <= available:
             board["memory"]["examples"] = hints
     return board
