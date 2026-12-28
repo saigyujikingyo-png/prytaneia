@@ -156,6 +156,8 @@ class Stream:
             self.stop = item.get("finish_reason")
         if event.get("usage") is not None:
             require(self.stop, "premature usage")
+            details = event["usage"].get("prompt_tokens_details") or {}
+            self.cached = details.get("cached_tokens")
             self.usage = _count(
                 event["usage"], "prompt_tokens", "completion_tokens", self.cap
             )
@@ -422,6 +424,13 @@ def request(
                         outcome.update(state="aborted", first_ns=stream.first)
                         return outcome, None, None
                 outcome.update(stream.result())
+                if path == CHAT and "cache_salt" in body:
+                    n = stream.cached
+                    require(
+                        type(n) is int and 0 <= n < stream.usage["prompt"],
+                        "cache meter",
+                    )
+                    outcome["cached"] = n
                 outcome.setdefault("elapsed_ns", time.monotonic_ns() - base)
                 if tokenizer is not None:
                     # Separately labelled, re-encoded text excludes channel markers

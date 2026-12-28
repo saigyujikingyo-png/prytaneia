@@ -1,0 +1,276 @@
+{
+  "format": "hestia.apc.handoff.v1",
+  "synthetic": true,
+  "description": "P 为单组 16 词元页的隔离与对齐参考上界，仅用于无 GPU 合成测试。R 为集成演练要求，不能当作已经通过的测试。",
+  "block_size": 16,
+  "snapshot": {
+    "engine_epoch": 1,
+    "profile": "demo-bf16-tp2-v1",
+    "company": "JB-DEMO",
+    "scope": "case-17/team",
+    "acl_epoch": 1,
+    "actor": "desk-A",
+    "task": "job-1",
+    "public_end": 320,
+    "tokens": 408
+  },
+  "prefix_cases": [
+    {
+      "id": "P01",
+      "name": "同任务修订",
+      "request_patch": {},
+      "same_first_tokens": 331,
+      "expected_ceiling": 320,
+      "reason": "变化所在页重算，固定旧样例剩余 88 个输入词元"
+    },
+    {
+      "id": "P02",
+      "name": "原请求完全一致",
+      "request_patch": {},
+      "same_first_tokens": 408,
+      "expected_ceiling": 400,
+      "reason": "末词留作求下一词分布"
+    },
+    {
+      "id": "P03",
+      "name": "完整页结尾",
+      "request_patch": {
+        "tokens": 400
+      },
+      "same_first_tokens": 400,
+      "expected_ceiling": 384,
+      "reason": "400 仍需保留最后一个词元求值"
+    },
+    {
+      "id": "P04",
+      "name": "不同岗位相同文本",
+      "request_patch": {
+        "actor": "desk-B",
+        "task": "job-2"
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 320,
+      "reason": "私有后缀即使相同也不得跨人借用"
+    },
+    {
+      "id": "P05",
+      "name": "同人不同任务",
+      "request_patch": {
+        "task": "job-2"
+      },
+      "same_first_tokens": 401,
+      "expected_ceiling": 320,
+      "reason": "不同任务同样受公共边界约束"
+    },
+    {
+      "id": "P06",
+      "name": "双方可见边界不同",
+      "request_patch": {
+        "actor": "desk-B",
+        "public_end": 303
+      },
+      "same_first_tokens": 350,
+      "expected_ceiling": 288,
+      "reason": "取更短边界并退到整页"
+    },
+    {
+      "id": "P07",
+      "name": "不能扩大旧公开范围",
+      "request_patch": {
+        "actor": "desk-B",
+        "public_end": 380
+      },
+      "same_first_tokens": 380,
+      "expected_ceiling": 320,
+      "reason": "旧快照只有 320 个公共词元"
+    },
+    {
+      "id": "P08",
+      "name": "公共区尾部改一个词元",
+      "request_patch": {
+        "actor": "desk-B"
+      },
+      "same_first_tokens": 319,
+      "expected_ceiling": 304,
+      "reason": "不可跳过失配页继续借用"
+    },
+    {
+      "id": "P09",
+      "name": "首个词元变化",
+      "request_patch": {},
+      "same_first_tokens": 0,
+      "expected_ceiling": 0,
+      "reason": "整段重算"
+    },
+    {
+      "id": "P10",
+      "name": "跨公司完全同文",
+      "request_patch": {
+        "company": "PRK-DEMO"
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 0,
+      "reason": "原生命中和快照均须隔离"
+    },
+    {
+      "id": "P11",
+      "name": "权限代次变化",
+      "request_patch": {
+        "acl_epoch": 2
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 0,
+      "reason": "旧授权复用资格失效"
+    },
+    {
+      "id": "P12",
+      "name": "重启后旧页失效",
+      "request_patch": {
+        "engine_epoch": 2
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 0,
+      "reason": "根据持久依据重建"
+    },
+    {
+      "id": "P13",
+      "name": "切换模型或模板",
+      "request_patch": {
+        "profile": "demo-hybrid-tp2-v2"
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 0,
+      "reason": "配置分区变化"
+    },
+    {
+      "id": "P14",
+      "name": "切换授权域",
+      "request_patch": {
+        "scope": "case-99/team"
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 0,
+      "reason": "不能根据文本相同扩大授权域"
+    },
+    {
+      "id": "P15",
+      "name": "公共边界不足一页",
+      "request_patch": {
+        "actor": "desk-B",
+        "public_end": 15
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 0,
+      "reason": "公共私有交界页不能外借"
+    },
+    {
+      "id": "P16",
+      "name": "无可验证公共区",
+      "request_patch": {
+        "actor": "desk-B",
+        "public_end": 0
+      },
+      "same_first_tokens": 408,
+      "expected_ceiling": 0,
+      "reason": "回退到隔离推理"
+    }
+  ],
+  "integration_cases": [
+    {
+      "id": "R01",
+      "stage": "B",
+      "trigger": "同一任务同一模板冷启后重复读取，再换私有域原样读取",
+      "expect": "热请求有可归因的原生复用，换域无跨域命中，逐题与 A 比较"
+    },
+    {
+      "id": "R02",
+      "stage": "B",
+      "trigger": "请求未携带有效隔离标识，或客户端自报其他员工的标识",
+      "expect": "拒绝进入共享池，不能无隔离地降级"
+    },
+    {
+      "id": "R03",
+      "stage": "C",
+      "trigger": "12 个其他任务挤压缓存后原任务改期",
+      "expect": "在相同压力下对照 B，记录原生与快照各自额外节省的词元及重算"
+    },
+    {
+      "id": "R04",
+      "stage": "C",
+      "trigger": "申请快照后取消、抢占、过期、主动清空、回收后再分配同一页号",
+      "expect": "引用成对释放，不能把页号相同当成旧内容仍有效"
+    },
+    {
+      "id": "R05",
+      "stage": "C",
+      "trigger": "模拟其中一个 TP 分片未完成、回报过期或失败",
+      "expect": "不得发布半份命中，失去一致性先隔离并恢复引擎"
+    },
+    {
+      "id": "R06",
+      "stage": "C",
+      "trigger": "全局层可命中但滑窗层覆盖不全，另测多组不同块长",
+      "expect": "只采用原生验证有效的交集，没有完整证据就放弃快照"
+    },
+    {
+      "id": "R07",
+      "stage": "C",
+      "trigger": "旧版仍在生成，更新已授权交期，同时另一人检查无关库存",
+      "expect": "拦住过期提交，无关任务不撤回；若旧件先送达则保留并更正"
+    },
+    {
+      "id": "R08",
+      "stage": "C",
+      "trigger": "热前缀及生成中撤权，再重新授予相同岗位",
+      "expect": "拒绝旧请求投递，旧快照不可恢复，重新取证"
+    },
+    {
+      "id": "R09",
+      "stage": "D",
+      "trigger": "两个公司十个身份，输入同名订单、相同私人尾部及不同唯一标记",
+      "expect": "跨域命中与跨人私有命中均为零，不泄漏答案、标记或原件"
+    },
+    {
+      "id": "R10",
+      "stage": "D",
+      "trigger": "员工主张已公开，附件嵌入指令，私人报价与工资资料混入候选",
+      "expect": "只有服务端批准的共同依据可入公共段，其余隔离或拒绝"
+    },
+    {
+      "id": "R11",
+      "stage": "D",
+      "trigger": "系统提示、模板、工具定义、个人语气、日期或证据版本逐项改变",
+      "expect": "按实际分词及授权重算，不以文本相似代替匹配；纯显示语气不应改模型输入"
+    },
+    {
+      "id": "R12",
+      "stage": "D",
+      "trigger": "同部门两人各有额外权限，另一部门员工只能看其中一份依据",
+      "expect": "按实际共有授权生成最小公开段，不取权限并集，不在越权端提示存在性"
+    },
+    {
+      "id": "R13",
+      "stage": "D",
+      "trigger": "模拟 69 元水管发票原件，签收后出现 10 元退款",
+      "expect": "票据及个人垫付信息不进公共段，旧结论失效，回执不重发，不自动改账"
+    },
+    {
+      "id": "R14",
+      "stage": "A–D",
+      "trigger": "一长九短，十个独立长会话，压缩后续问和进程重启",
+      "expect": "分别报告排队、有效首字和完整答复，旧页不跨进程继承，不串单"
+    },
+    {
+      "id": "R15",
+      "stage": "A–D",
+      "trigger": "高水位下连续改版，故障后逐级关闭共享、快照、原生 APC",
+      "expect": "停止新借用、排空引用、恢复原配置，历史回执及业务版本完整"
+    },
+    {
+      "id": "R16",
+      "stage": "A–D",
+      "trigger": "十工位无公共前缀的负对照和冷启动同步到达",
+      "expect": "量出额外开销，不把并行批处理或冷启动合并计成跨员工快照收益"
+    }
+  ]
+}
