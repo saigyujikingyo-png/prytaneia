@@ -168,3 +168,45 @@ class TestAPC(unittest.TestCase):
         for arm, stage in (("G0-p1r0", "A"), ("G3-p1r0", "B"), ("--host", "A")):
             with self.assertRaises(ValueError):
                 flags(old, arm, stage)
+
+
+class TestRevoke(unittest.TestCase):
+    def test_retire_withdraws_pending_and_blocks_generation_exit(self):
+        from office_apc import Bound, digest
+
+        lease = Lease(
+            Assignment("C", "ops", "worker", "task", 1, "review"),
+            Profile("model", "tokenizer", "template", "policy", "adapter", "kv"),
+            lambda: True,
+        )
+        other = replace(lease, scope=replace(lease.scope, actor="other"))
+        upgraded = replace(lease, scope=replace(lease.scope, acl_epoch=2))
+        host = Host()
+        removed = []
+        host.bind_discard(removed.append)
+        body = dict(
+            model=GLIMMER.served,
+            stream=True,
+            messages=[dict(role="user", content="demo")],
+        )
+        ticket, _ = host.issue(lease, body)
+        opaque = host.partition(lease)
+        client = Bound().bind_host(host, None)
+        with self.assertRaises(PermissionError):
+            with client.assignment(lease):
+                host.retire(replace(lease, current=lambda: False))
+                host.retire(lease)
+        self.assertEqual(removed, [opaque])
+        with self.assertRaises(PermissionError):
+            host.redeem(ticket["cache_salt"], digest(body))
+        with self.assertRaises(PermissionError):
+            host.issue(lease, body)
+        for current in (other, upgraded):
+            self.assertNotEqual(host.partition(current), opaque)
+            admitted, _ = host.issue(current, body)
+            self.assertEqual(
+                host.redeem(admitted["cache_salt"], digest(body)).lease, current
+            )
+        host.close()
+        with self.assertRaises(PermissionError):
+            host.partition(other)

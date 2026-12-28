@@ -156,6 +156,8 @@ class Bench:
 
     def paired(self, rounds=30, *, widths=(1, 2, 4, 8, 10)):
         """Always pair a new task and an immediate repeat. All desks receive the same text."""
+        launch = json.loads((self.out / "launch.json").read_bytes())
+        protect = launch["stage"] == "C"
         root = self.out / "pairs"
         root.mkdir(mode=0o700)
         order = [(i, w) for i in range(rounds) for w in widths]
@@ -179,7 +181,12 @@ class Bench:
                 jobs = [(self.lease(name, i), {"body": body}) for i in range(width)]
                 for visit in ("cold", "warm"):
                     rows = self.wave(
-                        pool, sink, [round_no, width, visit], jobs, score=assess
+                        pool,
+                        sink,
+                        [round_no, width, visit],
+                        jobs,
+                        score=assess,
+                        protect=protect and visit == "cold",
                     )
                     require(all(x["ok"] for x in rows), "wrong synthetic value")
                     if visit == "warm" and self.host:

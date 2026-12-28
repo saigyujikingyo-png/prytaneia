@@ -100,11 +100,49 @@ class Host:
         self._lock = threading.Lock()
         self._pending = {}
         self._live = True
+        self._revoked = set()
+        self._discard = None
 
-    def partition(self, lease):
-        lease.check()
+    def bind_discard(self, release):
+        with self._lock:
+            if self._discard is not None or not callable(release):
+                raise PermissionError("one scheduler per engine")
+            self._discard = release
+
+    def _derive(self, lease):
+        if (
+            type(lease) is not Lease
+            or type(lease.scope) is not Assignment
+            or type(lease.profile) is not Profile
+        ):
+            raise PermissionError("missing host assignment")
         context = digest(["hestia-apc-1", vars(lease.profile), vars(lease.scope)])
         return hmac.digest(self._key, context.encode(), "sha256").hex()
+
+    def retire(self, lease):
+        # Revoke even when the old assignment can no longer be resolved.
+        private = self._derive(lease)
+        with self._lock:
+            if not self._live or private in self._revoked:
+                return
+            self._revoked.add(private)
+            for token, item in tuple(self._pending.items()):
+                if item.private == private:
+                    del self._pending[token]
+            discard = self._discard
+        if discard:
+            discard(private)
+
+    def ensure(self, private):
+        with self._lock:
+            if not self._live or private in self._revoked:
+                raise PermissionError("retired scope")
+
+    def partition(self, lease):
+        private = self._derive(lease)
+        lease.check()
+        self.ensure(private)
+        return private
 
     def close(self):
         with self._lock:
@@ -136,7 +174,7 @@ class Host:
         )
         with self._lock:
             self._expire()
-            if not self._live or len(self._pending) >= 128:
+            if not self._live or private in self._revoked or len(self._pending) >= 128:
                 raise PermissionError("closed or busy")
             self._pending[token] = record
         return dict(body, cache_salt=token), record.trace
@@ -150,9 +188,7 @@ class Host:
         if not item or not hmac.compare_digest(item.body_hash, body_hash):
             raise PermissionError("stale, reused or changed request")
         item.lease.check()
-        with self._lock:
-            if not self._live:
-                raise PermissionError("engine retired")
+        self.ensure(item.private)
         return item
 
 
@@ -185,11 +221,12 @@ class Bound:
 
     @contextmanager
     def assignment(self, lease, protect=False, observe=None):
-        lease.check()
+        private = self._apc_host.partition(lease)
         token = self._apc_call.set((lease, protect, observe))
         try:
             yield
             lease.check()
+            self._apc_host.ensure(private)
         finally:
             self._apc_call.reset(token)
 
@@ -209,8 +246,11 @@ class Bound:
             raise PermissionError("host not bound")
         lease, protect, observe = self._apc_resolve(run)
 
+        private = self._apc_host.partition(lease)
+
         def checked():
             lease.check()
+            self._apc_host.ensure(private)
             return current() is True
 
         with self.assignment(lease, protect, observe):

@@ -125,6 +125,26 @@ def run_sealed(port):
     for name in args.action.split(","):
         if name == "smoke":
             continue
+        elif name == "life":
+            from qa_apc_lifetime import life
+
+            life(b)
+        elif name == "contest":
+            from qa_apc_handoff import contest
+
+            contest(b)
+        elif name == "handoff":
+            from qa_apc_handoff import handoff
+
+            handoff(b)
+        elif name == "repeated":
+            from qa_apc_diagnose import repeated
+
+            repeated(b)
+        elif name == "diagnose":
+            from qa_apc_diagnose import diagnose
+
+            diagnose(b)
         elif name == "panels":
             b.panels()
         elif name == "pairs":
@@ -136,6 +156,7 @@ def run_sealed(port):
 
 
 def serve():
+    os.environ["HESTIA_QA_CONTEST"] = "1" if args.action == "contest" else "0"
     g = stats()
     if not idle(g):
         raise SystemExit("compute pair busy, no GPU allocation")

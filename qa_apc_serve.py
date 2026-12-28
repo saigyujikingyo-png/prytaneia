@@ -17,6 +17,12 @@ from office_models import GLIMMER, GLIMMER_ENGINE, prepare
 from qa_glimmer_tp2_matrix import plan
 
 LOCK = {
+    "v1/worker/extensible_kv_cache.py": "6f8ea710cb0ba3a86a54866ffdd1b7d07dab9cf0bc6f27a0aae7f384b231c629",
+    "v1/engine/core.py": "5fffbe5628313c86f9bf80449c1fb2036e27c82e8caecbe18166031a8a1de12d",
+    "v1/core/kv_cache_coordinator.py": "6f6f4fa8e89c84a1679d6e9e1a6bd3ad8c435bdc66c5ef9a2924009ed994fff2",
+    "v1/core/single_type_kv_cache_manager.py": "4c4ce45849549aee47f3073abdcba4c54aaf0cbcbc61f68e03a43a5f72dab0a0",
+    "v1/core/sched/output.py": "c195013a5b379ad7910f5a6010c5462e41ba000b226396f59b391e2b974e0f09",
+    "v1/worker/gpu_worker.py": "ee16d10bfb7c02b6a06b72f3d474335c8408e4da2422374f8840ff5525308d81",
     "v1/core/sched/scheduler.py": "9a9dd328c0118def68e4da08216796d3f0da2f2f116b9b1e4a21987e41fca3b2",
     "v1/core/kv_cache_manager.py": "7d9a91a5c6c9a47ec9428f251b547b42459c12cba6f5223b3a269c69ec1862f6",
     "v1/core/kv_cache_utils.py": "9b2b1974bb8bd8b34b522e5a29b20d10e1d49110c12e105c3d107980e2f02d38",
@@ -39,7 +45,8 @@ def treatment(arm, stage):
     rows = [r for r in plan() if r["id"] == arm + "-c10"]
     if (
         len(rows) != 1
-        or stage not in ("A", "B")
+        or stage not in ("A", "B", "C")
+        or (stage == "C" and arm != "G0-p1r0")
         or rows[0]["prefix_caching"] != (stage != "A")
     ):
         raise ValueError("unqualified control")
@@ -67,6 +74,8 @@ def flags(base, arm, stage):
             "--scheduler-cls",
             "qa_apc_scheduler.LabScheduler",
         ]
+    if stage == "C":
+        argv += ["--worker-cls", "qa_apc_worker.QualifiedGPU"]
     return argv
 
 
@@ -89,6 +98,10 @@ def main():
     verify()
     checked, base = prepare(args.weights, args.port, GLIMMER.key)
     argv = flags(base, args.arm, args.stage)
+    if os.environ.get("HESTIA_QA_CONTEST") == "1":
+        if args.stage not in ("B", "C") or args.arm != "G0-p1r0":
+            raise ValueError("unsupported arena")
+        argv += ["--num-gpu-blocks-override", "1024"]
     print(
         json.dumps(
             dict(
@@ -114,6 +127,7 @@ def main():
         NCCL_SOCKET_IFNAME="lo",
         NCCL_IB_DISABLE="1",
         HESTIA_QA_STAGE=args.stage,
+        HESTIA_QA_INSTANCE=os.urandom(16).hex(),
     )
     sys.argv = [argv[4], *argv[5:]]
     from vllm.entrypoints.launchers.api_server.entry import main as start

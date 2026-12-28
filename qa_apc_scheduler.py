@@ -6,7 +6,19 @@ import re
 import time
 from hashlib import sha256
 
-from vllm.v1.core.kv_cache_utils import BlockHash
+from vllm.v1.core.kv_cache_utils import BlockHash, make_block_hash_with_group_id
+from vllm.v1.request import RequestStatus
+from qa_apc_hold import (
+    STRIDE,
+    Holds,
+    ShardError,
+    checked_layout,
+    shard_file,
+    seal,
+    attest,
+    folder,
+    signature,
+)
 from vllm.v1.core.sched.async_scheduler import AsyncScheduler
 
 
@@ -29,6 +41,10 @@ def private_outputs(req):
         ]
 
     req._block_hasher = continuation
+
+
+def revoked(scope):
+    return (folder() / ("discard-" + signature(["discard", scope]))).exists()
 
 
 class LabScheduler(AsyncScheduler):
@@ -82,6 +98,27 @@ class LabScheduler(AsyncScheduler):
                 )
             ],
         )
+        self.holds = None
+        if os.environ.get("HESTIA_QA_STAGE") == "C":
+            signatures = [
+                (type(a).__name__, getattr(a, "num_retained_tokens", None))
+                for a in m.coordinator.single_type_managers
+            ]
+            if (
+                not checked_layout(c)
+                or m.coordinator.enable_partial_hash_hits
+                or self.defer_block_free
+                or self.block_size != STRIDE
+                or self.hash_size != STRIDE
+                or self.cache_config.cache_dtype != "bfloat16"
+                or signatures
+                != [("SlidingWindowManager", 2047)] * 3
+                + [("FullAttentionManager", None)]
+            ):
+                raise ShardError("unsupported Glimmer TP2 layout")
+            self.holds = Holds(m.block_pool, c.num_blocks, self.log)
+            self.alloc = m.allocate_slots
+            m.allocate_slots = self.allocate
         if self.probe:
             self.original = m.get_computed_blocks
             m.get_computed_blocks = self.lookup
@@ -118,3 +155,120 @@ class LabScheduler(AsyncScheduler):
             groups=[sum(not b.is_null for b in group) for group in blocks.blocks],
         )
         return blocks, hit, junction
+
+    def allocate(
+        self, request, num_new_tokens, num_new_computed_tokens=0, *args, **kwargs
+    ):
+        # Give a full incoming prompt priority and keep slack for active decodes.
+        # Do not drop a hit between lookup and allocation. Native slots first.
+        result = self.alloc(
+            request, num_new_tokens, num_new_computed_tokens, *args, **kwargs
+        )
+        if result is not None and request.cache_salt in self.holds.held:
+            groups = self.kv_cache_manager.get_blocks(request.request_id).blocks
+            self.holds.handoff(
+                request.cache_salt,
+                request.prompt_token_ids,
+                groups,
+                num_new_computed_tokens,
+                _trace(request),
+            )
+        return result
+
+    def schedule(self, *args, **kwargs):
+        if self.holds:
+            # Deadline is observed in the scheduler thread, before any new
+            # allocations. No background thread touches the native free list.
+            self.holds.reclaim(revoked)
+            self.holds.reserve(
+                4
+                * (
+                    self.max_num_scheduled_tokens // STRIDE
+                    + 2 * self.max_num_running_reqs
+                )
+            )
+        return super().schedule(*args, **kwargs)
+
+    def _free_request_blocks(self, request):
+        if self.holds and _trace(request).startswith("h"):
+            self.complete(request)
+        return super()._free_request_blocks(request)
+
+    def complete(self, request):
+        tag = _trace(request)
+        paths = [shard_file(tag, r) for r in (0, 1)]
+        tokens = request.prompt_token_ids
+        count = (len(tokens) - 1) // STRIDE
+        try:
+            if (
+                revoked(request.cache_salt)
+                or request.status != RequestStatus.FINISHED_STOPPED
+                or request.num_preemptions
+                or request.num_nans_in_logits
+                or request.num_computed_tokens < len(tokens)
+                or not self._request_blocks_can_be_freed(request)
+                or not count
+                or 4 * count > self.holds.limit
+            ):
+                self.log(
+                    "skip", trace=tag, reason="ineligible", status=request.status.name
+                )
+                return
+            if not any(f.exists() for f in paths):
+                self.log("skip", trace=tag, reason="no_complete_prefill")
+                return
+            m = self.kv_cache_manager
+            groups = [g[:count] for g in m.get_blocks(request.request_id).blocks]
+            if any(len(g) != count or any(b.is_null for b in g) for g in groups):
+                self.log("skip", trace=tag, reason="sliding_eviction")
+                return
+            ids = [[b.block_id for b in g] for g in groups]
+            try:
+                proof = attest(
+                    [json.loads(f.read_bytes()) for f in paths],
+                    seal(request.request_id, tokens, ids),
+                    self.holds.pages,
+                )
+            except Exception as exc:
+                self.holds.flush("quarantine")
+                raise ShardError("invalid or missing rank receipt") from exc
+            pool = m.block_pool
+            for group, blocks in enumerate(groups):
+                for idx, b in enumerate(blocks):
+                    key = make_block_hash_with_group_id(
+                        request.block_hashes[idx], group
+                    )
+                    if (
+                        b.block_hash != key
+                        or b.block_hash_num_tokens != (idx + 1) * STRIDE
+                        or not pool.cached_block_hash_to_block.contain(key, b.block_id)
+                    ):
+                        raise ShardError("native complete page mismatch")
+            self.holds.capture(
+                request.cache_salt,
+                tokens[: count * STRIDE],
+                [b for g in groups for b in g],
+                proof,
+                tag,
+            )
+        finally:
+            for f in paths:
+                f.unlink(missing_ok=True)
+
+    def _preempt_request(self, *args, **kwargs):
+        if self.holds:
+            self.holds.flush("preemption")
+        return super()._preempt_request(*args, **kwargs)
+
+    def reset_prefix_cache(self, *args, **kwargs):
+        if self.holds:
+            self.holds.flush("reset")
+        return super().reset_prefix_cache(*args, **kwargs)
+
+    def shutdown(self):
+        if self.holds:
+            self.holds.flush("shutdown")
+            if self.holds.owners:
+                raise ShardError("unreleased handoff")
+            self.log("drain", held=0, peak=self.holds.peak)
+        return super().shutdown()

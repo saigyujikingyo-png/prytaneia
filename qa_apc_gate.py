@@ -36,6 +36,13 @@ def approvals(host, path):
         request_queue_size = 128
         daemon_threads = True
 
+    # Private, per-engine scratch directory. Only a one-way lookup tag for a
+    # retired domain is retained until engine exit. Native references are
+    # released on the scheduler thread before another allocation.
+    def discard(private):
+        (path.parent / ("discard-" + digest(["discard", private]))).touch(mode=0o600)
+
+    host.bind_discard(discard)
     with Admissions(str(path), Handler) as server:
         os.chmod(path, 0o600)
         worker = threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True)
