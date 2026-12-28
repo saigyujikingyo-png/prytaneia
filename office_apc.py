@@ -70,6 +70,7 @@ class Lease:
     scope: Assignment
     profile: Profile
     current: Callable[[], bool]
+    shared: object | None = None
 
     def check(self):
         if (
@@ -79,6 +80,8 @@ class Lease:
             or self.current() is not True
         ):
             raise PermissionError("no current task")
+        if self.shared is not None and self.shared.authorized() is not True:
+            raise PermissionError("expired publication")
 
 
 @dataclass(frozen=True)
@@ -89,6 +92,7 @@ class Admission:
     private: str
     trace: str
     protect: bool
+    public: str | None = None
 
 
 class Host:
@@ -101,7 +105,21 @@ class Host:
         self._pending = {}
         self._live = True
         self._revoked = set()
+        self._branches = {}
         self._discard = None
+        self._editions = None
+
+    def bind_public(self, editions):
+        from office_apc_public import Editions
+
+        with self._lock:
+            if (
+                type(editions) is not Editions
+                or self._editions is not None
+                or not self._live
+            ):
+                raise PermissionError("one publisher per generation")
+            self._editions = editions
 
     def bind_discard(self, release):
         with self._lock:
@@ -109,29 +127,35 @@ class Host:
                 raise PermissionError("one scheduler per engine")
             self._discard = release
 
-    def _derive(self, lease):
+    def _derive(self, lease, *, root=False):
         if (
             type(lease) is not Lease
             or type(lease.scope) is not Assignment
             or type(lease.profile) is not Profile
         ):
             raise PermissionError("missing host assignment")
-        context = digest(["hestia-apc-1", vars(lease.profile), vars(lease.scope)])
+        fields = ["hestia-apc-1", vars(lease.profile), vars(lease.scope)]
+        if not root and lease.shared is not None:
+            fields.append(lease.shared.domain)
+        context = digest(fields)
         return hmac.digest(self._key, context.encode(), "sha256").hex()
 
     def retire(self, lease):
         # Revoke even when the old assignment can no longer be resolved.
-        private = self._derive(lease)
+        root = self._derive(lease, root=True)
         with self._lock:
-            if not self._live or private in self._revoked:
+            if not self._live or root in self._revoked:
                 return
-            self._revoked.add(private)
+            affected = self._branches.pop(root, set())
+            affected.add(root)
+            self._revoked.update(affected)
             for token, item in tuple(self._pending.items()):
-                if item.private == private:
+                if item.private in affected:
                     del self._pending[token]
             discard = self._discard
         if discard:
-            discard(private)
+            for private in sorted(affected):
+                discard(private)
 
     def ensure(self, private):
         with self._lock:
@@ -139,10 +163,19 @@ class Host:
                 raise PermissionError("retired scope")
 
     def partition(self, lease):
+        if type(lease) is Lease and lease.shared is not None:
+            if self._editions is None:
+                raise PermissionError("public sharing disabled")
+            self._editions.check(lease, lease.shared.body)
         private = self._derive(lease)
         lease.check()
-        self.ensure(private)
-        return private
+        root = self._derive(lease, root=True)
+        with self._lock:
+            if not self._live or root in self._revoked or private in self._revoked:
+                raise PermissionError("retired assignment")
+            if private != root:
+                self._branches.setdefault(root, set()).add(private)
+            return private
 
     def close(self):
         with self._lock:
@@ -168,9 +201,22 @@ class Host:
         ):
             raise PermissionError("only a host-built Glimmer request can be admitted")
         private = self.partition(lease)
+        public = None
+        body_hash = digest(body)
+        if lease.shared is not None:
+            self._editions.check(lease, body_hash)
+            public = hmac.digest(
+                self._key, ("published-v1:" + lease.shared.domain).encode(), "sha256"
+            ).hex()
         token = secrets.token_hex(24)
         record = Admission(
-            self._clock(), lease, digest(body), private, secrets.token_hex(12), protect
+            self._clock(),
+            lease,
+            body_hash,
+            private,
+            secrets.token_hex(12),
+            protect,
+            public,
         )
         with self._lock:
             self._expire()
@@ -188,6 +234,8 @@ class Host:
         if not item or not hmac.compare_digest(item.body_hash, body_hash):
             raise PermissionError("stale, reused or changed request")
         item.lease.check()
+        if item.public is not None:
+            self._editions.check(item.lease, body_hash)
         self.ensure(item.private)
         return item
 

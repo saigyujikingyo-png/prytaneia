@@ -64,7 +64,7 @@ class QualifiedGPU(Worker):
         # eligible. Resumes, chunked prefill and speculative tokens are excluded.
         observed = []
         for entry in scheduler_output.scheduled_new_reqs:
-            match = re.search(r"chatcmpl-(h[a-f0-9]{24})", entry.req_id)
+            match = re.search(r"chatcmpl-([hs][a-f0-9]{24})", entry.req_id)
             if not match:
                 continue
             tokens = entry.prompt_token_ids

@@ -122,9 +122,34 @@ def run_sealed(port):
     from qa_apc_batches import Bench
 
     b = Bench(port, host, get(run / "launch.json"), run, tell)
+    b.weights = args.weights
     for name in args.action.split(","):
         if name == "smoke":
             continue
+        elif name == "office":
+            from qa_apc_office import serve
+
+            serve(b)
+        elif name == "matrix":
+            from qa_apc_day import matrix
+
+            matrix(b)
+        elif name == "notes":
+            from qa_apc_day import notes
+
+            notes(b)
+        elif name == "scale":
+            from qa_apc_day import scale
+
+            scale(b)
+        elif name == "day":
+            from qa_apc_day import day
+
+            day(b)
+        elif name == "boundary":
+            from qa_apc_day import isolate
+
+            isolate(b)
         elif name == "life":
             from qa_apc_lifetime import life
 

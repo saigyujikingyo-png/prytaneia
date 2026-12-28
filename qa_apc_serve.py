@@ -45,8 +45,8 @@ def treatment(arm, stage):
     rows = [r for r in plan() if r["id"] == arm + "-c10"]
     if (
         len(rows) != 1
-        or stage not in ("A", "B", "C")
-        or (stage == "C" and arm != "G0-p1r0")
+        or stage not in ("A", "B", "C", "D")
+        or (stage in ("C", "D") and arm != "G0-p1r0")
         or rows[0]["prefix_caching"] != (stage != "A")
     ):
         raise ValueError("unqualified control")
@@ -74,7 +74,7 @@ def flags(base, arm, stage):
             "--scheduler-cls",
             "qa_apc_scheduler.LabScheduler",
         ]
-    if stage == "C":
+    if stage in ("C", "D"):
         argv += ["--worker-cls", "qa_apc_worker.QualifiedGPU"]
     return argv
 
@@ -99,7 +99,7 @@ def main():
     checked, base = prepare(args.weights, args.port, GLIMMER.key)
     argv = flags(base, args.arm, args.stage)
     if os.environ.get("HESTIA_QA_CONTEST") == "1":
-        if args.stage not in ("B", "C") or args.arm != "G0-p1r0":
+        if args.stage not in ("B", "C", "D") or args.arm != "G0-p1r0":
             raise ValueError("unsupported arena")
         argv += ["--num-gpu-blocks-override", "1024"]
     print(

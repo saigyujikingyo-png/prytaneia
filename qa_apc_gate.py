@@ -5,6 +5,9 @@ import json
 import os
 import socketserver
 import threading
+import time
+import socket
+import re
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -19,15 +22,48 @@ def approvals(host, path):
     if path.parent.stat().st_mode & 0o077 or path.parent.stat().st_uid != os.getuid():
         raise PermissionError("approval socket requires a private directory")
 
+    waiting = {}
+    mutex = threading.Lock()
+
+    def prune():
+        for key, (when, _) in tuple(waiting.items()):
+            if time.monotonic() - when >= 10:
+                waiting.pop(key)
+
     class Handler(socketserver.StreamRequestHandler):
         timeout = 2
 
         def handle(self):
             try:
-                raw = self.rfile.readline(128)
-                ticket, key = raw.decode("ascii").strip().split(" ")
-                item = host.redeem(ticket, key)
-                output = [item.private, ("h" if item.protect else "n") + item.trace]
+                raw = self.rfile.readline(224)
+                parts = raw.decode("ascii").strip().split(" ")
+                if parts[0] == "claim":
+                    _, tag, private, count, fingerprint = parts
+                    with mutex:
+                        prune()
+                        _, item = waiting.pop(tag)
+                    item.lease.check()
+                    host.ensure(item.private)
+                    proof = item.lease.shared.tokens
+                    if (
+                        item.private != private
+                        or str(proof.length) != count
+                        or proof.full != fingerprint
+                    ):
+                        raise PermissionError("prompt changed")
+                    output = [item.public, proof.public_end]
+                else:
+                    ticket, key = parts
+                    item = host.redeem(ticket, key)
+                    mode = "h" if item.protect else "n"
+                    if item.public is not None:
+                        mode = "s" if item.protect else "p"
+                        with mutex:
+                            prune()
+                            if len(waiting) >= 128:
+                                raise PermissionError("handoff busy")
+                            waiting[mode + item.trace] = (time.monotonic(), item)
+                    output = [item.private, mode + item.trace]
             except Exception:
                 output = None
             self.wfile.write(json.dumps(output).encode() + b"\n")
@@ -40,6 +76,10 @@ def approvals(host, path):
     # retired domain is retained until engine exit. Native references are
     # released on the scheduler thread before another allocation.
     def discard(private):
+        with mutex:
+            for tag, (_, item) in tuple(waiting.items()):
+                if item.private == private:
+                    waiting.pop(tag)
         (path.parent / ("discard-" + digest(["discard", private]))).touch(mode=0o600)
 
     host.bind_discard(discard)
@@ -54,6 +94,31 @@ def approvals(host, path):
             server.shutdown()
             worker.join(3)
             path.unlink(missing_ok=True)
+
+
+def claim(path, tag, private, ids):
+    if not re.fullmatch("[ps][0-9a-f]{24}", tag) or not re.fullmatch(
+        "[0-9a-f]{64}", private
+    ):
+        raise PermissionError("bad ticket")
+    line = f"claim {tag} {private} {len(ids)} {digest(list(ids))}\n"
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(0.5)
+        sock.connect(str(path))
+        sock.sendall(line.encode("ascii"))
+        with sock.makefile("rb") as r:
+            reply = json.loads(r.readline(128))
+    if not reply:
+        raise PermissionError("no current token proof")
+    public, end = reply
+    if (
+        not re.fullmatch("[0-9a-f]{64}", public)
+        or public == private
+        or type(end) is not int
+        or not 0 < end < len(ids)
+    ):
+        raise PermissionError("bad proof")
+    return public, end
 
 
 async def authorize(path, raw):

@@ -23,7 +23,7 @@ from vllm.v1.core.sched.async_scheduler import AsyncScheduler
 
 
 def _trace(req):
-    match = re.search(r"chatcmpl-([nh][a-f0-9]{24})", req.request_id)
+    match = re.search(r"chatcmpl-([nhps][a-f0-9]{24})", req.request_id)
     if not match:
         raise ValueError("unbound request")
     return match.group(1)
@@ -99,7 +99,10 @@ class LabScheduler(AsyncScheduler):
             ],
         )
         self.holds = None
-        if os.environ.get("HESTIA_QA_STAGE") == "C":
+        self.public = os.environ.get("HESTIA_QA_STAGE") == "D"
+        self.spans = {}
+        self._nonce = os.urandom(32)
+        if os.environ.get("HESTIA_QA_STAGE") in ("C", "D"):
             signatures = [
                 (type(a).__name__, getattr(a, "num_retained_tokens", None))
                 for a in m.coordinator.single_type_managers
@@ -140,13 +143,60 @@ class LabScheduler(AsyncScheduler):
             or not re.fullmatch("[0-9a-f]{64}", request.cache_salt or "")
         ):
             raise ValueError("unsupported input")
+        if tag[0] in ("p", "s"):
+            if not self.public:
+                raise ValueError("shared admission to a private-only engine")
+            from qa_apc_segment import splice
+            from qa_apc_gate import claim
+
+            try:
+                public, stop = claim(
+                    os.environ["HESTIA_QA_SOCKET"],
+                    tag,
+                    request.cache_salt,
+                    request.prompt_token_ids,
+                )
+                count = splice(request, public, stop, self.hash_size)
+            except (OSError, ValueError, PermissionError, TypeError, AttributeError):
+                # No partial mutation on error. Preserve original private salt.
+                count = 0
+                self.log("private_fallback", trace=tag)
+            if count:
+                self.spans[tag] = count
+                if self.probe:
+                    self.log("segment", trace=tag, end=stop, blocks=count)
         private_outputs(request)
         if self.probe:
             self.log("enqueue", trace=tag, n=request.num_tokens)
         return super().add_request(request)
 
+    def observe_pages(self, request, groups, phase):
+        # Anonymous, per-run page aliases. No raw keys, tokens or salts.
+        tag = _trace(request)
+        if not self.public or not self.probe or tag not in self.spans:
+            return
+        width = len(request.prompt_token_ids) // STRIDE
+        pages = []
+        for group, blocks in enumerate(groups):
+            aliases = []
+            for idx, b in enumerate(blocks[:width]):
+                if b.is_null or b.block_hash is None:
+                    aliases.append(None)
+                    continue
+                key = make_block_hash_with_group_id(request.block_hashes[idx], group)
+                if b.block_hash != key or b.block_hash_num_tokens != (idx + 1) * STRIDE:
+                    raise ShardError("cache index crossed its approved boundary")
+                aliases.append(
+                    sha256(
+                        self._nonce + b.block_id.to_bytes(8, "big") + bytes(key)
+                    ).hexdigest()[:24]
+                )
+            pages.append(aliases)
+        self.log(phase, trace=tag, pages=pages, blocks=self.spans[tag])
+
     def lookup(self, request, *args, **kwargs):
         blocks, hit, junction = self.original(request, *args, **kwargs)
+        self.observe_pages(request, blocks.blocks, "borrowed")
         self.log(
             "lookup",
             trace=_trace(request),
@@ -190,7 +240,15 @@ class LabScheduler(AsyncScheduler):
         return super().schedule(*args, **kwargs)
 
     def _free_request_blocks(self, request):
-        if self.holds and _trace(request).startswith("h"):
+        tag = _trace(request)
+        if tag in self.spans:
+            self.observe_pages(
+                request,
+                self.kv_cache_manager.get_blocks(request.request_id).blocks,
+                "returned",
+            )
+            self.spans.pop(tag)
+        if self.holds and tag[0] in ("h", "s"):
             self.complete(request)
         return super()._free_request_blocks(request)
 
