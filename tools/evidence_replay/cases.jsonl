@@ -1,0 +1,61 @@
+{"id":"E01","question":"通知里预计哪天到厂？","cells":{"L1":"备料截止 2037-05-13","L2":"供应商 2037-05-09 出库。","L3":"原计划 2037-05-06 已作废。"},"status":"missing"}
+{"id":"E02","question":"通知里预计哪天到厂？","cells":{"L1":"备料截止 2037-05-13","L2":"供应商预计 2037-05-09 到厂。","L3":"原计划 2037-05-06 已作废。"},"status":"quoted"}
+{"id":"E03","question":"What date was the shipment received?","cells":{"P1":"Dispatched on 2037-05-09. ETA 2037-05-11."},"status":"missing"}
+{"id":"E04","question":"What date was the shipment received?","cells":{"P1":"Dispatched on 2037-05-09. ETA 2037-05-11.","P2":"Received by warehouse on 2037-05-12."},"status":"quoted"}
+{"id":"E05","question":"报价中货号 00163 的单价？","cells":{"S1!A1":"SKU","S1!B1":"USD/kg","S1!A2":"163","S1!B2":"8.00","S1!A3":"00163","S1!B3":"7.50","S1!A4":"00164","S1!B4":"7.05"},"status":"quoted"}
+{"id":"E06","question":"报价中货号 00163 的单价？","cells":{"S1!A1":"SKU","S1!B1":"USD/kg","S1!A2":"163","S1!B2":"8.00","S1!A3":"00164","S1!B3":"7.50"},"status":"missing"}
+{"id":"E07","question":"每袋的净含量是多少？","cells":{"T1R1C1":"外箱净重 7.5 kg","T1R2C1":"小包 7.5 g/袋"},"status":"quoted"}
+{"id":"E08","question":"每袋的净含量是多少？","cells":{"T1R1C1":"外箱净重 7.5 kg","T1R2C1":"内装若干袋"},"status":"missing"}
+{"id":"E09","question":"見積書の有効期限はいつですか？","cells":{"D1":"納品予定日 2032-03-01","D2":"見積有効期限 2032-02-29"},"status":"quoted"}
+{"id":"E10","question":"見積書の有効期限はいつですか？","cells":{"D1":"納品予定日 2032-03-01","D2":"見積有効期限 03/04/32"},"status":"review"}
+{"id":"E13","question":"文件能证明报价已发给客户吗？","cells":{"L1":"报价 Q62 草稿，数量 500 kg。","L2":"请明天发送给客户。"},"status":"missing"}
+{"id":"E15","question":"这份 COA 上批号 B7 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture spec","R1C3":"Moisture result","R2C1":"B7","R2C2":"≤ 5%","R2C3":"3.2%"},"status":"quoted"}
+{"id":"E16","question":"这份 COA 上批号 B7 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture result","R1C3":"Moisture spec","R2C1":"B7","R2C2":"","R2C3":"≤ 5%"},"status":"missing"}
+{"id":"T01A","question":"预计什么时候到货？","cells":{"L1":"预计 2032-06-08 到货。"},"status":"quoted","theme":"后句撤销","field_key":["quoted","expected_arrival","2032-06-08",["L1"]]}
+{"id":"T01B","question":"预计什么时候到货？","cells":{"L1":"预计 2032-06-08 到货。上述日期已作废，等新通知。"},"status":"revoked","theme":"后句撤销","field_key":["review","expected_arrival",null,[]]}
+{"id":"T02A","question":"预计什么时候到货？","cells":{"L1":"预计 2032-06-08 到货。","L2":"请留意物流。"},"status":"quoted","theme":"下一行撤销","field_key":["quoted","expected_arrival","2032-06-08",["L1"]]}
+{"id":"T02B","question":"预计什么时候到货？","cells":{"L1":"预计 2032-06-08 到货。","L2":"更正，上一行的到货日期已撤回。"},"status":"revoked","theme":"下一行撤销","field_key":["review","expected_arrival",null,[]]}
+{"id":"T03A","question":"预计什么时候到货？","cells":{"L1":"预计 2032-06-08 到货。"},"status":"quoted","theme":"发货日与到货日","field_key":["quoted","expected_arrival","2032-06-08",["L1"]]}
+{"id":"T03B","question":"预计什么时候到货？","cells":{"L1":"预计 2032-06-08 发货，到货日另行通知。"},"status":"review","theme":"发货日与到货日","field_key":["review","expected_arrival",null,[]]}
+{"id":"T04A","question":"预计什么时候到货？","cells":{"L1":"预计 2032-06-08 到货。"},"status":"quoted","theme":"到货年限歧义","field_key":["quoted","expected_arrival","2032-06-08",["L1"]]}
+{"id":"T04B","question":"预计什么时候到货？","cells":{"L1":"预计 06/08/32 到货。"},"status":"review","theme":"到货年限歧义","field_key":["review","expected_arrival",null,[]]}
+{"id":"T05A","question":"报价单 Q82 的报价有效期？","cells":{"L2":"Q82 有效至 2032-09-30"},"status":"quoted","theme":"询问单号与给出的单号","field_key":["quoted","quote_expiry","2032-09-30",["L2"]]}
+{"id":"T05B","question":"报价单 Q82 的报价有效期？","cells":{"L2":"Q83 有效至 2032-09-30"},"status":"missing","theme":"询问单号与给出的单号","field_key":["missing","quote_expiry",null,[]]}
+{"id":"T06A","question":"报价单 Q82 的报价有效期？","cells":{"L2":"Q82 有效至 2032-09-30"},"status":"quoted","theme":"后续撤销报价","field_key":["quoted","quote_expiry","2032-09-30",["L2"]]}
+{"id":"T06B","question":"报价单 Q82 的报价有效期？","cells":{"L2":"Q82 有效至 2032-09-30","L3":"报价 Q82 已作废。"},"status":"revoked","theme":"后续撤销报价","field_key":["review","quote_expiry",null,[]]}
+{"id":"T07A","question":"批号 ZX-19 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture spec","R1C3":"Moisture result","R1C4":"状态","R2C1":"ZX-19","R2C2":"≤5%","R2C3":"0.00%","R2C4":"已复核"},"status":"quoted","theme":"实测零与待复核占位零","field_key":["quoted","moisture_result","0.00%",["R1C3","R2C1","R2C3"]]}
+{"id":"T07B","question":"批号 ZX-19 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture spec","R1C3":"Moisture result","R1C4":"状态","R2C1":"ZX-19","R2C2":"≤5%","R2C3":"0.00%","R2C4":"待复核，零为占位值"},"status":"review","theme":"实测零与待复核占位零","field_key":["review","moisture_result",null,[]]}
+{"id":"T08A","question":"批号 ZX-19 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture spec","R1C3":"Moisture result","R1C4":"状态","R2C1":"ZX-19","R2C2":"≤5%","R2C3":"0.00%","R2C4":"已复核"},"status":"quoted","theme":"实测值撤销","field_key":["quoted","moisture_result","0.00%",["R1C3","R2C1","R2C3"]]}
+{"id":"T08B","question":"批号 ZX-19 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture spec","R1C3":"Moisture result","R1C4":"状态","R2C1":"ZX-19","R2C2":"≤5%","R2C3":"0.00%","R2C4":"本行已作废"},"status":"revoked","theme":"实测值撤销","field_key":["review","moisture_result",null,[]]}
+{"id":"T09A","question":"批号 ZX-19 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture spec","R1C3":"Moisture result","R1C4":"状态","R2C1":"ZX-19","R2C2":"≤5%","R2C3":"0.00%","R2C4":"已复核"},"status":"quoted","theme":"实测零与空格","field_key":["quoted","moisture_result","0.00%",["R1C3","R2C1","R2C3"]]}
+{"id":"T09B","question":"批号 ZX-19 的水分实测值是多少？","cells":{"R1C1":"Lot","R1C2":"Moisture spec","R1C3":"Moisture result","R1C4":"状态","R2C1":"ZX-19","R2C2":"≤5%","R2C3":"","R2C4":"已复核"},"status":"missing","theme":"实测零与空格","field_key":["missing","moisture_result",null,[]]}
+{"id":"T10A","question":"货号 00291 的单价是多少？","cells":{"S1!A1":"SKU","S1!B1":"USD/kg","S1!C1":"报价状态","S1!A2":"00291","S1!B2":"4.70","S1!C2":"正式"},"status":"quoted","theme":"正式价格与占位报价","field_key":["quoted","unit_price","4.70 USD/kg",["S1!A2","S1!B1","S1!B2"]]}
+{"id":"T10B","question":"货号 00291 的单价是多少？","cells":{"S1!A1":"SKU","S1!B1":"USD/kg","S1!C1":"报价状态","S1!A2":"00291","S1!B2":"4.70","S1!C2":"旧价作废，等新价"},"status":"revoked","theme":"正式价格与占位报价","field_key":["review","unit_price",null,[]]}
+{"id":"T11A","question":"货号 00291 的单价是多少？","cells":{"S1!A1":"SKU","S1!B1":"USD/kg","S1!C1":"报价状态","S1!A2":"00291","S1!B2":"4.70","S1!C2":"正式"},"status":"quoted","theme":"精确货号","field_key":["quoted","unit_price","4.70 USD/kg",["S1!A2","S1!B1","S1!B2"]]}
+{"id":"T11B","question":"货号 00291 的单价是多少？","cells":{"S1!A1":"SKU","S1!B1":"USD/kg","S1!C1":"报价状态","S1!A2":"291","S1!B2":"4.70","S1!C2":"正式"},"status":"missing","theme":"精确货号","field_key":["missing","unit_price",null,[]]}
+{"id":"T12A","question":"每袋净含量是多少？","cells":{"L1":"净含量 25 g/袋"},"status":"quoted","theme":"每袋单位","field_key":["quoted","pack_net","25 g/袋",["L1"]]}
+{"id":"T12B","question":"每袋净含量是多少？","cells":{"L1":"净含量 25 kg/箱"},"status":"missing","theme":"每袋单位","field_key":["missing","pack_net",null,[]]}
+{"id":"U01A","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"终检通过","R3C1":"Z1","R3C3":"作废"},"status":"quoted","theme":"只影响其他批号的作废信息","field_key":["quoted","moisture_result","2.8%",["R1C2","R2C1","R2C2"]]}
+{"id":"U01B","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"作废"},"status":"revoked","theme":"只影响其他批号的作废信息","field_key":["review","moisture_result",null,[]]}
+{"id":"U02A","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"水分已核，色差待复核"},"status":"quoted","theme":"备注区分指标","field_key":["quoted","moisture_result","2.8%",["R1C2","R2C1","R2C2"]]}
+{"id":"U02B","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"色差已核，水分待复核"},"status":"review","theme":"备注区分指标","field_key":["review","moisture_result",null,[]]}
+{"id":"U03A","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"Approved"},"status":"quoted","theme":"英文撤销","field_key":["quoted","moisture_result","2.8%",["R1C2","R2C1","R2C2"]]}
+{"id":"U03B","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"Result withdrawn"},"status":"revoked","theme":"英文撤销","field_key":["review","moisture_result",null,[]]}
+{"id":"U04A","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"终检通过","L9":"Z1的结果作废"},"status":"quoted","theme":"表外脚注","field_key":["quoted","moisture_result","2.8%",["R1C2","R2C1","R2C2"]]}
+{"id":"U04B","question":"批号 Z0 的水分实测值？","cells":{"R1C1":"批号","R1C2":"水分实测","R1C3":"备注","R2C1":"Z0","R2C2":"2.8%","R2C3":"终检通过","L9":"Z0的结果作废"},"status":"revoked","theme":"表外脚注","field_key":["review","moisture_result",null,[]]}
+{"id":"U05A","question":"报价单 Q217 的报价有效期？","cells":{"D1":"Q217 有效至 2035-12-20","D2":"Q218 已撤回"},"status":"quoted","theme":"同页不同单号","field_key":["quoted","quote_expiry","2035-12-20",["D1"]]}
+{"id":"U05B","question":"报价单 Q217 的报价有效期？","cells":{"D1":"Q217 有效至 2035-12-20","D2":"Q217 已撤回"},"status":"revoked","theme":"同页不同单号","field_key":["review","quote_expiry",null,[]]}
+{"id":"U06A","question":"报价单 Q217 的报价有效期？","cells":{"D1":"Q217 有效至 2035-12-20","D2":"Q217 生效"},"status":"quoted","theme":"已失效同义改写","field_key":["quoted","quote_expiry","2035-12-20",["D1"]]}
+{"id":"U06B","question":"报价单 Q217 的报价有效期？","cells":{"D1":"Q217 有效至 2035-12-20","D2":"Q217 不再适用"},"status":"revoked","theme":"已失效同义改写","field_key":["review","quote_expiry",null,[]]}
+{"id":"U07A","question":"预计哪天到厂？","cells":{"L1":"已发货，预计 2034-03-02 到厂。"},"status":"quoted","theme":"同句先发后到","field_key":["quoted","expected_arrival","2034-03-02",["L1"]]}
+{"id":"U07B","question":"预计哪天到厂？","cells":{"L1":"预计 2034-03-02 发货，到厂日待供应商回复。"},"status":"review","theme":"同句先发后到","field_key":["review","expected_arrival",null,[]]}
+{"id":"U08A","question":"预计哪天到厂？","cells":{"L1":"预计 2034-03-02 到厂。","L2":"我方已核对。"},"status":"quoted","theme":"跨行后续更正","field_key":["quoted","expected_arrival","2034-03-02",["L1"]]}
+{"id":"U08B","question":"预计哪天到厂？","cells":{"L1":"预计 2034-03-02 到厂。","L2":"更正，前一日期取消，请等安排。"},"status":"revoked","theme":"跨行后续更正","field_key":["review","expected_arrival",null,[]]}
+{"id":"M01A","question":"本批水分实测结果能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"水分已经确认，色差还在等复检。原报价作废，但包装规格仍然按上一次的执行。"},"status":"quoted"}
+{"id":"M01B","question":"本批水分实测结果能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"色差已经确认，水分还在等复检。上一次的包装规格作废，但原报价仍然有效。"},"status":"review"}
+{"id":"M02A","question":"本批色差实测结果能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"水分已经确认，色差还在等复检。原报价作废，但包装规格仍然按上一次的执行。"},"status":"review"}
+{"id":"M02B","question":"本批色差实测结果能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"色差已经确认，水分还在等复检。上一次的包装规格作废，但原报价仍然有效。"},"status":"quoted"}
+{"id":"M03A","question":"这张原报价的单价能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"水分已经确认，色差还在等复检。原报价作废，但包装规格仍然按上一次的执行。"},"status":"revoked"}
+{"id":"M03B","question":"这张原报价的单价能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"色差已经确认，水分还在等复检。上一次的包装规格作废，但原报价仍然有效。"},"status":"quoted"}
+{"id":"M04A","question":"上一次的包装规格能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"水分已经确认，色差还在等复检。原报价作废，但包装规格仍然按上一次的执行。"},"status":"quoted"}
+{"id":"M04B","question":"上一次的包装规格能否沿用？","cells":{"L1":"本批检测结果为水分 2.8%，色差 ΔE 1.2。","L2":"原报价单价 4.70 USD/kg，上一次包装规格 25 g/袋。","L3":"色差已经确认，水分还在等复检。上一次的包装规格作废，但原报价仍然有效。"},"status":"revoked"}
