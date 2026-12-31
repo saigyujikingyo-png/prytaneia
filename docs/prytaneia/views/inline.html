@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none';base-uri 'none'">
+<title>Hestia Views · 待发货订单</title>
+<style>
+:root{color-scheme:light dark;--paper:#fff;--ink:#202122;--sub:#616568;--edge:#e4e5e6;--wash:#f6f6f6;--accent:#a44b22;--ok:#156b51;--focus:#3769b0}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#1c1d1e;--ink:#f0f0ef;--sub:#b7b9bb;--edge:#3a3c3e;--wash:#27292b;--accent:#ffae7d;--ok:#7cd7b6;--focus:#9cbeff}
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:800px;margin:auto;padding:0 24px 52px}
+header,.line,.bar,.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding-block:14px;font-size:14px}
+svg{width:18px;height:18px;vertical-align:middle;flex:none}
+header strong{font-weight:600;letter-spacing:-.2px}
+.end{margin-inline-start:auto}
+small,.sub,footer,dt{color:var(--sub);font-size:.84rem}
+aside{max-width:87%;width:fit-content;margin:28px 0 26px auto;background:var(--wash);border-radius:17px;padding:9px 16px}
+p{margin:6px 0}
+h1{font-size:1rem;font-weight:500;margin:0}
+h2{font-weight:600;font-size:.97rem;margin:0}
+h3{font-size:.92rem;margin:0}
+.summary{font-size:.95rem;margin-top:4px}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+td,th{padding:8px 5px;border-bottom:1px solid var(--edge);text-align:left}
+th{font-weight:500;color:var(--sub);font-size:.82rem}
+tr>:first-child{padding-left:0}
+tr>:last-child{padding-right:0;text-align:right}
+td.num,th.num{text-align:right}
+#rows tr[data-open]{background:var(--wash)}
+#rows td:first-child{padding-left:6px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--paper);font-size:.88rem;border-radius:8px;border:1px solid var(--edge);padding:6px 10px;max-width:100%;min-height:36px}
+button,select,summary{cursor:pointer}
+button{font-weight:500}
+button:hover:not(:disabled),summary:hover{background:var(--wash);color:var(--ink)}
+button:disabled{color:var(--sub);cursor:default;background:var(--wash)}
+button.primary:not(:disabled){color:var(--paper);background:var(--ink);border-color:var(--ink);padding-inline:14px}
+button.primary:hover:not(:disabled){opacity:.88}
+button.flat{background:transparent;border:1px solid transparent;color:var(--sub);padding:4px 6px}
+th button.flat{font-size:inherit;padding-inline:0}
+button[aria-expanded=true]{color:var(--ink);font-weight:600}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#panel{padding-block:16px 4px}
+#items{margin:6px 0 12px}
+#items li{display:flex;justify-content:space-between;gap:16px;list-style:none;margin:3px 0;font-size:.9rem}
+ul{padding:0;margin:0}
+.bar{gap:16px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+.bar button{padding:6px 0;border:0;border-radius:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub);display:inline-flex;gap:6px;align-items:center}
+.bar button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.88rem}
+label.full{display:block;margin-top:8px}
+textarea,input{display:block;width:100%;padding:8px 10px;margin-top:3px;resize:vertical}
+#impact{font-size:.86rem;color:var(--sub);margin-top:10px}
+#preview{border-left:2px solid var(--ink);padding-left:14px;margin:12px 0}
+#previewText,#receipt{white-space:pre-wrap;font-size:.9rem}
+#receipt{color:var(--ok)}
+.controls{margin:12px 0}
+#history{margin-top:10px;border-top:1px solid var(--edge)}
+#history:empty{display:none}
+#history li{margin:7px 0;font-size:.85rem}
+.notice{color:var(--accent);font-size:.88rem}
+footer{margin-top:26px;border-top:1px solid var(--edge);padding-top:12px}
+details>summary{width:fit-content;padding:4px 0}
+[hidden]{display:none!important}
+@media(max-width:550px){
+ main{padding:0 14px 32px}
+ aside{margin-block:18px}
+ th,td{font-size:.82rem;padding-inline:3px}
+ td small{font-size:.77rem}
+ .bar{gap:12px}
+ .bar button{font-size:.84rem;min-height:42px}
+ .sub,footer{font-size:.8rem}
+ .mini{display:none}
+ button,select{min-height:40px}
+}
+@media(max-width:380px){
+ .bar svg{display:none}
+ #rows td:first-child{padding-left:1px}
+ .flat{font-size:.8rem}
+ .meta{gap:3px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22C2 22 1 12 7 7c0 3 1 4 2 4C8 6 14 5 12 1c7 3 10 10 8 15-1 4-4 6-8 6Z" fill="#de692e"/><path d="M12 20c-4.8 0-4-4.8-2-6 0 1 1 1.5 1 1.5C11 13 14 12 14 10c4 5 2 10-2 10" fill="#fff4de"/></svg>
+ <strong>Hestia</strong><span class="sub">/　发货跟进</span><small class="end">离线演示</small>
+</header>
+<aside>今天下单的销售订单，哪些还没发货？展开第一笔。</aside>
+<article aria-label="Hestia 的回复">
+ <div id="reply">
+  <h1>有 <strong>3 笔</strong>已确认的销售订单尚未发货。</h1>
+  <div class="meta sub">示例公司 · 订单日 12 月 31 日 · 仅按登记状态<span class="end">不含部分发货</span></div>
+  <table aria-label="尚未发货的订单">
+   <thead><tr><th>订单 / 客户</th><th class="mini">商品</th><th class="num" id="qtyHead" aria-sort="none"><button id="sort" class="flat">数量 kg ↕</button></th><th>交仓</th><th>明细</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table>
+  <section id="panel" aria-label="订单详情">
+   <div class="line"><h2 id="heading" tabindex="-1"></h2><small class="end" id="source"></small></div>
+   <ul id="items"></ul>
+   <div class="bar" role="group" aria-label="操作方式">
+    <button data-mode="erp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21V9l9-6 9 6v12H3ZM7 21V11h10v10M7 15h10M7 18h10"/></svg>销售交仓</button>
+    <button data-mode="mail"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 6 9 7 9-7"/></svg>邮件草稿</button>
+    <button data-mode="chat"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 11a9 8 0 0 1-9 8l-3-.4-5 2 1-4A9 8 0 1 1 21 11Z"/><path d="M8 11h8"/></svg>企微提醒</button>
+   </div>
+   <div id="editor"></div>
+   <p id="impact"></p>
+   <section id="preview" hidden>
+    <h3 id="checkTitle" tabindex="-1">请核对本次操作</h3>
+    <p id="previewText"></p>
+    <div class="controls"><button id="cancel">取消预览</button><button class="primary" id="commit" disabled>确认</button></div>
+   </section>
+   <p id="receipt" role="status" tabindex="-1"></p>
+   <div class="controls">
+    <button id="prepare" class="primary">预览交仓</button>
+    <button id="recover" hidden>核对原回执</button>
+    <button class="flat end" id="close">收起明细</button>
+   </div>
+  </section>
+  <ul id="history" aria-label="本次演练的操作记录"></ul>
+ </div>
+ <p role="status" id="notice" class="notice" tabindex="-1"></p>
+</article>
+<footer>
+  合成数据 · 仅在内存中模拟操作，不连接 ERP、邮箱或企微。刷新后清空。
+  <details>
+   <summary>演练异常情况</summary>
+   <div class="controls">
+    <button id="stale">更新所选订单版本</button>
+    <button id="revoke">撤回查看权</button>
+    <button id="reset">重置演示</button>
+   </div>
+   <label><input type="checkbox" style="width:auto;min-height:0" id="lost">仅下一次确认丢失回包</label>
+  </details>
+</footer>
+</main>
+<script>
+'use strict'
+// 单页演练。所有对象均为合成。实际确认、重放保护和查证由各权威服务端负责。
+const $ = id => document.getElementById(id)
+const modes = [...document.querySelectorAll('[data-mode]')]
+const specs = {
+  erp: ['预览交仓', '确认交仓', '整单交给同一仓库。生成协同单，不扣库存、不发货、不建应收。'],
+  mail: ['预览本地草稿', '保存本地草稿', '仅保存到演示内存。未连接远端邮箱，不发信。'],
+  chat: ['预览提醒', '确认提交提醒', '仅向演示目录中的内部成员提交固定提醒。受理后仍需另查送达状态。']
+}
+const orders = [
+  {id:'SO-001', customer:'青禾', lines:[['苹果酸',300],['柠檬酸',200]]},
+  {id:'SO-002', customer:'春山', lines:[['可可粉',100]]},
+  {id:'SO-003', customer:'云杉', lines:[['麦芽糖',240]], prior:true}
+].map(o => ({...o, revision:1, fields:{warehouse:'成品一仓', to:'示例采购组', subject:'交期确认',
+  body:'您好，能否帮忙确认一下预计交付日期？谢谢。', member:'仓库值班员'}}))
+const ledger = new Map(), seen = new Map()
+let row = orders[0], mode = 'erp', ticket = null, direction = 0, access = true, sequence = 0
+const key = () => row.id + '/' + mode
+const total = o => o.lines.reduce((sum, x) => sum + x[1], 0)
+const list = o => o.lines.map(([name, qty]) => name+'　'+qty+' kg').join('\n')
+const status = (o, name) => seen.get(o.id+'/'+name)
+const done = o => o.prior || status(o,'erp')?.state==='known'
+function el(tag, value) {
+  const node = document.createElement(tag)
+  if (value !== undefined) node.textContent = value
+  return node
+}
+function table() {
+  const sorted = [...orders].sort((a,b) => direction*(total(a)-total(b)))
+  $('rows').replaceChildren()
+  for (const order of sorted) {
+    const tr=el('tr'), id=el('td',order.id), product=el('td',order.lines[0][0]+(order.lines.length>1?' 等':''))
+    if (row===order) tr.setAttribute('data-open','')
+    id.append(el('br'),el('small',order.customer))
+    product.className='mini'
+    const amount=el('td',total(order)); amount.className='num'
+    const state=el('td',done(order)?'已交仓':status(order,'erp')?'待核实':'待交仓')
+    const last=el('td'), b=el('button',row===order?'收起':'展开')
+    b.id='open-'+order.id
+    b.className='flat'
+    b.setAttribute('aria-expanded',String(row===order))
+    b.setAttribute('aria-controls','panel')
+    b.setAttribute('aria-label',b.textContent+' '+order.id)
+    b.onclick=()=>{if(!access || $(b.id)!==b) return; if(row===order) closePanel();else {row=order;mode='erp';render();$('heading').focus()}}
+    last.append(b); tr.append(id,product,amount,state,last); $('rows').append(tr)
+  }
+}
+function cancel(message='') {
+  ticket=null
+  $('preview').hidden=true
+  $('previewText').textContent=''
+  $('commit').disabled=true
+  $('prepare').hidden=!row || seen.has(key()) || (mode==='erp' && done(row))
+  $('notice').textContent=message
+}
+function closePanel() {
+  if (!access || !row) return
+  const id='open-'+row.id
+  row=null
+  render()
+  $(id).focus()
+}
+function field(label,name,options=null) {
+  const wrap=el('label',label)
+  const control=el(options?'select':name==='body'?'textarea':'input')
+  control.id=name
+  if (options) for (const v of options) control.append(el('option',v))
+  else { wrap.className='full'; control.maxLength=name==='body'?600:80 }
+  if (name==='body') control.rows=3
+  control.value=row.fields[name]
+  const owner=row
+  control.oninput=control.onchange=()=>{
+    if(!access || owner!==row || $(name)!==control || owner.fields[name]===control.value) return
+    owner.fields[name]=control.value
+    if(ticket) cancel('已修改，请重新预览。')
+  }
+  wrap.append(control)
+  $('editor').append(wrap)
+}
+function summary() {
+  const f=row.fields
+  if(mode==='mail') return ['本地草稿 · 未发送', '收件人　'+f.to, '主题　'+f.subject, f.body].join('\n')
+  if(mode==='chat') return ['企微 · '+f.member,'有一笔销售订单待核对，请在工作区查看。'].join('\n')
+  return ['示例公司 · '+row.id+' · '+row.customer+' · v'+row.revision,list(row),
+    '待交仓 → '+f.warehouse+' · 共 '+total(row)+' kg','仅创建协同单，尚未出库或发货，未建应收。'].join('\n')
+}
+function render() {
+  cancel()
+  $('editor').replaceChildren()
+  $('receipt').textContent=''
+  $('heading').textContent=$('items').textContent=$('source').textContent=''
+  $('history').replaceChildren()
+  $('panel').hidden=!row
+  $('reply').hidden=!access
+  $('stale').disabled=!row
+  if (!access) { $('rows').replaceChildren();$('reply').replaceChildren();return }
+  table()
+  for (const record of seen.values()) $('history').append(el('li',record.label+' · '+record.text))
+  if(!row) return
+  $('heading').textContent=row.id+'　'+row.customer
+  $('source').textContent='销售订单 · v'+row.revision
+  for (const [name,qty] of row.lines) {
+    const li=el('li',name);li.append(el('span',qty+' kg'));$('items').append(li)
+  }
+  for(const b of modes) b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+  const record=seen.get(key())
+  $('recover').hidden=record?.state!=='unknown'
+  $('prepare').textContent=specs[mode][0]
+  $('impact').textContent=specs[mode][2]
+  if (record) {
+    $('receipt').textContent=record.text
+    if(record.state==='known') {
+      const details=el('details'), copy=el('p',record.copy)
+      copy.style.whiteSpace='pre-wrap'
+      details.append(el('summary','查看确认时的内容'),copy);$('editor').append(details)
+    }
+  } else if(mode==='erp') {
+    if (row.prior) $('receipt').textContent='已有交仓记录，尚未发货。'
+    else field('接收仓库','warehouse',['成品一仓','成品二仓'])
+  } else if(mode==='mail') {
+    field('收件人','to',['示例采购组','示例业务组'])
+    field('主题','subject');field('正文','body')
+  } else {
+    field('提醒对象','member',['仓库值班员','销售值班员'])
+  }
+}
+function tick() {
+  if(!ticket) return
+  const now=Date.now()
+  if(now>=ticket.expires){cancel('预览已过期，请重新核对。');$('prepare').focus();return}
+  const wait=Math.max(0,Math.ceil((ticket.ready-now)/1000))
+  $('commit').disabled=wait>0
+  const caption=specs[mode][1]+(wait?' · '+wait+' 秒':'')
+  if($('commit').textContent!==caption) $('commit').textContent=caption
+}
+$('prepare').onclick=()=>{
+  if(!access || !row || ticket || seen.has(key()) || (mode==='erp' && done(row))) return
+  if(mode==='mail' && (!row.fields.body.trim() || !row.fields.subject.trim())) {
+    $('notice').textContent='请补全主题和正文。';return
+  }
+  const now=Date.now()
+  ticket={key:key(), version:row.revision, copy:summary(), ready:now+(mode==='erp'?5000:0), expires:now+60000}
+  $('notice').textContent=''
+  $('prepare').hidden=true
+  $('preview').hidden=false
+  $('previewText').textContent=ticket.copy
+  tick();$('checkTitle').focus()
+}
+$('commit').onclick=()=>{
+  if(!access || !row || !ticket || Date.now()<ticket.ready) return
+  if(ticket.key!==key() || ticket.version!==row.revision || ticket.copy!==summary() ||
+      Date.now()>=ticket.expires || seen.has(key())) {cancel('请重新核对。');return}
+  const id='TEST-'+String(++sequence).padStart(3,'0')
+  const text={erp:'已交仓，尚未出库或发货，未建应收。',mail:'已保存本地草稿，未发送。',chat:'企微已受理，送达状态未知。'}[mode]
+  const receipt={id,label:row.id+' · '+specs[mode][1],state:'known',text:id+'　'+text,copy:ticket.copy}
+  ticket=null
+  ledger.set(id,receipt)
+  seen.set(key(),$('lost').checked?{id,label:receipt.label,state:'unknown',text:'结果未知，仅核对原回执。'}:receipt)
+  $('lost').checked=false
+  render();$('receipt').focus()
+}
+$('recover').onclick=()=>{
+  if(!access || !row) return
+  const pending=seen.get(key())
+  if(pending?.state!=='unknown' || !ledger.has(pending.id)) return
+  seen.set(key(),ledger.get(pending.id));render();$('receipt').focus()
+}
+$('cancel').onclick=()=>{cancel();$('prepare').focus()}
+$('close').onclick=closePanel
+for(const b of modes) b.onclick=()=>{
+  if(!access || !row || mode===b.dataset.mode) return
+  mode=b.dataset.mode;render();b.focus()
+}
+$('sort').onclick=()=>{
+  if(!access) return
+  direction=direction===1?-1:1
+  $('qtyHead').setAttribute('aria-sort',direction===1?'ascending':'descending')
+  $('sort').textContent='数量 kg '+(direction===1?'↑':'↓')
+  table()
+}
+$('stale').onclick=()=>{
+  if(!row) return
+  row.revision++;render()
+  $('notice').textContent='原单已更新。即使数值相同，也请按新版本重新核对。'
+}
+$('revoke').onclick=()=>{
+  if(!access) return
+  access=false;row=null;seen.clear();orders.length=0 // 撤权清理投影，已执行的模拟流水不随之删除。
+  render();$('notice').textContent='已撤回查看权，面板已清空。演示重置后可重新开始。';$('notice').focus()
+}
+$('reset').onclick=()=>location.reload()
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape' || !row || event.isComposing || !$('reply').contains(event.target)) return
+  if(ticket) $('cancel').click()
+  else closePanel()
+})
+setInterval(tick,250)
+render()
+</script>
+</body>
+</html>
