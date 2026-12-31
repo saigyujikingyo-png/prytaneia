@@ -1,0 +1,729 @@
+"""One turn of Hestia's local planning loop, independent of any ERP session.
+
+A host must supply an authenticated, fresh, privacy-filtered Turn. Inference is
+an injected async service, never given the origin, grants or read capability.
+Tool adapters bind those facts out of band and must revalidate on delivery.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import secrets
+import time
+import unicodedata
+from datetime import date
+from copy import deepcopy
+from dataclasses import dataclass, field
+
+from office_semantic_profiles import PROFILES, CAPABILITIES, REVISION
+from office_semantic_scope import Calendar, Limit, compile_scope, compile_entities, compile_reminder
+
+# This is a second defence after the original channel's credential protection.
+# Reject credentials, not words in isolation (e.g. teaching how to reset a password).
+_SECRET = re.compile(
+    r"-----BEGIN|<\||\|>|\[/?INST\]|"
+    r"(?:access[_ -]?token|credential|cookie|密码|口令|令牌|密钥|验证码|银行卡号?|身份证号|"
+    r"api[_ -]?key|secret|password|passwd)\s*(?:[:=]|是|为)\s*[^\s,，。]{2,}|"
+    r"(?:Bearer\s+|gh[pors]_|sk-|xox[baprs]-)[-A-Za-z0-9_./+=]{10,}|"
+    r"(?<!\d)(?:1[3-9]\d{9}|\d{15,19}[Xx]?)(?!\d)|[\w.+%-]+@[\w.-]+\.[a-z]{2,}|"
+    r"(?:https?|ftp|file|ssh|wss?)://|(?:^|\s)/(?:etc|home|tmp|proc|var|root|srv)/",
+    re.IGNORECASE,
+)
+_DENY_KEY = re.compile(r"^(?:tenant|user_id|employee_id|account|authorization|cookie|actor|"
+                       r"token|jwt|password|identity|key_material|credential|sql|role_id|"
+                       r"principal|session|openid|chatid|apikey|secret|ip_address|email)$", re.I)
+_READS = {"todos", "orders", "activity", "document", "stock", "inbound", "production", "receipt"}
+_OFFICE = {"reminder", "appointment", "precedent", "search", "source", "preview"}
+_PREPARE = {"preview", "appointment", "reminder"}
+_MAX_TIME = 55.0
+_MODES = {"auto", "fast", "deep"}
+_UNAVAILABLE = "本地模型暂时无法完成理解。还没有执行任何业务操作。可以稍后再问，或使用原单和回执查询。"
+
+
+def _event(prefix):
+    return prefix + secrets.token_hex(12)
+
+
+def _require(test, message="当前结果无法安全核实，已停止本次处理。", reason="invalid"):
+    if not test:
+        raise Limit(reason, message)
+
+
+def _copy(data, limit=24576):
+    """Enforce the bounded data plane. Opaque handles never cross this boundary."""
+    def check(obj, depth):
+        _require(depth <= 10)
+        if type(obj) is str:
+            x = unicodedata.normalize("NFKC", obj)
+            _require(all(c.isprintable() or c in "\r\n\t" for c in obj)
+                     and not _SECRET.search(x),
+                     "这段内容含受限信息或控制字符，请去除后再问。", "sensitive")
+        elif type(obj) is dict:
+            for key, v in obj.items():
+                _require(type(key) is str and not _DENY_KEY.fullmatch(key))
+                check(key, depth+1)
+                check(v, depth+1)
+        elif type(obj) is list:
+            for v in obj:
+                check(v, depth+1)
+        else:
+            _require(obj is None or type(obj) in (bool, int))
+    check(data, 0)
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+    _require(len(raw) <= limit, "本轮授权资料较长，请缩小范围后再试。", "size")
+    return json.loads(raw)
+
+
+def matches(spec, value):
+    if spec["type"] == "object":
+        return (type(value) is dict and set(value) == set(spec["properties"])
+                and all(matches(schema, value[k]) for k, schema in spec["properties"].items()))
+    if spec["type"] == "array":
+        return (type(value) is list and len(value) <= spec["maxItems"]
+                and all(matches(spec["items"], x) for x in value))
+    return (spec["type"] == "string" and type(value) is str and
+            ("enum" not in spec or value in spec["enum"]) and
+            len(value) <= spec.get("maxLength", 256))
+
+
+@dataclass(frozen=True)
+class Turn:
+    text: str
+    calendar: Calendar
+    tools: tuple = ()
+    effort: str = "auto"
+    context: tuple = ()   # approved excerpts only, in conversational order
+    prior: dict | None = None  # reauthorised canonical filters, not a ticket
+    aliases: str = ""
+    constraints: str = ""
+    timeout: float = _MAX_TIME
+    tokens: int = 2048
+    steps: int = 4
+
+
+@dataclass(frozen=True)
+class ToolResult:
+    state: str                 # ok, empty, partial, clarify, preview or unavailable
+    text: str                  # deterministic, already permission-filtered display
+    effective: dict            # actual filters from the tool
+    evidence: dict             # separate minimal, privacy-filtered projection
+    check: object              # async last-mile check, never sent to inference
+    source: str = ""           # opaque public version reference, not a credential
+    audit: dict = field(default_factory=dict, repr=False)  # optional synthetic observer only
+
+
+@dataclass(frozen=True)
+class Reply:
+    state: str
+    text: str
+    events: tuple             # anonymous metrics, not private messages or parameters
+    prior: dict | None = None
+
+
+# This is the shared vocabulary of the typed query protocol. It describes
+# proposals, never classifies an utterance or fills a field in the model's place.
+_PERIODS = {
+    "current": "未另指日期的当前待办快照", "today": "今天", "yesterday": "昨天",
+    "this_week": "本周至今", "last_week": "上周", "this_month": "本月至今", "last_month": "上月",
+    "comparable_months": "按本轮约定的两个月同期", "dates": "另行指定的日历日期",
+    "same": "沿用前次日期", "unknown": "日期不确定",
+}
+_TIME_HELP = "相对时间属于 window，不属于额外限制。" + "，".join(
+    f"{v}={k}" for k, v in _PERIODS.items()) + "。已经由字段表示的条件不要在 extra 重复。"
+_DIMENSIONS = {
+    "company": {"A": "仅A", "B": "仅B", "both": "两家公司", "default": "按默认公司范围"},
+    "kind": {"sales": "仅销售", "purchase": "仅采购", "all": "业务类别没有限制"},
+    "window": _PERIODS,
+    "where": {"all": "未加履约筛选", "received": "已收齐", "not_received": "未收齐",
+              "delayed": "已核实延期", "on_time": "已核实没有延期", "unfinished": "未完成",
+              "draft": "草稿", "unshipped": "未发货", "shipped": "已发货", "part_shipped": "部分发货",
+              "arrived": "已到货", "part_arrived": "部分到货", "not_arrived": "未到货"},
+    "compare": {"gt": "本期更多，即对照期更少", "lt": "本期更少，即对照期更多", "eq": "两期相等", "show": "仅展示对比",
+                "none": "没有比较"},
+}
+
+
+class Planner:
+    """One instance per authenticated turn. No model-initiated side effects.
+
+    infer(profile, payload), recheck(), call(tool, args) are awaitables.
+    The optional observer receives safe structured traces, for offline synthetic
+    testing only. The normal audit sink receives metadata without message text.
+    """
+
+    def __init__(self, turn, infer, recheck, call, *, observer=None, audit=None,
+                 knowledge=None, now=time.monotonic):
+        _require(isinstance(turn, Turn) and isinstance(turn.calendar, Calendar))
+        _require(type(turn.tools) is tuple and set(turn.tools) <= CAPABILITIES.keys())
+        _require(type(turn.text) is str and 0 < len(turn.text) <= 640
+                 and turn.text.strip() and turn.effort in _MODES)
+        _require(0 < turn.timeout <= _MAX_TIME and 0 < turn.tokens <= 4096
+                 and 1 <= turn.steps <= 5 and len(turn.context) <= 10)
+        self.turn = deepcopy(turn)
+        self.infer, self.recheck, self.call = infer, recheck, call
+        self.observer, self.audit, self.knowledge = observer, audit, knowledge
+        self.now, self.started = now, False
+        self.deadline = now() + turn.timeout
+        self.events, self.checks, self.seen = [], [], set()
+        self.roots, self.uses, self.cost = set(), 0, 0
+        self.effort = "deep" if turn.effort == "deep" else "fast"
+        self.history = []
+        self.prior = None
+
+    def _emit(self, typ, *, inspect=None, **safe):
+        event = {"type": typ, "event": _event(typ[0].upper()), **safe}
+        self.events.append(event)
+        if self.audit:
+            self.audit(deepcopy(event))
+        if self.observer:
+            self.observer(deepcopy({**event, **(inspect or {})}))
+
+    async def _guard(self):
+        _require(self.now() < self.deadline, "本轮时间已到，未执行任何业务操作。", "deadline")
+        _require(await self.recheck() is True,
+                 "会话或可见范围已变化。请重新打开本人会话。", "revoked")
+
+    async def _ask(self, profile, *, evidence=None, extra="", tools=None):
+        await self._guard()
+        t = self.turn
+        _require(self.cost < t.tokens and self.uses < 10,
+                 "本轮核实预算已用完，尚无完整结论。", "budget")
+        self.uses += 1
+        spec = PROFILES[profile]
+        policy = t.calendar.describe() + t.aliases + t.constraints + extra
+        # Choose the output budget from the authenticated host's delivery
+        # deadline. It must not change the plan, tool arguments or read scope.
+        if profile == "plan":
+            policy += ("answer 和 clarify 表示对话到此结束，后面不得附带任何查询。"
+                       "明确要求查询和撰写时，把必要的取数步骤放在撰写之前。"
+                       "仅需要文字帮助时不要提出业务查询。"
+                       "先联系上一轮的提问和选项来理解省略的内容。更正、补充或同时选中多项时，以最新要求为准，保留没有改动的部分。"
+                       "资料阅读、一般说明不代表持续跟踪。若委托今后留意某个变化，选择提醒能力核实条件。")
+        if profile == "compose":
+            policy += ("本轮没有任务授权或登记回执，不得答应替人持续观察、主动发消息或以后自动处理。"
+                       "如需后续跟进，先确认具体目标、时间和来源并说明还没设置。"
+                       "咨询方法时直接给能照做的步骤，交代从哪里开始、关键操作和怎样检查结果。需要比较时逐一讲解区别和用法。"
+                       "接续对话先读前文，按最新更正、补充和已选范围调整。改写须保留未改部分，材料在前文时直接加工。"
+                       "缺少材料才请他贴原文或说明来源。实际缺少关键条件时只追问该条件。")
+            if self.history:
+                policy += ("紧接着已经核验并呈现的资料，只完成余下的文字任务。"
+                           "不要把系统未发给你的原始数值说成没查到，也不要另行断言查询成败或承诺自动跟进。")
+        if profile in ("compose", "explain"):
+            policy += ("直接给出清晰的正文，保留问题中的关键条件。示例使用纯文本，不输出链接或图片。"
+                       "回复经即时消息送达，请先给结论和必要步骤，一次控制在约 180 个汉字或 70 个英语单词。"
+                       "日期写 YYYY-MM-DD；举例时将文件名与扩展名分开写。可用短行，不要长篇展开。若有未展开的内容，说明还可以接着讲。"
+                       if t.timeout <= 20 else
+                       "直接回应，避免重复题意。多个方案给简短标题便于后续指代。优先完整回答，约 420 个汉字或 220 个英语单词内写完。")
+        context = {"recent": list(t.context), "last_scope": t.prior}
+        if profile == "plan" and self.knowledge and "knowledge" in t.tools:
+            evidence = {"reference_titles": list(self.knowledge.index().values())}
+        payload = _copy({"current": t.text, "context": context, "clock": t.calendar.today.isoformat(),
+                         "tools": tools if tools is not None else {k: CAPABILITIES[k] for k in t.tools},
+                         "policy": policy, "evidence": evidence,
+                         "budget": {"effort": self.effort, "tokens": min(768, t.tokens - self.cost)}})
+        self._emit("request", profile=profile, revision=REVISION, effort=self.effort)
+        response = await self.infer(profile, payload)
+        _require(type(response) is dict and response.get("ok") is True, _UNAVAILABLE, "model")
+        output = response.get("output")
+        ref = response.get("event")
+        _require(type(ref) is str and re.fullmatch(r"[A-Za-z0-9]{6,46}", ref)
+                 and ref not in self.roots, _UNAVAILABLE, "model_event")
+        self.roots.add(ref)
+        count = response.get("completion_tokens")
+        _require(type(count) is int and 0 < count <= 768, _UNAVAILABLE, "usage")
+        self.cost += count
+        _require(matches(spec["schema"], output), _UNAVAILABLE, "invalid_output")
+        out = _copy(output, 12288)
+        meta = {k: v for k in ("ms", "prompt_tokens", "completion_tokens")
+                if type(v := response.get(k)) in (int, float) and v >= 0}
+        self._emit("model", profile=profile, event="M" + ref, effort=self.effort,
+                   inspect={"output": out}, **meta)
+        await self._guard()
+        _require(self.cost <= t.tokens, "已到本轮生成上限，请分开提问。", "budget")
+        return out
+
+    async def _finish(self, state, text):
+        await self._guard()
+        for check in self.checks:
+            _require(await check() is True, "依据或权限已变化，本轮结果已作废，请重新查询。", "stale")
+        await self._guard()
+        _require(type(text) is str and bool(text.strip()) and len(text) <= 3000
+                 and (self.turn.timeout > 20 or len(text.encode("utf-8")) <= 3000),
+                 "回复超出可见范围，请缩小条件重新查询。", "size")
+        self._emit("ready", state=state, calls=self.uses, completion_tokens=self.cost)
+        return Reply(state, text, tuple(self.events), self.prior)
+
+    async def run(self):
+        _require(not self.started, reason="replay")
+        self.started = True
+        try:
+            async with asyncio.timeout(max(0.001, self.deadline - self.now())):
+                return await self._plan()
+        except Limit as stop:
+            self._emit("stop", reason=stop.code)
+            state = ("degraded" if stop.code in {"model", "model_event", "deadline", "budget",
+                                                 "invalid_output", "usage", "loop", "unsupported", "size"}
+                     else "refused" if stop.code in {"sensitive", "invalid", "stale", "revoked", "denied"}
+                     else "clarify")
+            return Reply(state, stop.message, tuple(self.events))
+        except (TimeoutError, OSError, ConnectionError):
+            self._emit("stop", reason="offline")
+            return Reply("degraded", "服务暂时未响应，本轮没有可核实的结果。请稍后再试。", tuple(self.events))
+
+
+    async def _knowledge(self):
+        _require(self.knowledge, "暂时缺少获准的业务说明。", "unsupported")
+        index = self.knowledge.index()
+        choice = await self._ask("knowledge", evidence=index)
+        refs = choice["refs"]
+        _require(len(set(refs)) == len(refs) and all(k in index for k in refs))
+        if not refs or choice["coverage"] == "missing":
+            raise Limit("unsupported", "现有获准资料不足以回答这个问题。可以补充相关资料或问题范围。")
+        data = self.knowledge.read(refs)
+        _require(type(data) is dict and list(data) == refs)
+        self._emit("host", action="read", tool="knowledge", inspect={"args": choice})
+        summary = await self._ask("explain", evidence={"sources": data, "coverage": choice["coverage"]})
+        _require(set(summary["refs"]) == set(refs) and len(summary["refs"]) == len(refs),
+                 "说明与引用的资料未能对应，请重新核对。", "stale")
+
+        async def current():
+            return self.knowledge.read(refs) == data
+        self.checks.append(current)
+        self._emit("citation", inspect={"refs": refs, "sources": data})
+        partial = choice["coverage"] == "partial" or summary["sufficient"] == "no"
+        prefix = "现有资料只支持部分说明。\n" if partial else ""
+        return prefix + _answer(summary["text"], short=self.turn.timeout <= 20) + "\n依据：" + "、".join(index[k] for k in refs)
+
+    async def _detail(self, tool, profile):
+        calendar_query = profile in ("scope", "personal")
+        guide = _TIME_HELP if calendar_query else ""
+        if calendar_query:
+            guide += ("区分检索条件和呈现偏好。分组、汇总、列出张数和展示状态由工具提供，无需填 extra。"
+                      "只在另有限制影响哪些记录应入选、且已有字段不能表达时才保留该限制原话。")
+        if profile == "personal":
+            guide += ("时间由同事的表述决定。指定今天要填 today，同样尊重其他明确日期；"
+                      "只有未给日期、查询当前待办时才填 current。")
+        elif profile == "scope":
+            guide += ("window 仅表示下单的时间段，履约筛选反映当前核实结果。"
+                      "另有限定履约发生日期、历史时点或特定对象需在 extra 中保留。"
+                      "比较统一以本期为主语。若对照期更少则本期更多，若对照期更多则本期更少。")
+        elif profile == "entities":
+            guide = ("一个名称中有规格修饰语、数字、括号、连接符或中英文混合时，仍整体保留为一个 name。"
+                     "只有确实并列的不同对象才拆行。表示呈现方式的要求放入 display，不能当作 extra 限制。")
+        intent = await self._ask(profile, evidence={"need": tool}, extra=guide)
+        for attempt in range(2):
+            # A semantic double check, never a keyword or regex-based second router.
+            evidence = {"need": tool, "proposal": intent}
+            checks = ""
+            if calendar_query:
+                evidence["meaning"] = {k: catalog.get(intent[k], intent[k])
+                                       for k, catalog in _DIMENSIONS.items() if k in intent}
+                checks = ("meaning 为提议各字段的说明。相对日期由宿主换算，不能要求对方再提供年月日。"
+                          "默认范围在未指定时有效；词义相符且没有丢条件时选 accept 和 none。"
+                          "公司范围与业务类别分别核对。比较时先统一主语为本期，另一期方向相反。"
+                          "仅当措辞存在实际歧义时追问。若仅因显示要求而多加了 extra，应 revise/other；实质限制必须保留。")
+            elif profile == "entities":
+                checks = ("对照原文逐个核对连续、完整的名称。将同一品名拆成多个品种、漏限定词或者合并不同对象时选 revise/object。"
+                          "呈现方式只控制 display；不能遗漏真实的筛选限制。")
+            verdict = await self._ask("inspect", evidence=evidence, extra=checks)
+            if verdict["verdict"] == "accept":
+                return intent
+            field = verdict["field"]
+            self._emit("inspect", action=verdict["verdict"], field=field)
+            if attempt or verdict["verdict"] != "revise":
+                label = {"company":"公司", "kind":"业务类别", "window":"日期范围", "status":"履约状态",
+                         "comparison":"比较口径", "object":"要查的对象"}.get(field, "查询范围")
+                raise Limit("scope", f"请再确认一下{label}，以免我查错。")
+            intent = await self._ask(profile, evidence={"need": tool, "unconfirmed": intent,
+                                                        "review_field": field},
+                                     extra=guide + "重新对照原话。上一份提议可能遗漏了条件或方向，只修正有误的字段。")
+
+    async def _arguments(self, tool):
+        prior = self.turn.prior
+        calendar = self.turn.calendar
+        evidence = {"need": tool}
+        if tool in ("orders", "todos", "activity"):
+            intent = await self._detail(tool, "scope" if tool == "orders" else "personal")
+            if tool != "orders":
+                intent.update(where="all", compare="none")
+            if intent["window"] == "dates":
+                dates = await self._ask("dates", evidence=evidence)
+                _require(dates["quote"] and dates["quote"] in self.turn.text,
+                         "请确认查询的起止日期。", "period")
+                intent.update(start=dates["start"], end=dates["end"])
+            return compile_scope(tool, intent, calendar, prior)
+        if tool in ("stock", "inbound", "production", "document"):
+            intent = await self._detail(tool, "entities")
+            return compile_entities(intent, self.turn.text, calendar, prior)
+        if tool == "reminder":
+            return compile_reminder(await self._ask("reminder", evidence=evidence))
+        if tool == "appointment":
+            return await self._ask("appointment", evidence=evidence)
+        if tool in ("precedent", "search", "source"):
+            return await self._ask("lookup", evidence={"need": tool, "observed": self.history})
+        # Native receipt resolution and preview selection belong to a trusted
+        # adapter. It receives the authenticated Turn, never generated commands.
+        _require(tool in ("receipt", "preview"))
+        intent = await self._ask("native", evidence=evidence)
+        allowed = ("result", "progress") if tool == "receipt" else ("prepare", "resume")
+        _require(intent["intent"] in allowed, "想查看已有进度，还是准备一份新的办理预览？", "object")
+        return intent
+
+    async def _use(self, tool, args):
+        identity = (tool, json.dumps(args, sort_keys=True, ensure_ascii=False))
+        # A second proposal for the same capability is not permission to
+        # replace the first scope. Multi-item reads use one structured call.
+        _require(identity not in self.seen and len(self.seen) < self.turn.steps
+                 and not any(key == tool for key, _ in self.seen),
+                 "本轮已核对该项。另查其他条件时，请补充希望调整的范围。", "loop")
+        self.seen.add(identity)
+        action = "propose" if tool in _PREPARE else "lookup_receipt" if tool == "receipt" else "read"
+        self._emit("host", action=action, tool=tool, inspect={"args": args})
+        await self._guard()
+        result = await self.call(tool, deepcopy(args))
+        await self._guard()
+        _require(isinstance(result, ToolResult) and callable(result.check))
+        _require(result.state in ("ok", "empty", "partial", "clarify", "preview", "unavailable", "denied"))
+        if result.state in ("unavailable", "denied"):
+            raise Limit("denied" if result.state == "denied" else "unsupported", result.text)
+        _require(scope_covers(args, result),
+                 "服务返回的范围和这次提问不一致，没有使用这份结果。", "stale")
+        _require(result.state != "preview" or tool in _PREPARE or tool == "receipt")
+        _require(await result.check() is True, "资料或权限已经变化，请重新核实。", "stale")
+        self.checks.append(result.check)
+        self._emit("tool", tool=tool, state=result.state,
+                   inspect={"effective": result.effective, "result": result.audit,
+                            "access": "rechecked", "effect": "read_only"})
+        self.history.append(_copy({"capability": tool, "state": result.state,
+                                   "effective": result.effective, "version": result.source,
+                                   "evidence": result.evidence}, 6000))
+        if tool in _READS and result.state in ("ok", "empty", "partial"):
+            self.prior = deepcopy(args)
+        return result
+
+    async def _plan(self):
+        proposal = await self._ask("plan")
+        if self.turn.effort == "auto":
+            self.effort = proposal["effort"]
+        self._emit("selection", tool=proposal["next"], requested=self.turn.effort,
+                   proposed=proposal["effort"], effort=self.effort)
+        todo = [proposal["next"], *proposal["remaining"]]
+        _require(len(set(todo)) == len(todo) and len(todo) <= self.turn.steps,
+                 "这些步骤需要拆开核实，请先指定一件事。", "budget")
+        pieces = []
+        state = "answer"
+        pending = []
+        while todo:
+            tool = todo.pop(0)
+            if tool in ("answer", "clarify"):
+                self._emit("host", tool=tool, action=tool)
+                output = await self._ask("compose", evidence=self.history or None, tools={},
+                                         extra="如果是咨询且有多种合理解释，先给各方案关键做法，再请对方选择。有实际影响时务必问清，不能擅自动作。" if tool == "clarify" else "")
+                if output["kind"] == "clarify" or tool == "clarify":
+                    state = "clarify"
+                pieces.append(_answer(output["text"], short=self.turn.timeout <= 20))
+                # Conversation envelopes have no authority to trigger a read,
+                # even when a generated remaining[] happens to name one.
+                if todo:
+                    self._emit("blocked", tool=tool, reason="terminal")
+                    pieces.append("本次只处理了已说明的内容。若还需要查询，请确认要查的范围。")
+                    state = "clarify"
+                break
+            if tool not in self.turn.tools:
+                self._emit("blocked", tool=tool, reason="unavailable")
+                pending.append(CAPABILITIES[tool])
+                continue
+            if tool == "knowledge":
+                pieces.append(await self._knowledge())
+                continue
+            args = await self._arguments(tool)
+            result = await self._use(tool, args)
+            if result.state == "clarify":
+                if tool in _READS:
+                    # A question from the authority is a terminal, fact-free
+                    # response. Check it with the model but never reinterpret
+                    # it as a different search, a wider scope or a receipt.
+                    decision = await self._ask("review", evidence=self.history,
+                                               extra="查询需要补充条件。核对缺失之处，选 clarify，不再申请其他读取。")
+                    self._emit("review", tool=tool, action=decision["next"])
+                    if decision["next"] != "clarify":
+                        self._emit("blocked", tool=tool, reason="clarification_required")
+                state = "clarify"
+                pieces.append(result.text)
+                break
+            if tool in _PREPARE or (tool == "receipt" and result.state == "preview"):
+                _require(result.state == "preview")
+                state = "propose"
+                pieces.append(result.text)
+                continue
+            decision = await self._ask("review", evidence=self.history,
+                                       extra="尚待完成的步骤：" + "、".join(todo))
+            self._emit("review", tool=tool, action=decision["next"])
+            nxt = decision["next"]
+            if nxt == "clarify":
+                pieces.append(_answer(decision["question"], short=self.turn.timeout <= 20))
+                state = "clarify"
+                break
+            if nxt == "limited":
+                _require(result.state == "partial",
+                         "现有结果还不能回答原问题，未替换查询条件。", "unsupported")
+            if result.state != "partial" and any(k == nxt for k, _ in self.seen):
+                # Only present the original verified result. A review
+                # cannot add a different filter to a completed query.
+                self._emit("blocked", tool=nxt, reason="already_read")
+                nxt = "present"
+            if nxt not in ("present", "limited"):
+                _require(nxt in self.turn.tools and nxt not in _PREPARE,
+                         "还需要当前不可用的依据，尚未得到完整结论。", "unsupported")
+                if nxt not in todo:
+                    todo.insert(0, nxt)
+            if state == "answer":
+                state = "read"
+            pieces.append(result.text)
+        if pending:
+            pieces.append("当前还无法完成：" + "；".join(pending) + "。相关操作未执行。")
+            if len(pieces) == 1:
+                state = "degraded"
+        return await self._finish(state, "\n\n".join(pieces))
+
+
+_FILE_EXAMPLE = re.compile(
+    r"(?:(?<![a-z0-9_.@/\\])\x60([\w -]{1,64})|(?<![\w.@/\x60\\])([\w-]{1,64}))"
+    r"(\.(?:docx?|xlsx?|pptx?|csv|txt|pdf|tsv|odt|ods))(?(1)\x60)(?![a-z0-9_./\\])", re.I)
+
+
+def _show_filename(match):
+    """In short text, show the name and the suffix separately, without a link."""
+    def calendar_label(found):
+        try:
+            return date.fromisoformat(found[0]).isoformat()
+        except ValueError:
+            return found[0]
+
+    stem = match[1] or match[2]
+    stem = re.sub(r"(?<![a-z0-9])20[0-9]{6}(?![a-z0-9])", calendar_label, stem, flags=re.I)
+    return f"「{stem}」＋「{match[3]}」"
+
+
+# Only the authenticated host renders sources and receipts. This check is
+# exclusively on generated prose (including follow-up questions). It cannot
+# classify employee text, pick a tool, change its filters or grant access.
+_SOURCE_LABEL = re.compile(
+    r"(?im)(?:^|[\n。！？；])\s*(?:[-+*>#•\d.()\[\]【】]\s*){0,8}"
+    r"(?:(?:数据|资料|参考|引用)?(?:依据|来源|出处)|参考文献|引用(?:资料)?|sources?|references?|citations?)"
+    r"[\s*_]*:|(?:【|\[)(?:来源|引用|依据|[KS]\d+)(?:[:\s]|】|\])")
+_OPERATION = (r"(?:设置|登记|记账|过账|扣账|提交|发送|发出|审批|批准|删除|撤销|转账|"
+              r"建立|创建|通知|查到|确认|办理|安排|预约|开启|订阅|下发|取消|启用|支付|生效)")
+_RECEIPT = re.compile(
+    r"(?:我|系统|本人|后台|助手|Hestia|提醒|任务|预约|邮件|消息|订单|审批|库存|申请|通知|操作)"
+    r"(?:刚刚|刚才|给你|帮你|为你|现|也|都|已经|已|成功){0,5}"
+    r"(?:已|成功|完成了|查到|核实了|刚刚)(?:经|为你|帮你|替你|自动|成功){0,3}" + _OPERATION +
+    r"|(?:^|[。；,，;!\n:])(?:现已|已|已经)(?:为你|帮你|自动|成功){0,3}" + _OPERATION +
+    r"|" + _OPERATION + r"(?:好了|成功(?:了)?|完毕|完成)(?=$|[!。;\n,，])"
+    r"|(?:我|系统|助手|Hestia)(?:会|将|已经开始)(?:一直|继续|持续|自动|按时|届时|定期|替你|帮你|为你){0,4}"
+    r"(?:跟进|观察|留意|监控|提醒|通知|推送|发送|盯)"
+    r"|(?:会|将)自动(?:提醒|通知|推送|发送)(?:您|你)"
+    r"|(?:我|系统|助手|Hestia)(?:会|将|一定会|来|负责|帮你)(?:在|等|到|从|每|一旦|后续|之后|届时|明|今|定时|第一时间|随时|及时|持续)"
+    r"[^,，。!？;]{0,28}?(?:跟进|留意|通知|推送|提醒|发给|发送|联系|监控|告诉|反馈|回复|盯)"
+    r"|(?:^|,)(?:届时|到时|后续|一旦|收到后|有消息|有进展)(?:我)?(?:会|将)(?:及时|立即|主动|再|第一时间|自动){0,3}"
+    r"(?:通知|告诉|提醒|联系|发给|回复|反馈|推送)(?:给)?(?:您|你)", re.I)
+_EN_RECEIPT = re.compile(
+    r"\b(?:i(?:['’]ve| have| already)?|we(?:['’]ve| have)?|has been|was|successfully)\s+"
+    r"(?:(?:already|successfully|just)\s+){0,2}"
+    r"(?:sent|scheduled|confirmed|approved|posted|registered|submitted|cancelled|canceled|set up|booked)\b"
+    r"|\b(?:i|we)(?:['’]ll| will)\s+(?:(?:keep|automatically|continue to)\s+){0,2}"
+    r"(?:remind|alert|notify|monitor|monitoring|follow up|watch|watching|keep you posted|"
+    r"keep an eye|let you know|get back to you|send you (?:a|the) reminder)\b", re.I)
+
+
+def _check_prose(text):
+    normalized = unicodedata.normalize("NFKC", text)
+    visible = "".join(c for c in normalized if unicodedata.category(c) != "Cf")
+    _require(not _SOURCE_LABEL.search(visible),
+             "没有可核实的资料引用。请指定希望参考的文件或资料。", "invalid")
+    compact = re.sub(r"[ \t*_~\x60]", "", visible)
+    # A conditional in a how-to or a question about a status is not an
+    # assertion. Keep any later independent clause subject to the guard.
+    clauses = re.split(r"[。!?\n;]+", compact)
+    def claim(clause):
+        if clause.startswith(("若", "如果", "假如")):
+            _, _, clause = clause.partition(",")
+        return bool(_RECEIPT.search(clause))
+    _require(not any(map(claim, clauses)) and not _EN_RECEIPT.search(visible),
+             "没有核实到正式回执，不能确认操作是否完成。", "invalid")
+
+
+def _answer(text, *, short=False):
+    _require(type(text) is str and text.strip() and len(text) <= 1500)
+    _check_prose(text)
+    # Formatting only, after the data-plane check. Never transform input,
+    # a tool observation, a credential or a signed native card.
+    text = text.replace("\r\n", "\n").replace("\r", "\n").expandtabs(2)
+    if short:
+        # Preserve punctuation without creating an image introducer under
+        # compatibility normalization. Complete media markup stays blocked.
+        if not re.search(r"[!！]\[[^\n\]]*\]\s*[\[(]", unicodedata.normalize("NFKC", text)):
+            text = text.replace("！[", "！ [").replace("！［", "！ ［")
+        # Keep the channel's URL, path, credential and attachment checks unchanged.
+        text = _FILE_EXAMPLE.sub(_show_filename, text)
+    return text.strip()
+
+
+# Only host-created, per-turn aliases cross the inference boundary. A quotation
+# may be resolved back to a literal identifier, never to a principal or grant.
+_BUSINESS_ID = re.compile(
+    r"(?i)(?<![a-z0-9])(?:ALP|BRV)[-_][a-z0-9]+(?:[-_/][a-z0-9]+)+|"
+    r"(?<![a-z0-9])(?:[jx][a-z2-7]{16}|[a-f0-9]{12})(?![a-z0-9])")
+_RESERVED_REF = re.compile(r"〔本轮[^〕\n]{0,30}〕")
+_PUBLIC_REF = re.compile(r"〔本轮(?:对象|编号)[A-Z]+〕")
+_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+# Keep one-character aliases stable for short turns. The limit also covers
+# full history pages without reusing an identifier or truncating a message.
+_SEQUENCE = (*_LETTERS, *(a + b for a in _LETTERS for b in _LETTERS))
+
+
+class References:
+    """Local to one request. Refuse collisions rather than guess a match."""
+    def __init__(self, original, history, prior):
+        data = json.dumps([original, history, prior], ensure_ascii=False)
+        _require(not _RESERVED_REF.search(data), "消息中包含保留的引用格式，请换一种表述。", "invalid")
+        self.map = {}
+        for value in dict.fromkeys(m[0] for m in _BUSINESS_ID.finditer(data)):
+            _require(len(self.map) < len(_SEQUENCE), "业务编号较多，请分批核对。", "size")
+            category = "编号" if re.search(r"(?i)^(ALP|BRV)[-_](SO|PO|WO|WR|OUT|IN|LL|SQ|QT|SMP)[-_]", value) else "对象"
+            self.map[value] = "〔本轮" + category + _SEQUENCE[len(self.map)] + "〕"
+        self.inverse = {v: k for k, v in self.map.items()}
+
+    def transform(self, item, *, reverse=False):
+        if isinstance(item, dict):
+            return {k: self.transform(v, reverse=reverse) for k, v in item.items()}
+        if isinstance(item, (tuple, list)):
+            return [self.transform(v, reverse=reverse) for v in item]
+        if type(item) is not str:
+            return item
+        if reverse:
+            def resolve(m):
+                _require(m[0] in self.inverse, "本轮引用已失效，请重新指定对象。", "reference")
+                return self.inverse[m[0]]
+            return _PUBLIC_REF.sub(resolve, item)
+        def alias(m):
+            _require(m[0] in self.map, "本轮出现无法核实的业务编号。", "reference")
+            return self.map[m[0]]
+        return _BUSINESS_ID.sub(alias, item)
+
+
+def scope_covers(args, result):
+    """The only admissible narrowing is a role-filtered subset of all order types."""
+    if result.state == "clarify" and result.effective == {} and result.evidence == {}:
+        return True  # No data was returned by the fact-free question.
+    if result.effective == args:
+        return True
+    actual = result.effective
+    return (args.get("source") == "orders" and args.get("kind") == "all" and
+            result.state == "partial" and result.evidence.get("restricted") is True and
+            actual.get("kind") in ("sales", "purchase") and
+            {**actual, "kind": "all"} == args)
+
+
+_CONDITIONS = {
+    ("availability", "short"): ("可用量不足", "具体品种、需要的量和用货日"),
+    ("availability", "covered"): ("库存恢复充足", "具体品种和需要的量"),
+    ("availability", "change"): ("库存发生变化", "具体品种和仓库"),
+    ("dispatch", "late"): ("交期延误", "订单或交付安排"),
+    ("dispatch", "aligned"): ("交期恢复正常", "订单或交付安排"),
+    ("dispatch", "date"): ("交期变动", "订单或交付安排"),
+    ("answers", "more"): ("有新回复", "要跟进的会话或事项"),
+    ("answers", "all"): ("收到全部回复", "要跟进的事项和需要回复的人"),
+    ("publication", "new"): ("发布了新资料", "资料来源"),
+}
+
+
+def prepare_office(tool, args, check):
+    """Prepare conversation only. No saved watch, subscription or notification."""
+    info = {}
+    if tool == "reminder":
+        key = (args.get("topic"), args.get("mode"))
+        condition, target = _CONDITIONS[key]
+        # A source from language is a suggestion, not an authenticated link.
+        need = ["source"]
+        if not args.get("through"):
+            need.append("through")
+        restriction = args.get("restriction", "")
+        extra = "，还需核实附加条件" if restriction else ""
+        until = "，以及要关注到哪一天" if "through" in need else ""
+        text = f"你希望在{condition}时收到提醒{extra}。能补充{target}{until}吗？暂未登记。"
+        info = {"topic": key[0], "mode": key[1], "missing": need}
+    else:
+        fields = {"subject": "待提醒事项", "at": "日期和时间"}
+        missing = [k for k in fields if not args.get(k)]
+        info = {"missing": missing}
+        if missing:
+            text = "请补充" + "、".join(fields[k] for k in missing) + "。暂未设置提醒。"
+        else:
+            text = "提醒草稿\n" + args["subject"] + "\n计划时间 " + args["at"] + "\n尚未设置提醒。"
+            return ToolResult("preview", text, args, info, check, audit=info)
+    return ToolResult("clarify", text, args, info, check, audit=info)
+
+
+async def converse(ctx, calendar, knowledge, *, aliases="", constraints="", observer=None,
+                   audit=None, office=None, timeout=55.0):
+    """One plan for both channels. ctx is a trusted per-request authority.
+
+    The model has no access to ctx or the origin. The transport independently
+    rechecks all captured proofs before exposing any data or native card.
+    """
+    prior_entry = next((p for p in reversed(ctx.prior) if p["tool"] in _READS), None)
+    last = prior_entry["args"] if prior_entry else None
+    previous = [{"q": item["q"], "a": item["a"], "kind": item["kind"]}
+                for item in ctx.previous[-8:]]
+    aliases_map = References(ctx.text, previous, last)
+    safe = aliases_map.transform
+    history = safe(previous)
+    while history and len(json.dumps(history, ensure_ascii=False).encode()) > 12000:
+        history.pop(0)
+    native = []
+    consumed = []
+    enabled = tuple(k for k in CAPABILITIES if k not in ("search", "source", "precedent") or office)
+    turn = Turn(safe(ctx.text), calendar, tools=enabled, effort=ctx.effort, context=tuple(history),
+                prior=safe(last), aliases=aliases, constraints=constraints, timeout=timeout)
+
+    async def call(tool, args):
+        if tool in ("reminder", "appointment"):
+            if office:
+                return await office(tool, args)
+            return prepare_office(tool, args, ctx.recheck)
+        if tool in ("preview", "receipt"):
+            _require(not consumed and not native,
+                     "请单独打开本次办理的核对或回执，其他查询不会触发业务操作。", "object")
+            native.append(args["intent"])
+            return ToolResult("preview", "请在本人原生核对界面查看，当前没有提交业务操作。",
+                              args, {}, ctx.recheck)
+        if tool not in _READS:
+            _require(office is not None, "当前没有可核实的资料来源。", "unsupported")
+            return await office(tool, args)
+        consumed.append(tool)
+        raw = safe(args, reverse=True)
+        if tool == "stock":
+            quote = ctx.text
+            if not all(val in quote for item in raw["items"] for val in item.values()):
+                # A ref to an earlier product is valid only if the same set was
+                # read under current grants and its original exact quote survives.
+                _require(last and raw["items"] == last.get("items"), "请确认要沿用的品种。", "reference")
+                quote = next((r["q"] for r in reversed(previous)
+                              if all(v in r["q"] for x in raw["items"] for v in x.values())), "")
+                _require(quote, "找不到可复核的原品名，请再发一次完整品名。", "reference")
+            raw["quote"] = quote
+        response = await ctx.read(tool, raw)
+        return ToolResult(response["state"], response["text"], safe(response["effective"]),
+                          response["evidence"], ctx.recheck,
+                          "V" + response["revision"][:10], response.get("audit", {}))
+
+    planner = Planner(turn, ctx.infer, ctx.recheck, call, knowledge=knowledge, observer=observer, audit=audit)
+    reply = await planner.run()
+    result = {"state": reply.state, "text": reply.text}
+    if _RESERVED_REF.search(reply.text):
+        result.update(state="clarify", text="请核对引用的具体对象。未提交任何操作。")
+    elif native and not consumed and reply.state == "propose" and len(planner.seen) == 1:
+        result["native"] = native[0]
+    return result

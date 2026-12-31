@@ -2,13 +2,15 @@
 
 from collections import defaultdict
 from datetime import date
+from decimal import Decimal
 import re
+import unicodedata
 
 from central import encode
 from office_files import fail, sha
 
-PARSER_VERSION = "collection-static-1"
-POLICY_VERSION = "collection-scope-1"
+PARSER_VERSION = "collection-static-2"
+POLICY_VERSION = "collection-scope-2"
 _SCOPE = ("product", "customer", "region", "purpose")
 _COMPARE = ("shelf_life", "storage", "specification", "packaging", "unit")
 _LABELS = {
@@ -83,20 +85,26 @@ def _label(value):
 def _fields(report):
     locations, formulas = report["locations"], report.get("formulas", {})
     result = defaultdict(list)
+    unmapped = []
     seen = set()
 
-    def add(key, location, value, label):
+    def add(heading, location, value, label):
+        key = _label(heading)
         v = value.strip()
         item = dict(location=location, value=v, label=label)
+        identity = (key or heading, location, v, label)
         if (
-            key
-            and location not in formulas
+            location not in formulas
             and 0 < len(v) <= 256
             and v.isprintable()
-            and (key, location, v, label) not in seen
+            and identity not in seen
         ):
-            seen.add((key, location, v, label))
-            result[key].append(item)
+            seen.add(identity)
+            if key:
+                result[key].append(item)
+            elif 0 < len(heading.strip()) <= 40 and heading.isprintable():
+                # An unfamiliar label is not an alias or an authorization fact.
+                unmapped.append(dict(item, heading=heading.strip()))
 
     # Unstructured prose, file names, submission counts and hints are never votes.
     for loc, value in locations.items():
@@ -105,24 +113,23 @@ def _fields(report):
         for line in value.splitlines():
             match = re.fullmatch(r"([^:：]{1,40})[:：](.{1,256})", line.strip())
             if match:
-                add(_label(match[1]), loc, match[2], loc)
+                add(match[1], loc, match[2], loc)
 
     headers = {}
     for table, cells in report.pop("rows", []):
-        labels = {
-            c: _label(locations[loc]) for c, loc in cells.items() if loc not in formulas
-        }
-        known = {c: (k, cells[c]) for c, k in labels.items() if k}
-        if len(known) >= 2:
-            headers[table] = known
+        labels = {c: loc for c, loc in cells.items() if loc not in formulas}
+        if sum(bool(_label(locations[loc])) for loc in labels.values()) >= 2:
+            headers[table] = labels
         elif table in headers:
-            for c, (key, label) in headers[table].items():
+            for c, label in headers[table].items():
                 if c in cells:
-                    add(key, cells[c], locations[cells[c]], label)
+                    add(locations[label], cells[c], locations[cells[c]], label)
         elif len(cells) == 2:
             left, right = cells.values()
             if left not in formulas:
-                add(_label(locations[left]), right, locations[right], left)
+                add(locations[left], right, locations[right], left)
+    if unmapped:
+        report["unmapped"] = unmapped
     return dict(result)
 
 
@@ -208,18 +215,64 @@ def _usable(report):
             "merged_cells",
             "formatted_number",
             "ocr_only",
+            "mixed_scan",
         }
         & set(report["flags"])
     )
 
 
+_DURATIONS = {
+    "month": "month", "months": "month", "个月": "month", "月": "month",
+    "day": "day", "days": "day", "日": "day", "天": "day",
+    "year": "year", "years": "year", "年": "year",
+}
+_SCALES = {
+    "公斤": ("mg", 1000000), "千克": ("mg", 1000000), "kg": ("mg", 1000000),
+    "克": ("mg", 1000), "g": ("mg", 1000), "mg": ("mg", 1), "毫克": ("mg", 1),
+    "升": ("ml", 1000), "L": ("ml", 1000), "l": ("ml", 1000),
+    "mL": ("ml", 1), "ml": ("ml", 1), "毫升": ("ml", 1),
+}
+_NUMBER = r"[0-9]{1,10}(?:\.[0-9]{1,8})?"
+_TEMP = re.compile(
+    rf"([+-]?{_NUMBER})\s*(°[CF]|摄氏度)?\s*"
+    rf"(?:[-~–至]|to)\s*([+-]?{_NUMBER})\s*(°[CF]|摄氏度)"
+)
+
+
 def _norm(field, value):
-    # Literal months only. No guessed day/year equivalence.
-    if field == "shelf_life":
-        match = re.fullmatch(r"([0-9]{1,4})\s*(?:个月|月|months?)", value, re.I)
+    """Exact dimensions only. No guessed durations, conversions or translations."""
+    text = unicodedata.normalize("NFKC", value).strip()
+    if field == "unit" and text in _SCALES:
+        # A unit field names the literal scale. Unlike quantities, g != kg.
+        return ("unit", _SCALES[text])
+    if field in ("shelf_life", "specification", "packaging"):
+        match = re.fullmatch(rf"({_NUMBER})\s*([^\d\s]+)", text)
         if match:
-            return str(int(match[1])) + " months"
-    return value
+            number = Decimal(match[1])
+            unit = match[2]
+            if field == "shelf_life" and unit.casefold() in _DURATIONS:
+                return (_DURATIONS[unit.casefold()], number)
+            if field != "shelf_life" and unit in _SCALES:
+                base, factor = _SCALES[unit]
+                return (base, number * factor)
+    if field == "storage":
+        match = _TEMP.fullmatch(text.replace("−", "-"))
+        if match and (not match[2] or match[2] == match[4]):
+            low, high = Decimal(match[1]), Decimal(match[3])
+            if low <= high:
+                return ("°C" if match[4] == "摄氏度" else match[4], (low, high))
+    return ("literal", value)
+
+
+def relation(field, left, right):
+    a, b = _norm(field, left), _norm(field, right)
+    if a == b:
+        return "equivalent"
+    if a[0] == b[0] and a[0] != "literal":
+        return "conflict"
+    if a[0] != b[0] or field in ("unit", "shelf_life"):
+        return "unit_review"
+    return "semantic_review"
 
 
 def _translation(reports):
@@ -227,21 +280,52 @@ def _translation(reports):
     return len(languages) > 1 or any("translation_of" in r["fields"] for r in reports)
 
 
-def _conflicts(reports):
+def _differences(reports):
     results = []
     for key in _COMPARE:
         choices = defaultdict(list)
-        seen = set()
         for r in reports:
             for item in r["fields"].get(key, ()):
-                seen.add(r["digest"])
                 choices[_norm(key, item["value"])].append(
                     dict(item, digest=r["digest"])
                 )
-        if len(choices) > 1 and len(seen) > 1:
-            results.append(
-                dict(field=key, alternatives=[choices[v] for v in sorted(choices)])
-            )
+
+        def add(reason, items):
+            if len(items) > 1 and len({x["digest"] for v in items.values() for x in v}) > 1:
+                alternatives = [items[v] for v in sorted(items)]
+                if reason == "mapping_review":
+                    # A referral to an owner must not disclose the text of an
+                    # unmapped private field. A custodian can reopen its pin.
+                    alternatives = [
+                        [dict(location=x["location"], label=x["label"], digest=x["digest"])
+                         for x in choice] for choice in alternatives
+                    ]
+                results.append((reason, dict(field=key, alternatives=alternatives)))
+
+        dimensions = {v[0] for v in choices}
+        if len(dimensions) > 1:
+            add("unit_review", choices)
+        for dimension in sorted(dimensions):
+            subset = {v: entries for v, entries in choices.items() if v[0] == dimension}
+            if dimension == "literal":
+                add("unit_review" if key in ("unit", "shelf_life") else "semantic_review",
+                    subset)
+                continue
+            # A third source with an incompatible unit must not suppress a
+            # disagreement between the two comparable originals.
+            add("field_conflict", subset)
+            extra = defaultdict(list)
+            for r in reports:
+                if key in r["fields"]:
+                    continue
+                for item in r.get("unmapped", ()):
+                    value = _norm(key, item["value"])
+                    if value[0] == dimension:
+                        extra[value].append(dict(item, digest=r["digest"]))
+            if extra:
+                add("mapping_review", {
+                    v: subset.get(v, []) + extra.get(v, []) for v in subset.keys() | extra.keys()
+                })
     return results
 
 
@@ -269,7 +353,7 @@ def _similar(left, right):
 def compare(left, right):
     """Describe differences. Never synthesize an authority, a winner or a merge."""
     _shared(left, right)
-    flags, conflicts = set(), []
+    flags, conflicts, reviews = set(), [], []
     if left["quarantined"] or right["quarantined"]:
         flags.add("quarantined")
     elif left["digest"] == right["digest"]:
@@ -278,6 +362,8 @@ def compare(left, right):
         flags.add("different_scope")
     elif _period(left) != _period(right):
         flags.add("different_period")
+    elif _one(left, "revision") != _one(right, "revision"):
+        flags.add("different_revision")
     else:
         confirmed_scope = _usable(left) and _usable(right)
         flags.add("same_scope" if confirmed_scope else "uncertain_scope")
@@ -289,14 +375,20 @@ def compare(left, right):
         # A pairwise display can show a difference even if the scope
         # still needs verification. group() never auto-groups these rows.
         if left["scope"]["product"] or "same_title" in flags:
-            conflicts = _conflicts([left, right])
+            for reason, difference in _differences([left, right]):
+                if reason == "field_conflict":
+                    conflicts.append(difference)
+                else:
+                    flags.add(reason)
+                    reviews.append(dict(reason=reason, **difference))
         translated = _translation([left, right])
         if translated:
-            flags.add("translation_mismatch" if conflicts else "translation_candidate")
+            flags.add("translation_mismatch" if conflicts else "translation_review"
+                      if reviews else "translation_candidate")
         if conflicts:
             flags.add("field_conflict")
         elif (
-            confirmed_scope
+            not reviews and confirmed_scope
             and not translated
             and left["format"] != right["format"]
             and _similar(left, right)
@@ -307,6 +399,7 @@ def compare(left, right):
     return dict(
         flags=sorted(flags),
         conflicts=conflicts,
+        reviews=reviews,
         statuses=[left["status"], right["status"]],
     )
 
@@ -394,6 +487,7 @@ def group(records, *, as_of=None):
                 "size",
                 "flags",
                 "fields",
+                "unmapped",
                 "scope",
                 "status",
                 "quarantined",
@@ -429,7 +523,8 @@ def group(records, *, as_of=None):
             )
         )
         # Keep uncertain scopes separate. No accidental "all unknowns" bucket.
-        gid = _pin(r["project"], _basis(r), _period(r)) if _usable(r) else cid
+        gid = (_pin(r["project"], _basis(r), _period(r), _one(r, "revision"))
+               if _usable(r) else cid)
         groups[gid].append(cid)
 
     by_id = {c["candidate_id"]: c for c in candidates}
@@ -441,7 +536,7 @@ def group(records, *, as_of=None):
         ]
         if len(active) < 2:
             continue
-        for conflict in _conflicts(active):
+        for reason, conflict in _differences(active):
             relevant = {
                 c["digest"] for choice in conflict["alternatives"] for c in choice
             }
@@ -453,7 +548,8 @@ def group(records, *, as_of=None):
                     scope=active[0]["scope"],
                     effective=active[0]["effective"],
                     expires=active[0]["expires"],
-                    reason="translation_mismatch" if translated else "field_conflict",
+                    reason="translation_mismatch"
+                    if translated and reason == "field_conflict" else reason,
                     **conflict,
                 )
             )

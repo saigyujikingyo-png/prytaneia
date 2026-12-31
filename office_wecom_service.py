@@ -77,12 +77,17 @@ def seed(home):
 
 
 class Runtime:
-    def __init__(self, home, policy, secret, bot, *, readonly=None, assistant=None):
+    def __init__(self, home, policy, secret, bot, *, readonly=None, assistant=None, natural=None):
         self.home = home
         self.policy = policy
         self.halt = asyncio.Event()
         self.stopped = False
         self.ledger = Ledger(home / "receipts.db")
+        # A local unit test may inject a direct text peer into Host. The
+        # service needs a verified adapter and an explicit opt-in policy.
+        if (policy.get("language") is not True or not callable(getattr(natural, "turn", None))
+                or not callable(getattr(natural, "negotiate", None))):
+            natural = None
         self.lane = Host(
             self.ledger,
             secret,
@@ -93,6 +98,8 @@ class Runtime:
             allowed=self.allowed,
             readonly=readonly if policy["erp"] else None,
             assistant=assistant,
+            natural=natural,
+            natural_enabled=lambda: self.policy.get("language") is True,
             group=self.enrol,
         )
         self.beats = 0
@@ -195,6 +202,9 @@ class Runtime:
                     updated=int(time.time()),
                     beats=self.beats,
                     cycles=self.reconnects,
+                    dialogue_ready=(self.lane.natural is not None and self.lane.enabled
+                                    and self.lane.members and self.allowed() is True
+                                    and self.policy.get("language") is True),
                     totals=self.ledger.stats(),
                     counters=dict(self.lane.metrics),
                     destination=(self.home / "sales.destination").is_file()

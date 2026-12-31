@@ -43,6 +43,7 @@ REVIEW_FLAGS = {
     "hidden_cells",
     "visual_review",
     "ocr_only",
+    "mixed_scan",
 }
 
 
@@ -155,10 +156,19 @@ def _visual(source, profile):
             or type(page.get("page")) is not int
             or page["page"] != n
             or type(page.get("text")) is not str
+            or type(page.get("mixed_scan", False)) is not bool
         ):
             fail(502, "Invalid page evidence")
         key = f"P{n}"
-        if page["text"].strip():
+        if page.get("mixed_scan"):
+            if "mixed_scan" not in flags or not page["text"].strip():
+                fail(502, "Missing scan evidence")
+            # Keep the selectable text and OCR separate. A footer is not proof
+            # of body coverage. The body still needs ordinary OCR validation.
+            locations[key + "TEXT"] = page["text"]
+        elif page["text"].strip():
+            if "ocr" in page:
+                fail(502, "Unmarked scan evidence")
             locations[key] = page["text"]
             continue
         spans = page.get("ocr")
@@ -168,11 +178,14 @@ def _visual(source, profile):
             or not spans
             or "paddleocr" not in result.get("engines", [])
         ):
-            return {"flags": ["no_ocr"]}
+            return {"flags": sorted(set(flags) | {"no_ocr"})}
+        if len(spans) > 160:
+            fail(502, "Invalid OCR evidence")
         for span in spans:
             if (
                 type(span) is not dict
                 or type(span.get("text")) is not str
+                or len(span["text"]) > 512
                 or type(span.get("confidence")) not in (int, float)
                 or not 0 <= span["confidence"] <= 1
                 or type(span.get("box")) is not list
@@ -182,8 +195,15 @@ def _visual(source, profile):
                 fail(502, "Invalid OCR evidence")
         locations[key] = "\n".join(span["text"] for span in spans)
         if not locations[key].strip():
-            return {"flags": ["no_ocr"]}
+            return {"flags": sorted(set(flags) | {"no_ocr"})}
+        if page.get("mixed_scan"):
+            copied = "".join(c for c in page["text"] if c.isalnum()).casefold()
+            recognized = "".join(c for c in locations[key] if c.isalnum()).casefold()
+            if not recognized or recognized in copied:
+                return {"flags": sorted(set(flags) | {"incomplete_scan"})}
         ocr[key] = spans
+    if ("mixed_scan" in flags) != any(p.get("mixed_scan", False) for p in pages):
+        fail(502, "Inconsistent scan evidence")
     return dict(
         locations=locations,
         ocr=ocr,

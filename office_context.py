@@ -47,7 +47,8 @@ def normalize(s):
     return unicodedata.normalize("NFKC", s).casefold()
 
 
-def window(report, *, find="", start=0, count=MAX_SLICES):
+def window(report, *, find="", start=0, count=MAX_SLICES, terms=()):
+    """Use only caller-provided literal terms. Never evaluate a query expression."""
     if (
         type(start) is not int
         or start < 0
@@ -56,6 +57,11 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
         or type(find) is not str
         or len(find) > 120
         or (find and not find.isprintable())
+        or type(terms) not in (tuple, list)
+        or len(terms) > 4
+        or (find and terms)
+        or any(type(t) is not str or not t.strip() or len(t) > 80
+               or not t.isprintable() for t in terms)
     ):
         raise ValueError("invalid reading window")
     fmt = report["format"]
@@ -73,11 +79,14 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
         raise ValueError("unrecognised location")
     formulas = report.get("formulas", {})
     ocr = report.get("ocr", {})
-    term = normalize(find.strip())
+    search = tuple(normalize(t.strip()) for t in terms)
+    if find.strip():
+        search = (normalize(find.strip()),)
     include = None
     first = {}
     columns = {}
-    for loc in sorted(records, key=_key):
+    order = sorted(records, key=_key)
+    for loc in order:
         m = re.fullmatch(r"(S\d+)!([A-Z]+)(\d+)", loc)
         r = re.fullmatch(r"(T\d+)?R(\d+)C(\d+)", loc)
         if m or r:
@@ -88,9 +97,10 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
                     first[sheet][1][column] = loc
             elif column in first[sheet][1]:
                 columns[loc] = first[sheet][1][column]
-    if term:
+    if search:
         include = {
-            k for k, v in records.items() if k not in formulas and term in normalize(clean(v))
+            k for k, v in records.items() if k not in formulas
+            and any(t in normalize(clean(v)) for t in search)
         }
         # A matched table entry needs its other cells and original headers.
         headers = {}
@@ -98,7 +108,7 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
         # describe() consumes the transient rows. Recover table coordinates
         # from the original cell references, including old persisted reports.
         row_map = {}
-        for loc in sorted(records, key=_key):
+        for loc in order:
             m = re.fullmatch(r"(S\d+)![A-Z]+(\d+)", loc)
             if not m:
                 m = re.fullmatch(r"(T\d+)?R(\d+)C\d+", loc)
@@ -108,14 +118,20 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
             headers.setdefault(sheet, row)
             if include & row:
                 hits.update(row | headers[sheet])
+            elif terms:
+                # A model can look for a column heading across languages.
+                # Only expose that column and the row key for identification.
+                values = {loc for loc in row if columns.get(loc) in include}
+                if values:
+                    hits.update(values)
+                    hits.add(min(row, key=_key))
         include |= hits
     blocks = []
     length = 0
     seen = 0
+    ordinal = -1
     next_start = None
-    for loc in sorted(records, key=_key):
-        if include is not None and loc not in include:
-            continue
+    for loc in order:
         text = "" if loc in formulas else clean(records[loc])
         kind = (
             "formula"
@@ -129,6 +145,15 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
         if not text and kind != "formula":
             continue
         for offset in range(0, max(1, len(text)), MAX_CHUNK):
+            ordinal += 1
+            if include is not None and loc not in include:
+                continue
+            if terms and len(text) > MAX_CHUNK and kind in ("ocr", "text"):
+                # Do not bury a late hit behind the beginning of a long page.
+                # A boundary match needs both original chunks, in source order.
+                around = normalize(text[max(0, offset - 80):offset + MAX_CHUNK + 80])
+                if not any(t in around for t in search):
+                    continue
             if seen < start:
                 seen += 1
                 continue
@@ -140,12 +165,16 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
                 ref=len(blocks) + 1,
                 at=loc,
                 kind=kind,
+                ordinal=ordinal,
                 offset=offset,
                 text=chunk,
                 more=offset + len(chunk) < len(text),
             )
             if loc in columns:
                 item["firstRow"] = columns[loc]
+                label = clean(records[columns[loc]])
+                if len(label) <= 46:
+                    item["firstText"] = label
             if kind == "ocr":
                 item["confidence"] = round(min(s["confidence"] for s in ocr[loc]), 3)
             blocks.append(item)
@@ -163,6 +192,9 @@ def window(report, *, find="", start=0, count=MAX_SLICES):
         untrusted=blocks,
         start=start,
         next=next_start,
+        filtered=include is not None,
+        sourceLocations=len(records),
+        candidateLocations=len(records if include is None else include),
         matched=bool(blocks),
     )
 
@@ -194,7 +226,9 @@ def model_view(packet, *, chars=1350):
         flags=packet["flags"],
         status=packet["status"],
         untrusted=[],
-        partial=packet["next"] is not None or packet["start"] != 0,
+        partial=packet["next"] is not None or packet["start"] != 0
+        or packet.get("filtered", False)
+        or bool(set(packet["flags"]) & {"visual_review", "mixed_scan", "ocr_only", "formula"}),
     )
     remaining = chars
     prior = {}
@@ -206,7 +240,7 @@ def model_view(packet, *, chars=1350):
         if len(data) < len(item["text"]):
             view["partial"] = True
         observation = dict(ref=item["ref"], at=item["at"], kind=item["kind"], text=data)
-        label = prior.get(item.get("firstRow"))
+        label = item.get("firstText") or prior.get(item.get("firstRow"))
         if label and item["kind"] == "cell" and 0 < len(label) <= min(46, remaining - len(data)):
             observation["column"] = label
             remaining -= len(label)

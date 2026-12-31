@@ -271,6 +271,8 @@ def _cross_check(raw, flags):
         or type(pages[0]) is not dict
         or type(pages[0].get("page")) is not int
         or pages[0]["page"] != 1
+        or pages[0].get("mixed_scan", False) is not False
+        or "ocr" in pages[0]
         or type(pages[0].get("text")) is not str
         or [line.split() for line in pages[0]["text"].splitlines() if line.strip()]
         != table

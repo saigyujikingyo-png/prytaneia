@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 import re
+import unicodedata
 from xml.sax.saxutils import escape
 
 from office_form_parts import (
@@ -176,7 +177,7 @@ def _formulas(entries):
             a, b = m[1] + m[2], m[3] + m[4]
             need(len({addr, a, b}) == 3 and all(x in entry["cells"] for x in (a, b)))
             need(cell(a)[0] == cell(b)[0] == cell(addr)[0])
-            found[name] = (addr, a, b)
+            found[name] = _amount_columns(entry, addr, a, b)
     need(found)
     return found
 
@@ -270,17 +271,85 @@ def _can_write(entry, ref):
     )
 
 
+def _label(text):
+    return unicodedata.normalize("NFKC", text).strip().rstrip(":").casefold()
+
+
+def _amount_columns(entry, total, left, right):
+    """Multiplication has no operand roles. Require visible, local column evidence."""
+    row = cell(total)[0]
+    need(row > 1, "remap_required")
+    values = entry["values"]
+    columns = {}
+    has_mass = False
+    mass = {"kg", "千克", "公斤"}
+    money = {"cny", "元", "人民币元"}
+    permitted = {
+        "quantity": mass,
+        "unit_price": money | {f"{c}/{u}" for c in money for u in mass},
+        "amount": money,
+    }
+    for address, value_text in values.items():
+        r, c = cell(address)
+        if r != row - 1:
+            continue
+        heading = _label(value_text)
+        target = _address(row, c)
+        if heading in {"单位", "计量单位", "unit", "币种", "currency"}:
+            quantity_unit = heading not in {"币种", "currency"}
+            need(
+                _can_write(entry, address) and _can_write(entry, target)
+                and _label(values.get(target, "")) in (mass if quantity_unit else money),
+                "ask_unit",
+            )
+            has_mass |= quantity_unit
+            continue
+        if target not in (total, left, right):
+            continue
+        need(
+            _can_write(entry, address) and _can_write(entry, target)
+            and entry["cells"][target].get("t", "n") == "n",
+            "remap_required",
+        )
+        # The narrow template has one header row. A spanning heading cannot
+        # unambiguously label an operand, even at its top-left anchor.
+        need(
+            not any(y >= c >= b and a <= row and x >= r
+                    for (a, b), (x, y) in entry["merged"]),
+            "remap_required",
+        )
+        match = re.fullmatch(r"(.+?)\s*\(([^()]*)\)", heading)
+        name = match[1] if match else heading
+        role = next((k for k in permitted if name in LABELS[k]), None)
+        need(role and role not in columns, "remap_required")
+        if match:
+            unit = re.sub(r"\s+", "", match[2])
+            need(unit in permitted[role], "ask_unit")
+            if role == "quantity" or role == "unit_price" and "/" in unit:
+                has_mass = True
+        elif role == "quantity" and name.endswith("kg"):
+            has_mass = True
+        columns[role] = target
+    need(
+        columns.get("amount") == total
+        and {columns.get("quantity"), columns.get("unit_price")} == {left, right},
+        "remap_required",
+    )
+    need(has_mass, "ask_unit")
+    return total, columns["quantity"], columns["unit_price"]
+
+
 def discover(pkg):
     entries, _, flags = _entries(pkg)
     formulas = _formulas(entries)
     rows = []
     for title, (total, q, p) in formulas.items():
         entry = entries[title]
-        vals = entry["values"]
+        vals = {k: v for k, v in entry["values"].items() if _can_write(entry, k)}
         suggestions = {"quantity": q, "unit_price": p, "amount": total}
         visible = []
         for ref, n in entry["cells"].items():
-            if not _can_write(entry, ref):
+            if ref not in vals:
                 continue
             hints = _anchors(ref, vals)
             if ref not in (total, q, p):
@@ -331,25 +400,13 @@ def profile(pkg, choice):
     total, q, p = formulas[name]
     need(
         coords["amount"] == total
-        and {coords["quantity"], coords["unit_price"]} == {q, p},
+        and coords["quantity"] == q and coords["unit_price"] == p,
         "remap_required",
     )
     entry = entries[name]
     cells = entry["cells"]
+    visible = {k: v for k, v in entry["values"].items() if _can_write(entry, k)}
     anchors, seen = {}, {}
-    for ref, value_text in entry["values"].items():
-        row, col = cell(ref)
-        if (
-            row == cell(q)[0]
-            and row > 1
-            and entry["values"].get(_address(row - 1, col), "").strip().lower()
-            in ("单位", "计量单位", "unit")
-        ):
-            need(
-                _can_write(entry, ref)
-                and value_text.strip().lower() in ("kg", "千克", "公斤"),
-                "ask_unit",
-            )
     for key, addr in coords.items():
         need(addr in cells and _can_write(entry, addr), "remap_required")
         n = cells[addr]
@@ -416,7 +473,12 @@ def profile(pkg, choice):
                 need(number == int(number) and 61 <= number < 2958466)
                 raw = (ISO_BASE + timedelta(days=int(number))).isoformat()
         seen[key] = raw[:10] if key == "date" else raw
-        hints = _anchors(addr, entry["values"])
+        if key in ("quantity", "unit_price", "amount"):
+            row, col = cell(addr)
+            header = _address(row - 1, col)
+            anchors[key] = [header, entry["values"][header]]
+            continue
+        hints = _anchors(addr, visible)
         anchors[key] = list(hints[0]) if hints else [addr, ""]
         if hints and any(hints[0][1].lower() in values for values in LABELS.values()):
             need(hints[0][1].lower() in LABELS[key], "remap_required")

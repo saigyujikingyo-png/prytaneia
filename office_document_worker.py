@@ -6,6 +6,7 @@ input in the mount namespace is a read-only copy at a fixed filename.
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import posixpath
 import re
@@ -309,8 +310,43 @@ def raster(pdf, index):
     return name + ".png"
 
 
+def _image_pages(pdf, info, page_text):
+    """Estimate placed image area in points, not compressed bytes or raw pixels."""
+    sizes = {
+        int(n): float(w) * float(h)
+        for n, w, h in re.findall(
+            r"^Page\s+(\d+) size:\s+([\d.]+) x ([\d.]+) pts", info, re.M
+        )
+    }
+    listing = _run(["pdfimages", "-list", str(pdf)], text=True).splitlines()
+    check(len(listing) >= 2 and listing[0].split()[:3] == ["page", "num", "type"],
+          "image_layout_unknown")
+    areas = {}
+    for line in listing[2:]:
+        columns = line.split()
+        check(len(columns) >= 14, "image_layout_unknown")
+        if columns[2] in ("mask", "smask"):
+            continue  # opacity masks are not additional placed images
+        check(columns[2] in ("image", "stencil"), "image_layout_unknown")
+        page = int(columns[0])
+        check(1 <= page <= len(page_text) and sizes.get(page, 0) > 0,
+              "image_layout_unknown")
+        w, h = int(columns[3]), int(columns[4])
+        x, y = float(columns[-4]), float(columns[-3])
+        check(min(w, h, x, y) > 0 and all(map(math.isfinite, (x, y, sizes[page]))),
+              "image_layout_unknown")
+        area = (72 * w / x) * (72 * h / y)
+        areas[page] = areas.get(page, 0) + area / sizes[page]
+    # A digital page number, repeated heading or caption is not a text layer
+    # for the scanned body. Include tiled scans and dominant background scans.
+    return {
+        n for n, ratio in areas.items()
+        if ratio >= 0.75 or (ratio >= 0.20 and len("".join(page_text[n-1].split())) <= 160)
+    }
+
+
 def pages(pdf):
-    info = _run(["pdfinfo", str(pdf)], text=True)
+    info = _run(["pdfinfo", "-f", "1", "-l", "24", str(pdf)], text=True)
     count = int(re.search(r"^Pages:\s+(\d+)", info, re.M)[1])
     check(1 <= count <= 24, "page_limit")
     check(not re.search(r"^(?:Encrypted|JavaScript):\s+yes", info, re.M), "active_pdf")
@@ -323,7 +359,38 @@ def pages(pdf):
         len(page_text) == count and sum(len(t) for t in page_text) <= 60000,
         "page_text_limit",
     )
-    return [dict(page=i, text=t.strip()) for i, t in enumerate(page_text, 1)]
+    images = _image_pages(pdf, info, page_text)
+    results = []
+    for i, text in enumerate(page_text, 1):
+        page = dict(page=i, text=text.strip())
+        if i in images and page["text"]:
+            page["mixed_scan"] = True
+        results.append(page)
+    return results
+
+
+def _read_scans(source, report):
+    scans = [p for p in report["pages"] if not p["text"] or p.get("mixed_scan")]
+    if not scans:
+        return
+    flags = report["flags"]
+    if any(p.get("mixed_scan") for p in scans):
+        flags.append("mixed_scan")
+    check(len(scans) <= 4, "scan_limit")
+    if not Path("/ocr/bin/python").exists():
+        flags.append("no_ocr")
+        return
+    images = (
+        [raster(source, p["page"]) for p in scans]
+        if source.suffix == ".pdf" else [str(source)]
+    )
+    results = _aux("ocr", images)
+    for page, spans in zip(scans, results, strict=True):
+        recognized = "".join("".join(s["text"].split()) for s in spans)
+        check(recognized and recognized not in "".join(page["text"].split()), "incomplete_scan")
+        page["ocr"] = spans
+    report["engines"].append("paddleocr")
+    flags.append("ocr_only")
 
 
 def _aux(name, inputs):
@@ -344,7 +411,6 @@ def inspect(suffix, report):
     engines = report["engines"]
     if suffix in (".png", ".jpeg", ".jpg"):
         report["pages"] = [dict(page=1, text="")]
-        images = [str(source)]
     else:
         if suffix != ".pdf":
             with ZipFile(source) as z:
@@ -379,20 +445,7 @@ def inspect(suffix, report):
         check(source.open("rb").read(5) == b"%PDF-", "invalid_pdf")
         report["pages"] = pages(source)
         engines.append("poppler")
-        empty = [r["page"] for r in report["pages"] if not r["text"]]
-        check(len(empty) <= 4, "scan_limit")
-        images = [raster(source, index) for index in empty]
-    if images:
-        if not Path("/ocr/bin/python").exists():
-            flags.append("no_ocr")
-        else:
-            results = _aux("ocr", images)
-            for page, spans in zip(
-                [p for p in report["pages"] if not p["text"]], results, strict=True
-            ):
-                page["ocr"] = spans
-            engines.append("paddleocr")
-            flags.append("ocr_only")
+    _read_scans(source, report)
 
 
 def main():
