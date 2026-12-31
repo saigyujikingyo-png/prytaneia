@@ -1,5 +1,7 @@
 # Prytaneia · 组织共享认知后端
 
+**[私聊、工具与关窗跟进的隔离演练](docs/prytaneia/portable-dialogue.md)**　通过脚本化的规划回调，验证双端续聊、只读核实、交付回执和重启恢复。默认不启用新的连接或后台任务。
+
 **[中央 Hestia AI 单聊提醒](docs/prytaneia/central-reminders.md)**　同一件事由有权的员工接手和复核。中央在隔离演练中只提醒回「今日待办」，分身没有发信权限。附[十人合成结果](docs/prytaneia/central-reminders.synthetic.json)及当前并发与缓存边界。
 
 **Hestia AI 0.8 · [来表、文书和预装浏览器](docs/prytaneia/office-forms.md)**　从原件到核对副本，支持换版、月末准备和授权变化。浏览器为 Hestia 在独立 Codex 回合里提供打开、跟随与查找三个只读工具。默认使用合成资料。生产服务和正式权限保持不变。

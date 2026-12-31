@@ -14,6 +14,9 @@ from office_business_scope import Ask, Read, SLOTS, STOP, CANCELLED, lookup
 from office_dialogue import Continuations
 
 import office_wecom_wire as wire
+from office_wecom_natural import (
+    DIALOGUE, NaturalHost, NaturalReply, PAUSED, SCREENED, notify, screened, valid_reply,
+)
 
 TODAY = "请回到 Hestia AI 工作区，打开「今日待办」核对。"
 HELP = (
@@ -222,6 +225,7 @@ class Entry:
     created: float
     text: str
     pending: str = ""
+    original: str = ""
 
 
 @dataclass(frozen=True, repr=False)
@@ -245,6 +249,8 @@ class Host:
         help_enabled=False,
         readonly=None,
         assistant=None,
+        natural: NaturalHost | None = None,
+        natural_enabled=lambda: True,
         clock=time.time,
         allowed=lambda: True,
         tick=time.monotonic,
@@ -265,6 +271,8 @@ class Host:
         self.directory = directory if directory is not None else {}
         self.readonly, self.assistant = readonly, assistant
         self.group = group
+        self.natural = natural
+        self.natural_enabled = natural_enabled
         self.metrics = Counter()
         self.times = deque()
         self.pause_until = 0
@@ -395,6 +403,7 @@ class Host:
         text = b["text"]["content"]
         if type(text) is not str or not 0 < len(text) <= 1400 or FORBID.search(text):
             return None
+        original = text
         text = unicodedata.normalize("NFKC", text).strip()
         if not text or len(text) > 1400 or FILE.search(text):
             self.metrics["unsupported"] += 1
@@ -407,6 +416,15 @@ class Host:
             else:
                 self.metrics["chat_unknown"] += 1
             self.metrics["group"] += 1
+            return None
+        if self.natural is not None and (
+            set(b["from"]) != {"userid"} or b["from"]["userid"] == self.bot
+            or set(frame) != {"cmd", "headers", "body"} or set(frame["headers"]) != {"req_id"}
+            or set(b) - {"aibotid", "msgid", "chattype", "from", "msgtype", "text",
+                         "create_time", "chatid", "response_url"}
+            or ("chatid" in b and not stable(b["chatid"]))
+        ):
+            self.metrics["untrusted_source"] += 1
             return None
         sid = self.subject(b["from"]["userid"])
         route = self.membership(sid)
@@ -426,7 +444,49 @@ class Host:
         except Exception:
             self.dialogue.rows.pop(sid, None)
             pending = ""
-        return Entry(epoch, ref, sid, route, req, self.tick(), stamp, text, pending)
+        return Entry(epoch, ref, sid, route, req, self.tick(), stamp, text, pending, original)
+
+    def _current(self, e):
+        row = self.dialogue.rows.get(e.subject)
+        return bool(row and row[2] == e.ref and self.valid(e) and self.natural_enabled() is True
+                    and row[1] == self.boundary(e.epoch, e.subject, e.route)
+                    and self.tick() >= self.pause_until and self.log.state(e.ref) == "held")
+
+    async def _natural(self, e):
+        original = e.original or e.text
+        if not screened(original):
+            return Answer(SCREENED)
+
+        def current():
+            return self._current(e)
+
+        if not current():
+            return None
+        try:
+            async with asyncio.timeout(10):
+                binding = dict(channel="wecom", subject=e.subject,
+                               tenant=key(self.secret, "tenant", self.namespace, self.bot),
+                               request=e.ref, current=current)
+                negotiate = getattr(self.natural, "negotiate", None)
+                if negotiate is not None:
+                    version = await negotiate(**binding)
+                    if not current():
+                        return None
+                    if version is None:
+                        self.metrics["natural_legacy"] += 1
+                        answer = await self._legacy(e, e.text, negotiated=True)
+                        return answer if current() and type(answer) is Answer else None
+                    if type(version) is not str or version != DIALOGUE:
+                        self.metrics["natural_incompatible"] += 1
+                        return Answer(PAUSED)
+                reply = await self.natural.turn(text=original, **binding)
+            if not current():
+                return None
+            if valid_reply(reply, allow_read=self.readonly is not None):
+                return reply
+        except Exception:
+            self.metrics["natural_offline"] += 1
+        return Answer(PAUSED) if current() else None
 
     async def answer(self, e):
         text = e.text
@@ -443,6 +503,25 @@ class Host:
             return None
         if e.pending and text in STOP:
             return Answer(CANCELLED)
+        if self.natural is not None:
+            if text in ("帮助", "/帮助", "/help"):
+                return Answer(HELP)
+            if text in ("/取消", "停止", "清除追问"):
+                return Answer(CANCELLED)
+            if text in ("绑定", "/绑定", "绑定方法"):
+                return Answer(NEED_PAIR if self.readonly else NOT_CONNECTED)
+            pair = CODE.fullmatch(text)
+            if (pair or text in ("解绑", "/解绑", "解除绑定")) and text != e.original.strip():
+                return Answer(NEED_PAIR)
+            if not pair and re.match(r"^/?绑定(?:\s|$)", text):
+                return Answer(NEED_PAIR)
+            native = (pair or text in ("解绑", "/解绑", "解除绑定") or e.text.startswith("/")
+                      or (e.pending in SLOTS and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_ .+-]{0,99}", text)))
+            if not native:
+                return await self._natural(e)
+        return await self._legacy(e, text)
+
+    async def _legacy(self, e, text, *, negotiated=False):
         known = handbook(text)
         if known:
             return Answer(known)
@@ -475,6 +554,8 @@ class Host:
             except Exception:
                 self.metrics["offline"] += 1
                 return Answer(NOT_CONNECTED)
+        if self.natural is not None and not negotiated:
+            return Answer(HELP)
         if any(
             k in text
             for k in (
@@ -513,6 +594,11 @@ class Host:
             if not self.valid(e):
                 return
             answer = await asyncio.wait_for(self.answer(e), timeout=12)
+            planned = answer if type(answer) is NaturalReply and self.natural is not None else None
+            if planned:
+                if not self._current(e):
+                    return
+                answer = Answer(planned.body, planned.check, RECHECK)
             if type(answer) is not Answer or not self.valid(e):
                 return
             body = answer.body
@@ -526,6 +612,8 @@ class Host:
                     if not answer.fallback:
                         return
                     body = answer.fallback
+            if planned and not self._current(e):
+                return
             if (
                 not self.valid(e)
                 or self.tick() < self.pause_until
@@ -539,13 +627,14 @@ class Host:
                 or "![" in body
             ):
                 return
+            stream_id = secrets.token_hex(16)
             frame = {
                 "cmd": wire.REPLY,
                 "headers": {"req_id": e.req},
                 "body": {
                     "msgtype": "stream",
                     "stream": {
-                        "id": secrets.token_hex(16),
+                        "id": stream_id,
                         "content": body,
                         "finish": True,
                     },
@@ -572,6 +661,8 @@ class Host:
             self.metrics["fault"] += 1
         finally:
             settled = self.log.settle(ref, prior, state, ep)
+        if settled and state == "accepted" and planned and current is True:
+            await notify(planned, self.metrics, stream_id)
         if settled and state == "accepted" and answer.slot and body == answer.body:
             try:
                 self.dialogue.arm(e.subject, self.boundary(ep, e.subject, e.route), ref, answer.slot)
