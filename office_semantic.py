@@ -269,8 +269,8 @@ class Planner:
                            "尤其不要用自述查询能力作为开头或结语，不另作任何跟进承诺。")
         if profile in ("compose", "explain"):
             policy += ("直接给出清晰的正文，保留问题中的关键条件。示例使用纯文本，不输出链接或图片。"
-                       "回复经即时消息送达，请先给结论和必要步骤，一次控制在约 180 个汉字或 70 个英语单词。"
-                       "日期写 YYYY-MM-DD；举例时将文件名与扩展名分开写。可用短行，不要长篇展开。若有未展开的内容，说明还可以接着讲。"
+                       "即时消息只写一条短答。先给结论和必要步骤，通常 2 到 4 句，限 120 个汉字或 60 个英语单词。"
+                       "日期写 YYYY-MM-DD；举例时将文件名与扩展名分开写。逐项回应明确要求，无需背景铺垫、重复总结或发挥。未展开的内容可接着讲。"
                        if t.timeout <= 20 else
                        "直接回应，避免重复题意。多个方案给简短标题便于后续指代。优先完整回答，约 420 个汉字或 220 个英语单词内写完。")
         context = {"recent": list(t.context), "last_scope": t.prior}
@@ -359,18 +359,20 @@ class Planner:
         prefix = "现有资料只支持部分说明。\n" if partial else ""
         return prefix + _answer(summary["text"], short=self.turn.timeout <= 20) + "\n依据：" + "、".join(index[k] for k in refs)
 
-    def _directory_reference(self):
-        # Identifiers in quotes may denote a counterparty or a document.
-        # Treat them as unresolved only when a tool would apply a default.
+    def _directory_matches(self):
+        # Names can refer to excluded parties or counterparties. The
+        # directory supplies possible referents, never an approved scope.
         t = self.turn
-        if any(name.casefold() in t.text.casefold() for name in t.organizations):
-            return True
-        for code in t.org_codes:
-            # Require a complete local code. Material codes are also ASCII.
+        found = {i for i, name in enumerate(t.organizations)
+                 if name.casefold() in t.text.casefold()}
+        for i, code in enumerate(t.org_codes):
             if re.search(r"(?<![a-z0-9])" + re.escape(code) + r"(?![a-z0-9])",
                          t.text, re.ASCII | re.IGNORECASE):
-                return True
-        return False
+                found.add(i)
+        return found
+
+    def _directory_reference(self):
+        return bool(self._directory_matches())
 
     async def _detail(self, tool, profile):
         calendar_query = profile in ("scope", "personal")
@@ -407,6 +409,12 @@ class Planner:
                 "再独立决定业务类别。要限定某一类却不能判断具体类别时，kind 必须 other。"
                 "没有限定的订单总览含采购和销售，填 all。只指一种时仅查那一种。"
                 "日期与状态互不替代。仅改其他条件时沿用原时段。")
+        dual = len(self._directory_matches()) == 2
+        if dual:
+            intent_scope += (
+                "current 涉及目录 A、B。逐家判断在原话中扮演的角色。"
+                "并列要求查 A 与 B 时 company=both，顺序不影响集合，不能只取首家或末家。"
+                "区分并列查询、排除、改口以及往来方。不能按名称出现次数选择公司。")
         guide = intent_scope + guide
         tools = {tool: CAPABILITIES[tool]}
         intent = await self._ask(profile, evidence={"need": tool}, extra=guide, tools=tools)
@@ -456,6 +464,10 @@ class Planner:
                            "普通订单概况没有类别限制则保留 all，不自行缩小。"
                            "只改展示方式保留时段。确实缺日期可接受 unknown，宿主会问。"
                            "自然月以日历为准，最近一个完整月份为上月。")
+            if dual:
+                checks += ("原文涉及两个目录条目。逐家检查原文要求纳入或排除，"
+                           "若两方同为查询主体而提议仅查一家，必须 revise/company。"
+                           "若另一方只是收发对象、被排除或被更正掉，不要把它加回。")
             verdict = await self._ask("inspect", evidence=evidence, extra=checks, tools=tools)
             if verdict["verdict"] == "accept":
                 # A default proposal declares that no company was specified.

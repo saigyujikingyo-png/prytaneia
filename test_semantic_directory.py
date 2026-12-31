@@ -4,6 +4,7 @@ from unittest import IsolatedAsyncioTestCase
 
 from office_semantic import converse
 from office_semantic_scope import Limit
+from office_semantic_sources import terminology
 from test_portable_semantic import ACCEPT, PRESENT, choose
 from test_semantic_followup import CALENDAR, Context, entities
 
@@ -194,3 +195,49 @@ class DirectoryChecks(IsolatedAsyncioTestCase):
                     await self.evaluate(ctx, codes=codes)
                 self.assertFalse(ctx.peer.seen)
                 self.assertFalse(ctx.reads)
+
+    async def test_two_subjects_are_checked_individually_before_one_read(self):
+        for names, first in (("甲站与乙站", "A"), ("brv 和甲站", "B")):
+            with self.subTest(names=names):
+                ctx = Request(f"分别汇总{names}今天的订单。", ("plan", choose("orders")),
+                              proposal("orders", first), ("inspect", dict(verdict="revise", field="company")),
+                              proposal("orders", "both"), ("inspect", ACCEPT), ("review", PRESENT))
+                self.assertEqual((await self.evaluate(ctx))["state"], "read")
+                self.assertEqual([(t, a["company"]) for t, a in ctx.reads], [("orders", "AB")])
+                for profile, payload in ctx.peer.seen:
+                    if profile in ("scope", "inspect"):
+                        self.assertIn("逐家", payload["policy"])
+                        self.assertIn("company=both" if profile == "scope" else "revise/company",
+                                      payload["policy"])
+
+    async def test_second_name_can_be_excluded_and_repeated_aliases_count_once(self):
+        for phrase, two in (("只看乙站，排除甲站", True), ("只看乙站（BRV）", False)):
+            with self.subTest(phrase=phrase):
+                ctx = Request(f"{phrase}的米白线轴库存。", ("plan", choose("stock")),
+                              proposal("stock", "B"), ("inspect", ACCEPT), ("review", PRESENT))
+                self.assertEqual((await self.evaluate(ctx, seconds=12))["state"], "read")
+                self.assertEqual([a["company"] for _, a in ctx.reads], ["B"])
+                for profile, payload in ctx.peer.seen:
+                    if profile in ("entities", "inspect"):
+                        self.assertEqual("逐家" in payload["policy"], two)
+
+    async def test_short_answer_guidance_keeps_the_citation_and_desk_policy(self):
+        sources = terminology()
+        ref = next(k for k, title in sources.index().items() if title == "线边仓")
+        for timeout in (12, 45):
+            for profile in ("compose", "explain"):
+                with self.subTest(timeout=timeout, profile=profile):
+                    if profile == "compose":
+                        ctx = Request("给手工课写一句邀请。", ("plan", choose("answer")),
+                                      ("compose", dict(kind="answer", text="欢迎一起做风筝。")))
+                    else:
+                        ctx = Request("请简述线边仓。", ("plan", choose("knowledge")),
+                                      ("knowledge", dict(refs=[ref], coverage="complete")),
+                                      ("explain", dict(refs=[ref], sufficient="yes", text="供生产线就近取料。")))
+                    result = await converse(ctx, CALENDAR, sources, timeout=timeout)
+                    self.assertEqual(result["state"], "answer")
+                    self.assertEqual("依据：线边仓" in result["text"], profile == "explain")
+                    policy = ctx.peer.seen[-1][1]["policy"]
+                    self.assertIn("120 个汉字或 60 个英语单词" if timeout == 12 else "420 个汉字", policy)
+                    self.assertEqual("2 到 4 句" in policy, timeout == 12)
+                    self.assertFalse(ctx.reads)
