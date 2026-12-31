@@ -1,0 +1,93 @@
+{
+  "scenario": "合成工作日。该任务获准回顾，当日材料只用于独立演练。",
+  "source": {
+    "s1": "09:00 采购转述对方已发运。",
+    "s2": "14:00 对方更正为车辆还没来。",
+    "s3": "17:00 承运工具返回揽收。",
+    "s4": "20:00 入库核验未找到对应登记。"
+  },
+  "steps": [
+    {
+      "ask": {
+        "protocol": "review/1",
+        "op": "search",
+        "query": "今天这票货最初的说法后来有更正吗？"
+      },
+      "found": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "ask": {
+        "protocol": "review/1",
+        "op": "open",
+        "refs": [
+          "s1",
+          "s2",
+          "s3"
+        ]
+      },
+      "read": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "check_receiving"
+      ]
+    },
+    {
+      "ask": {
+        "protocol": "review/1",
+        "op": "verify",
+        "option": "check_receiving"
+      },
+      "read": [
+        "s4"
+      ]
+    },
+    {
+      "ask": {
+        "protocol": "review/1",
+        "op": "propose",
+        "notes": [
+          {
+            "kind": "account",
+            "statement": "采购上午转述已发运，下午供应方更正。17 时承运方已有揽收记录。",
+            "limits": "上午的说法只作为转述保留。",
+            "support": [
+              "s1",
+              "s2",
+              "s3"
+            ],
+            "counter": []
+          },
+          {
+            "kind": "open_question",
+            "statement": "下次有权查看时核对是否入库。",
+            "limits": "20 时尚未查到对应登记，实物到达情况未知。",
+            "support": [
+              "s3",
+              "s4"
+            ],
+            "counter": []
+          },
+          {
+            "kind": "lesson",
+            "statement": "本次上午的发运转述不足以确定当时车辆已经出发。",
+            "limits": "下午更正与后来的揽收记录要一起看，不能把上午的疑点延伸到全天，也不能据此评价供应方。",
+            "support": [
+              "s1",
+              "s2"
+            ],
+            "counter": [
+              "s3"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hestia · Glimmer 单步回顾提议（不含执行授权）",
+  "$defs": {
+    "handle": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+      "maxLength": 40
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 420,
+      "pattern": "\\S"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/handle"
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "account",
+            "preference",
+            "lesson",
+            "uncertainty",
+            "open_question",
+            "brief",
+            "retire"
+          ]
+        },
+        "statement": {
+          "$ref": "#/$defs/line"
+        },
+        "limits": {
+          "$ref": "#/$defs/line"
+        },
+        "support": {
+          "$ref": "#/$defs/evidence"
+        },
+        "counter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/handle"
+          },
+          "uniqueItems": true,
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "prior": {
+          "$ref": "#/$defs/handle"
+        }
+      },
+      "required": [
+        "kind",
+        "statement",
+        "limits",
+        "support",
+        "counter"
+      ],
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "retire"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "prior"
+        ]
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "review/1"
+        },
+        "op": {
+          "const": "search"
+        },
+        "query": {
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "protocol",
+        "op",
+        "query"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "review/1"
+        },
+        "op": {
+          "const": "open"
+        },
+        "refs": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "required": [
+        "protocol",
+        "op",
+        "refs"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "review/1"
+        },
+        "op": {
+          "const": "verify"
+        },
+        "option": {
+          "$ref": "#/$defs/handle"
+        }
+      },
+      "required": [
+        "protocol",
+        "op",
+        "option"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "review/1"
+        },
+        "op": {
+          "const": "propose"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/note"
+          },
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "protocol",
+        "op",
+        "notes"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "review/1"
+        },
+        "op": {
+          "const": "defer"
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "reason": {
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "protocol",
+        "op",
+        "minutes",
+        "reason"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "review/1"
+        },
+        "op": {
+          "const": "stop"
+        },
+        "reason": {
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "protocol",
+        "op",
+        "reason"
+      ]
+    }
+  ]
+}
