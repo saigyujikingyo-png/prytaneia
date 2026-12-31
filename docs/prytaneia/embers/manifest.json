@@ -1,0 +1,7 @@
+{"version":1,"fallback":"icons/128.png","states":{
+"welcome":{"image":"states/hello.webp","label":"你好，我是 Hestia"},
+"working":{"image":"states/thinking.webp","label":"正在处理"},
+"needs_input":{"image":"states/confused.webp","label":"请补充信息"},
+"awaiting_confirmation":{"image":"states/confirm.webp","label":"等待你确认"},
+"exception":{"image":"states/alert.webp","label":"发现异常，请核对"},
+"verified_complete":{"image":"states/done.webp","label":"已核实完成"}}}
