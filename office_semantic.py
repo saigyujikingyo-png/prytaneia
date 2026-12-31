@@ -255,7 +255,7 @@ class Planner:
                            "用具体示例或成稿，不能只重复选项。用户编号指先前的选项，若顺序明确就直接办理文字任务。"
                            "仅在真有不同指代时追问，不要套用其他话题或引入未提过的业务。")
             policy += ("本轮没有任务授权或登记回执，不得答应替人持续观察、主动发消息或以后自动处理。"
-                       "如需后续跟进，先确认具体目标、时间和来源并明确尚未设置。不能承诺日后检查或联系。"
+                       "如需后续跟进，先问清对象、触发条件和截止时间，并明确尚未设置。排除、限定条件也不等于已有委托。不能承诺日后检查或联系。"
                        "翻译、改写时，先认清原话的说话人、听话人、执行者、接收者四个角色。"
                        "请求别人做事不能写成说话人自己去做，引用里的我、你保持原视角。"
                        "命令、拒绝、不要做的事、先后顺序、前提和例外必须逐条保留。成稿不增加保证、事实或旁白。"
@@ -363,13 +363,12 @@ class Planner:
         # Names can refer to excluded parties or counterparties. The
         # directory supplies possible referents, never an approved scope.
         t = self.turn
-        found = {i for i, name in enumerate(t.organizations)
+        names = {i for i, name in enumerate(t.organizations)
                  if name.casefold() in t.text.casefold()}
-        for i, code in enumerate(t.org_codes):
-            if re.search(r"(?<![a-z0-9])" + re.escape(code) + r"(?![a-z0-9])",
-                         t.text, re.ASCII | re.IGNORECASE):
-                found.add(i)
-        return found
+        codes = {i for i, code in enumerate(t.org_codes)
+                 if re.search(r"(?<![a-z0-9])" + re.escape(code) + r"(?![a-z0-9])",
+                              t.text, re.ASCII | re.IGNORECASE)}
+        return names | codes
 
     def _directory_reference(self):
         return bool(self._directory_matches())
@@ -464,6 +463,31 @@ class Planner:
                            "普通订单概况没有类别限制则保留 all，不自行缩小。"
                            "只改展示方式保留时段。确实缺日期可接受 unknown，宿主会问。"
                            "自然月以日历为准，最近一个完整月份为上月。")
+            # A quote marks possible boundaries. It does not turn a pair
+            # of names into one search or introduce any extra read.
+            if profile == "entities" and len(intent["items"]) > 1:
+                quoted = [item["name"] for item in intent["items"]]
+                text = self.turn.text
+                if all(part and text.count(part) == 1 for part in quoted):
+                    left = min(text.index(part) for part in quoted)
+                    right = max(text.index(part) + len(part) for part in quoted)
+                    if 0 < right - left <= 120:
+                        evidence["original_span"] = text[left:right]
+                checks += ("先独立读 original_span 及它在原话中的用法，逐个判断提议的名称能否独立成立。"
+                           "名称内部也可能含有连接成分，不要把一个名称拆成残词。"
+                           "若整体才是完整品名，选 revise/object；确实并列的多个品种须逐一保留。"
+                           "两种解释都成立而无法确定时选 clarify/object。")
+            if profile == "scope" and intent["window"] == "comparable_months":
+                checks += ("先从原文确定哪一个月被问作较多的一方。比较的基准固定为上月，"
+                           "gt 只表达本月张数 > 上月张数，lt 只表达上月张数 > 本月张数。"
+                           "注意句子主语可以是上月。语序、疑问句和方向分开核对，"
+                           "主语与基准互换时不等号也要反转。方向相反必须 revise/comparison。")
+            if intent["company"] in ("A", "B"):
+                omitted = "B" if intent["company"] == "A" else "A"
+                evidence["meaning"]["company"] += "，完全排除 " + omitted + "，不计入其任何记录"
+                checks += ("只查一方必须有依据。核对原文里所有同级的主体，注意省去‘公司’等后缀的简称。"
+                           "哪怕只取一个合计数也要覆盖每个并列主体。两个主体都要查却只取其一时必须 revise/company。"
+                           "若另一方是被排除项或往来对象，保留单方。")
             if dual:
                 checks += ("原文涉及两个目录条目。逐家检查原文要求纳入或排除，"
                            "若两方同为查询主体而提议仅查一家，必须 revise/company。"
@@ -484,9 +508,18 @@ class Planner:
                 label = {"company":"公司", "kind":"业务类别", "window":"日期范围", "status":"履约状态",
                          "comparison":"比较口径", "object":"要查的对象"}.get(field, "查询范围")
                 raise Limit("scope", f"请再确认一下{label}，以免我查错。")
-            intent = await self._ask(profile, evidence={"need": tool, "unconfirmed": intent,
-                                                        "review_field": field},
-                                     tools=tools, extra=guide + f"复核 {field}。上次的值不一定正确，从本轮原话和必要前文重新推导，尤其注意相反含义，不丢其他限定。")
+            revision = {"need": tool, "unconfirmed": intent, "review_field": field}
+            repair = f"复核 {field}。上次的值不一定正确，从本轮原话和必要前文重新推导，尤其注意相反含义，不丢其他限定。"
+            if field == "object" and evidence.get("original_span"):
+                revision["original_span"] = evidence["original_span"]
+                repair += "核实原跨度 original_span 是一个完整名称还是多个独立名称，不能省略名称中间的文字。"
+            if field == "company":
+                repair += ("按名称和简称逐一还原并列主体，保留排除与改口。"
+                           "若需把两个主体一起计入，选 both；没有指明是哪一家时不要猜。")
+            if field == "comparison":
+                repair += ("从哪一方较多重新推导。问上月更多对应 lt，问本月更多对应 gt。"
+                           "较少的命题把双方交换为等价的较多命题。")
+            intent = await self._ask(profile, evidence=revision, tools=tools, extra=guide + repair)
 
     async def _arguments(self, tool):
         prior = self.turn.prior
@@ -687,11 +720,30 @@ _RECEIPT = re.compile(
     r"|" + _OPERATION + r"(?:好了|成功(?:了)?|完毕|完成)(?=$|[!。;\n,，])"
     r"|(?:我|系统|助手|Hestia)(?:会|将|已经开始)(?:一直|继续|持续|自动|按时|届时|定期|替你|帮你|为你){0,4}"
     r"(?:跟进|观察|留意|监控|提醒|通知|推送|发送|盯)"
-    r"|(?:会|将)自动(?:提醒|通知|推送|发送)(?:您|你)"
+    r"|(?<!不)(?:会|将)自动(?:提醒|通知|推送|发送)(?:您|你)"
     r"|(?:我|系统|助手|Hestia)(?:会|将|一定会|来|负责|帮你)(?:在|等|到|从|每|一旦|后续|之后|届时|明|今|定时|第一时间|随时|及时|持续)"
     r"[^,，。!？;]{0,28}?(?:跟进|留意|通知|推送|提醒|发给|发送|联系|监控|告诉|反馈|回复|盯)"
     r"|(?:^|,)(?:届时|到时|后续|一旦|收到后|有消息|有进展)(?:我)?(?:会|将)(?:及时|立即|主动|再|第一时间|自动){0,3}"
     r"(?:通知|告诉|提醒|联系|发给|回复|反馈|推送)(?:给)?(?:您|你)", re.I)
+# Future promises can hide behind an exclusion in the first clause or
+# omit the subject in the second. Screen generated assertions only. A
+# prose response has no scheduling ticket and cannot activate a watch.
+_NOTICE = (r"(?:通知|告知|告诉|提醒|发给|推送|联系|反馈|报信)")
+_NOT_SENT = re.compile(
+    r"(?:无法|不能|不会|并未|不再|暂不|不提供|不负责|不做|不)"
+    r"(?:再|自动|主动|及时|直接|立刻|向您|向你|帮你|为你|给你){0,3}" + _NOTICE)
+_NO_WATCH = re.compile(
+    r"(?:我(?:们)?|助手|Hestia)"
+    r"(?:一定|仅|只|都|也|将|会|负责|来|帮你|替你|为你|给你|到时|届时|再|持续|立即|马上|及时|主动|自动|一直|第一时间){1,6}"
+    r"(?:留意|跟进|发送|发给|提示|盯|监测|监控|推送|提醒|通知|告知|告诉|反馈|联系|报信)"
+    r"|(?:^|[,。;!?\n])(?!(?:如果|若|当|在)?(?:你|您|员工|对方))"
+    r"(?:(?:我(?:们)?|助手|Hestia)(?:会|将|只|仅){0,3})?"
+    r"(?:只|仅|等|待|当|在|如果|一旦|无论|只要|直到|有|到了|达到|其余|其他|剩下|全部)"
+    r"[^。;!?\n]{1,46}?(?:再|就|才|便|会|将|立即|马上|及时|第一时间|届时|都|后|时|则|我来|我给你|我帮你|我为你)"
+    r"(?:会|再|才|都|将|自动|及时|立刻|立即|主动|第一时间|马上|给你|向你|为你){0,4}"
+    + _NOTICE + r"(?:给)?(?:你|您|大家|(?=$|[,。;!?\n]))"
+    r"|(?:^|[,。;!?\n])(?:届时|我来|到时|将会|一定会|我会|会|将|保证|都将|都会|我负责)"
+    r"[^,。;!?\n]{0,34}?" + _NOTICE + r"(?:给)?(?:你|您|大家)", re.I)
 _EN_RECEIPT = re.compile(
     r"\b(?:i(?:['’]ve| have| already)?|we(?:['’]ve| have)?|has been|was|successfully)\s+"
     r"(?:(?:already|successfully|just)\s+){0,2}"
@@ -716,6 +768,10 @@ def _check_prose(text):
         return bool(_RECEIPT.search(clause))
     _require(not any(map(claim, clauses)) and not _EN_RECEIPT.search(visible),
              "没有核实到正式回执，不能确认操作是否完成。", "invalid")
+    # Mask only the negated notification verb in this check. Keep a
+    # following positive commitment visible, including across commas.
+    _require(not _NO_WATCH.search(_NOT_SENT.sub("。", compact)),
+             "尚未登记后续提醒。请确认要关注的对象、触发条件和截止时间。", "unconfirmed")
 
 
 def _answer(text, *, short=False):
