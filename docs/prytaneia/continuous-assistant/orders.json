@@ -1,0 +1,134 @@
+[
+  {
+    "id": "O01",
+    "text": "看看今天订单的进度",
+    "expected": {
+      "scope": "visible",
+      "family": "both",
+      "day": "today",
+      "filter": "all",
+      "view": "by_status"
+    }
+  },
+  {
+    "id": "O02",
+    "text": "今天的订单状态",
+    "expected": {
+      "scope": "visible",
+      "family": "both",
+      "day": "today",
+      "filter": "all",
+      "view": "by_status"
+    }
+  },
+  {
+    "id": "O03",
+    "text": "今天的整体订单进度",
+    "expected": {
+      "scope": "visible",
+      "family": "both",
+      "day": "today",
+      "filter": "all",
+      "view": "by_status"
+    }
+  },
+  {
+    "id": "O04",
+    "text": "只看乙公司今天的订单",
+    "expected": {
+      "scope": "B",
+      "family": "both",
+      "day": "today",
+      "filter": "all",
+      "view": "by_status"
+    }
+  },
+  {
+    "id": "O05",
+    "text": "看看甲公司今天未完成的采购订单",
+    "expected": {
+      "scope": "A",
+      "family": "purchase",
+      "day": "today",
+      "filter": "unfinished",
+      "view": "by_status"
+    }
+  },
+  {
+    "id": "O06",
+    "text": "今天的销售订单有几张",
+    "expected": {
+      "scope": "visible",
+      "family": "sales",
+      "day": "today",
+      "filter": "all",
+      "view": "count"
+    }
+  },
+  {
+    "id": "O07",
+    "text": "今天的采购订单有几张",
+    "expected": {
+      "scope": "visible",
+      "family": "purchase",
+      "day": "today",
+      "filter": "all",
+      "view": "count"
+    }
+  },
+  {
+    "id": "O08",
+    "text": "今天有几张订单还没发货",
+    "expected": {
+      "scope": "visible",
+      "family": "sales",
+      "day": "today",
+      "filter": "not_shipped",
+      "view": "count"
+    }
+  },
+  {
+    "id": "O09",
+    "text": "今天还有多少订单没完成",
+    "expected": {
+      "scope": "visible",
+      "family": "both",
+      "day": "today",
+      "filter": "unfinished",
+      "view": "count"
+    }
+  },
+  {
+    "id": "O10",
+    "text": "今天的订单汇总",
+    "expected": {
+      "scope": "visible",
+      "family": "both",
+      "day": "today",
+      "filter": "all",
+      "view": "by_status"
+    }
+  },
+  {
+    "id": "O11",
+    "text": "今天全部订单进度",
+    "expected": {
+      "scope": "visible",
+      "family": "both",
+      "day": "today",
+      "filter": "all",
+      "view": "by_status"
+    }
+  },
+  {
+    "id": "O12",
+    "text": "所有订单按状态汇总",
+    "expected": {
+      "scope": "visible",
+      "family": "both",
+      "day": "unspecified",
+      "filter": "all",
+      "view": "by_status"
+    }
+  }
+]
