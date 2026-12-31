@@ -17,7 +17,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 
 from office_semantic_profiles import PROFILES, CAPABILITIES, REVISION
-from office_semantic_scope import Calendar, Limit, compile_scope, compile_entities, compile_reminder
+from office_semantic_scope import Calendar, Limit, compile_scope, compile_entities, compile_reminder, resolve_company
 
 # This is a second defence after the original channel's credential protection.
 # Reject credentials, not words in isolation (e.g. teaching how to reset a password).
@@ -100,6 +100,8 @@ class Turn:
     timeout: float = _MAX_TIME
     tokens: int = 2048
     steps: int = 4
+    organizations: tuple = ("A公司", "B公司")
+    last_tool: str = ""
 
 
 @dataclass(frozen=True)
@@ -137,11 +139,43 @@ _DIMENSIONS = {
     "window": _PERIODS,
     "where": {"all": "未加履约筛选", "received": "已收齐", "not_received": "未收齐",
               "delayed": "已核实延期", "on_time": "已核实没有延期", "unfinished": "未完成",
-              "draft": "草稿", "unshipped": "未发货", "shipped": "已发货", "part_shipped": "部分发货",
+              "draft": "草稿", "unshipped": "待发货，部分发货另列", "shipped": "已发货", "part_shipped": "部分发货",
               "arrived": "已到货", "part_arrived": "部分到货", "not_arrived": "未到货"},
     "compare": {"gt": "本期更多，即对照期更少", "lt": "本期更少，即对照期更多", "eq": "两期相等", "show": "仅展示对比",
                 "none": "没有比较"},
 }
+
+
+# The host formats this from an inspected, incomplete request. It carries
+# no business data. Only a complete host question in the immediately
+# preceding answer can constrain the next read. Never parse employee prose,
+# use this as a tool selection, or treat it as a quoted entity or proof.
+_MISSING = {
+    "stock": ("库存", "品名或型号"),
+    "inbound": ("采购在途", "品名、型号或采购单号"),
+    "production": ("生产进度", "工单号"),
+    "document": ("单据状态", "单据编号"),
+}
+
+
+def _company_name(turn, company):
+    return dict(A=turn.organizations[0], B=turn.organizations[1],
+                AB="两家公司").get(company, "")
+
+
+def _missing(turn, tool, company):
+    subject, field = _MISSING[tool]
+    return f"要查{_company_name(turn, company)}的{subject}，还需要{field}。请直接补充{field}。"
+
+
+def _pending(turn):
+    if not turn.context:
+        return None
+    last = turn.context[-1]
+    if last.get("kind") != "chat" or last.get("excerpt"):
+        return None
+    return next((dict(capability=k, company=c) for k in _MISSING
+                 for c in ("A", "B", "AB") if last.get("a") == _missing(turn, k, c)), None)
 
 
 class Planner:
@@ -160,7 +194,11 @@ class Planner:
                  and turn.text.strip() and turn.effort in _MODES)
         _require(0 < turn.timeout <= _MAX_TIME and 0 < turn.tokens <= 4096
                  and 1 <= turn.steps <= 5 and len(turn.context) <= 10)
+        _require(type(turn.organizations) is tuple and len(turn.organizations) == 2
+                 and all(type(v) is str and 1 <= len(v) <= 28 for v in turn.organizations)
+                 and len(set(turn.organizations)) == 2)
         self.turn = deepcopy(turn)
+        self.pending = _pending(turn)
         self.infer, self.recheck, self.call = infer, recheck, call
         self.observer, self.audit, self.knowledge = observer, audit, knowledge
         self.now, self.started = now, False
@@ -195,17 +233,27 @@ class Planner:
         # Choose the output budget from the authenticated host's delivery
         # deadline. It must not change the plan, tool arguments or read scope.
         if profile == "plan":
-            policy += ("answer 和 clarify 表示对话到此结束，后面不得附带任何查询。"
-                       "明确要求查询和撰写时，把必要的取数步骤放在撰写之前。"
-                       "仅需要文字帮助时不要提出业务查询。"
-                       "先联系上一轮的提问和选项来理解省略的内容。更正、补充或同时选中多项时，以最新要求为准，保留没有改动的部分。"
-                       "资料阅读、一般说明不代表持续跟踪。若委托今后留意某个变化，选择提醒能力核实条件。")
+            policy += ("answer、clarify 为终点。只需文字时不取数，需实时资料再撰写时先查后写。"
+                       "只阅读资料不表示持续跟踪，委托今后留意变化用提醒能力。")
+            if t.context:
+                policy += ("据最近问答理解简答、改口和选项。刚问缺项，名词、编号或日期可补齐原查询，继续查，不当作科普。"
+                           "保留未改条件。换公司保留对象；续查具体商品补货用 inbound，统计换角度也应重查。有新任务则以新要求为准。")
         if profile == "compose":
+            # A planning calendar describes retrieval defaults, not a topic.
+            # Prevent unrelated accounting periods, company codes and filters
+            # from leaking into the writing/translation step.
+            policy = t.constraints + extra
+            if t.context:
+                policy += ("从 recent 最后一问一答找出当前谈论的事。对方同时选择时，对上次提供的所有选项逐项展开，"
+                           "用具体示例或成稿，不能只重复选项。用户编号指先前的选项，若顺序明确就直接办理文字任务。"
+                           "仅在真有不同指代时追问，不要套用其他话题或引入未提过的业务。")
             policy += ("本轮没有任务授权或登记回执，不得答应替人持续观察、主动发消息或以后自动处理。"
-                       "如需后续跟进，先确认具体目标、时间和来源并说明还没设置。"
+                       "如需后续跟进，先确认具体目标、时间和来源并明确尚未设置。不能承诺日后检查或联系。"
+                       "改写及翻译时自校谁委托谁、谁执行、谁接收和哪些未发生，不颠倒责任，不加原文以外的事实或保证。"
                        "咨询方法时直接给能照做的步骤，交代从哪里开始、关键操作和怎样检查结果。需要比较时逐一讲解区别和用法。"
                        "接续对话先读前文，按最新更正、补充和已选范围调整。改写须保留未改部分，材料在前文时直接加工。"
-                       "缺少材料才请他贴原文或说明来源。实际缺少关键条件时只追问该条件。")
+                       "缺少材料才请他贴原文或说明来源。实际缺少关键条件时只追问该条件。"
+                       "不复述内部引用占位符，不索取个人信息。敏感登录资料仅用‘登录信息’概括，菜单路径用 → 表示。")
             if self.history:
                 policy += ("紧接着已经核验并呈现的资料，只完成余下的文字任务。"
                            "不要把系统未发给你的原始数值说成没查到，也不要另行断言查询成败或承诺自动跟进。")
@@ -218,6 +266,12 @@ class Planner:
         context = {"recent": list(t.context), "last_scope": t.prior}
         if profile == "plan" and self.knowledge and "knowledge" in t.tools:
             evidence = {"reference_titles": list(self.knowledge.index().values())}
+        if profile in ("plan", "entities", "scope", "personal", "inspect"):
+            if self.pending:
+                evidence = dict(evidence or {}, awaiting=self.pending)
+                policy += "awaiting 是刚才追问的缺项所属业务和公司，答复补充信息时沿用，不能替代同事新要求。"
+            if t.prior and t.last_tool in _READS:
+                evidence = dict(evidence or {}, previous_capability=t.last_tool)
         payload = _copy({"current": t.text, "context": context, "clock": t.calendar.today.isoformat(),
                          "tools": tools if tools is not None else {k: CAPABILITIES[k] for k in t.tools},
                          "policy": policy, "evidence": evidence,
@@ -307,11 +361,23 @@ class Planner:
         elif profile == "scope":
             guide += ("window 仅表示下单的时间段，履约筛选反映当前核实结果。"
                       "另有限定履约发生日期、历史时点或特定对象需在 extra 中保留。"
-                      "比较统一以本期为主语。若对照期更少则本期更多，若对照期更多则本期更少。")
+                      "比较时还原谁多谁少，gt 本期张数大于对照期，lt 本期张数小于对照期。"
+                      "当对照期在前，先以本期为主语转述再选方向，不能沿用反向符号。")
         elif profile == "entities":
             guide = ("一个名称中有规格修饰语、数字、括号、连接符或中英文混合时，仍整体保留为一个 name。"
                      "只有确实并列的不同对象才拆行。表示呈现方式的要求放入 display，不能当作 extra 限制。")
-        intent = await self._ask(profile, evidence={"need": tool}, extra=guide)
+            guide += ("仅换公司或接着查同物品的另一业务时用 selection=same、items 留空，保留全部对象。"
+                      "把补答的品名作为 literal，沿用未改公司，按 A 或 B 填。单问某公司另一方就是不同的那家。")
+        guide += ("核对范围：明确单家公司须保留。公司范围待定、有歧义或仅提到一方但无法定位，填 unknown。"
+                  "明确排除其中一家公司时，仅保留另一家；不要丢掉排除条件。"
+                  "没有限制公司且没有要沿用的条件才可用 default，两家均需才用 both。"
+                  "补充条件时对照前文还原需求，区分另起话题和只变更一项。")
+        if calendar_query:
+            guide += ("普通订单概况含销售及采购，填 all。仅在明确一种业务时才筛为该类。"
+                      "若用户的类别限制有歧义，用 other。业务日期和当前状态可以同时提出。"
+                      "若前次时段已知且只改其他条件，保持时段。")
+        tools = {tool: CAPABILITIES[tool]}
+        intent = await self._ask(profile, evidence={"need": tool}, extra=guide, tools=tools)
         for attempt in range(2):
             # A semantic double check, never a keyword or regex-based second router.
             evidence = {"need": tool, "proposal": intent}
@@ -326,7 +392,30 @@ class Planner:
             elif profile == "entities":
                 checks = ("对照原文逐个核对连续、完整的名称。将同一品名拆成多个品种、漏限定词或者合并不同对象时选 revise/object。"
                           "呈现方式只控制 display；不能遗漏真实的筛选限制。")
-            verdict = await self._ask("inspect", evidence=evidence, extra=checks)
+                evidence["meaning"] = {"selection": "沿用已核实的物品" if intent["selection"] == "same"
+                                        else "逐项按原文查询"}
+                checks += ("本项只核实需要的物品或编号和公司；缺对象时允许空列表继续追问。"
+                           "换到另一家公司只指上次单一公司的另一方；转查已知品种的不同业务要保留对象。")
+            prior = self.pending or self.turn.prior
+            prior_company = prior.get("company") if prior else None
+            if calendar_query and intent["kind"] == "all":
+                evidence["meaning"]["kind"] = "查销售和采购，未限定类别时这样查"
+            if intent["company"] != "unknown":
+                try:
+                    target = resolve_company(intent["company"], self.turn.calendar, prior_company)
+                except Limit:
+                    target = ""
+                evidence["meaning"]["company"] = {"A": "只查 A", "B": "只查 B",
+                                                   "AB": "同时查 A 与 B"}.get(target, "公司待明确")
+            checks += ("仔细独立辨别同事允许查哪些公司。meaning 是提议实际读取的范围，"
+                       "注意肯定和排除的区别。总共两家公司时，排除某一家等同于只选剩下的那家。"
+                       "只问一家却提议读取两家必须 revise/company。"
+                       "若对方有所限定但具体范围未定，不能替他选全体，选 clarify。")
+            if calendar_query:
+                checks += ("不分业务类别的订单总览包含销售与采购，符合 all。"
+                           "若只是展示方式调整，保留原查询时段。日期仍需追问可接受 unknown，宿主会问。"
+                           "日历月份是自然月；最近一个完整月份为上月。")
+            verdict = await self._ask("inspect", evidence=evidence, extra=checks, tools=tools)
             if verdict["verdict"] == "accept":
                 return intent
             field = verdict["field"]
@@ -337,7 +426,7 @@ class Planner:
                 raise Limit("scope", f"请再确认一下{label}，以免我查错。")
             intent = await self._ask(profile, evidence={"need": tool, "unconfirmed": intent,
                                                         "review_field": field},
-                                     extra=guide + "重新对照原话。上一份提议可能遗漏了条件或方向，只修正有误的字段。")
+                                     tools=tools, extra=guide + f"复核 {field}。上次的值不一定正确，从本轮原话和必要前文重新推导，尤其注意相反含义，不丢其他限定。")
 
     async def _arguments(self, tool):
         prior = self.turn.prior
@@ -355,7 +444,22 @@ class Planner:
             return compile_scope(tool, intent, calendar, prior)
         if tool in ("stock", "inbound", "production", "document"):
             intent = await self._detail(tool, "entities")
-            return compile_entities(intent, self.turn.text, calendar, prior)
+            active = self.pending if self.pending and self.pending["capability"] == tool else None
+            if active:
+                # A still-open company context can narrow a follow-up. It
+                # cannot supply a missing name or a new query by itself.
+                prior = {"company": active["company"]}
+            old = prior.get("company") if prior else None
+            if ((active or self.turn.last_tool in _MISSING) and old in ("A", "B")
+                    and intent["company"] == "default" and calendar.default_company != old):
+                raise Limit("company", f"继续查{_company_name(self.turn, old)}，还是两家公司都看？")
+            try:
+                return compile_entities(intent, self.turn.text, calendar, prior)
+            except Limit as stop:
+                if stop.code != "object":
+                    raise
+                company = resolve_company(intent["company"], calendar, old)
+                raise Limit("object", _missing(self.turn, tool, company)) from None
         if tool == "reminder":
             return compile_reminder(await self._ask("reminder", evidence=evidence))
         if tool == "appointment":
@@ -666,8 +770,68 @@ def prepare_office(tool, args, check):
     return ToolResult("clarify", text, args, info, check, audit=info)
 
 
+def _history_window(rows, safe, current, prior, calendar, aliases, constraints, tools, knowledge, history_room,
+                    organizations):
+    """One immutable context per inference lease. Keep whole statements only."""
+    if not rows:
+        return [], constraints
+    dated = any(r.get("excerpt") or r.get("day") and r["day"] != calendar.today.isoformat()
+                for r in rows)
+    source = []
+    for row in rows:
+        piece = {k: row[k] for k in ("q", "a", "kind")}
+        if dated and row.get("day"):
+            piece.update(turn=row["seq"], day=row["day"])
+            if row.get("excerpt"):
+                piece["excerpt"] = True
+        source.append(safe(piece))
+
+    def size(value):
+        return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
+
+    room = 12000
+    if history_room is not None:
+        # Optional host sizing receives one integer only. The model never
+        # receives a quota, a private runtime setting or a callback here.
+        titles = list(knowledge.index().values()) if knowledge and "knowledge" in tools else []
+        payload = dict(current=current, context=dict(recent=[], last_scope=prior),
+                       clock=calendar.today.isoformat(), tools={k: CAPABILITIES[k] for k in tools},
+                       policy=calendar.describe()+aliases+constraints,
+                       evidence={"reference_titles": titles} if titles else None,
+                       budget=dict(effort="deep", tokens=768))
+        # Prior activity and open questions need a bounded extra model hint.
+        overhead = 64 if prior else 0
+        if _pending(Turn(current, calendar, context=(rows[-1],), organizations=organizations)):
+            overhead += 240
+        available = history_room(size(payload) + overhead)
+        _require(type(available) is int and available >= 0, reason="budget")
+        room = min(room, available)
+    if not dated and size(source) <= room:
+        return source, constraints
+    note = ("历史可能不完整。turn 是来源轮次，day 是当时的上海业务日期，excerpt 仅含本人原话。"
+            "保留最近明确改口及未决条件，歧义先问。涉及旧相对日期时说明绝对日，动态事实重新核实。")
+    if room < len(note.encode()):
+        return [], constraints
+    room -= len(note.encode())
+    keep = []
+    order = sorted(range(len(rows)), key=lambda i: rows[i].get("priority", len(rows)-1-i))
+    for i in order:
+        candidate = sorted([*keep, i])
+        if size([source[j] for j in candidate]) > room:
+            # Do not cut a long answer mid-qualification. For ordinary speech
+            # a whole original question is still useful if explicitly marked.
+            if rows[i]["kind"] != "chat" or not rows[i].get("day"):
+                break
+            source[i] = dict(source[i], a="", excerpt=True, turn=rows[i]["seq"], day=rows[i]["day"])
+            if size([source[j] for j in candidate]) > room:
+                break
+        keep = candidate
+    return [source[i] for i in keep], constraints + note
+
+
 async def converse(ctx, calendar, knowledge, *, aliases="", constraints="", observer=None,
-                   audit=None, office=None, timeout=55.0):
+                   audit=None, office=None, timeout=55.0, history_room=None,
+                   organizations=("A公司", "B公司")):
     """One plan for both channels. ctx is a trusted per-request authority.
 
     The model has no access to ctx or the origin. The transport independently
@@ -675,18 +839,20 @@ async def converse(ctx, calendar, knowledge, *, aliases="", constraints="", obse
     """
     prior_entry = next((p for p in reversed(ctx.prior) if p["tool"] in _READS), None)
     last = prior_entry["args"] if prior_entry else None
+    rows = ctx.previous[-8:]
+    # Earlier excerpts are never a source of tool arguments or aliases.
     previous = [{"q": item["q"], "a": item["a"], "kind": item["kind"]}
-                for item in ctx.previous[-8:]]
+                for item in rows if not item.get("excerpt")]
     aliases_map = References(ctx.text, previous, last)
     safe = aliases_map.transform
-    history = safe(previous)
-    while history and len(json.dumps(history, ensure_ascii=False).encode()) > 12000:
-        history.pop(0)
     native = []
     consumed = []
     enabled = tuple(k for k in CAPABILITIES if k not in ("search", "source", "precedent") or office)
+    history, constraints = _history_window(
+        rows, safe, safe(ctx.text), safe(last), calendar, aliases, constraints, enabled, knowledge, history_room, organizations)
     turn = Turn(safe(ctx.text), calendar, tools=enabled, effort=ctx.effort, context=tuple(history),
-                prior=safe(last), aliases=aliases, constraints=constraints, timeout=timeout)
+                prior=safe(last), aliases=aliases, constraints=constraints, timeout=timeout,
+                organizations=organizations, last_tool=prior_entry["tool"] if prior_entry else "")
 
     async def call(tool, args):
         if tool in ("reminder", "appointment"):

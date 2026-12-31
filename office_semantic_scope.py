@@ -52,7 +52,7 @@ class Calendar:
         return "".join(rules)
 
 
-def _company(label, calendar, prior=None):
+def resolve_company(label, calendar, prior=None):
     if label == "same":
         if prior in ("A", "B", "AB"):
             return prior
@@ -139,7 +139,7 @@ def compile_scope(tool, intent, calendar, previous=None):
         previous = None
     if source == "orders" and not calendar.order_axis:
         raise Limit("axis", "想按订单日期、要求到货日还是实际履约日统计？")
-    company = _company(intent["company"], calendar, previous and previous["company"])
+    company = resolve_company(intent["company"], calendar, previous and previous["company"])
     period, prior = _window(calendar, source, intent, previous)
     kind, compare, predicate = intent["kind"], intent["compare"], intent["where"]
     if "same" in (kind, compare, predicate) and not previous:
@@ -171,7 +171,7 @@ def compile_entities(intent, text, calendar, previous=None):
     """Resolve exact, unambiguous quotations. No token splitting or suffix matching."""
     if intent["extra"].strip():
         raise Limit("unsupported", "当前工具无法核实附加条件，未扩大查询范围。")
-    company = _company(intent["company"], calendar, previous and previous.get("company"))
+    company = resolve_company(intent["company"], calendar, previous and previous.get("company"))
     if intent["selection"] == "same":
         if intent["items"] or not previous or not previous.get("items"):
             raise Limit("reference", "要接着查哪些品种或哪张单？")
