@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'"><title>Hestia Views · 离线交互稿</title>
+<style>
+:root{color-scheme:light dark;--paper:#fff;--bg:#f7f4ef;--ink:#262c35;--line:#dedbd5;--accent:#a53c12}
+@media(prefers-color-scheme:dark){:root{--paper:#222832;--bg:#151a20;--ink:#fff5e9;--line:#56606c;--accent:#ffa675}}
+*{box-sizing:border-box}body{max-width:740px;margin:5vh auto;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui;font-variant-numeric:tabular-nums}article,aside{padding:clamp(12px,3vw,24px);border-radius:18px;background:var(--paper)}aside{margin:18px 0 18px auto;width:fit-content}b,small{color:var(--accent)}h2{font-size:1.2rem;margin:8px 0}button,textarea{background:var(--paper);color:inherit;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;margin:4px 2px}button:hover,button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.55;cursor:default}button.primary{background:#a53c12;color:white}section{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bar{background:#ed8654;height:7px;border-radius:8px}textarea{width:98%;cursor:text}p{margin:8px 0}output{display:block;white-space:pre-line}
+</style>
+<header><b>✦ HESTIA　/　工作区</b><br><small>离线演示 · 全部数据为合成 · 不连接任何插件</small></header>
+<aside>看看 SYN-42 哪几批能发，通知采购，再帮我写封询期邮件。</aside>
+<article><b>Hestia</b><h2>甲公司 · A 仓 · 批次可用量</h2>09:00 快照 · 仅列 3 批 · 未批准出库
+<div><button id="mode">切换条形图</button><button id="sort">数量降序</button><button id="source">看来源</button></div>
+<div id="rows"></div><p id="detail" aria-live="polite"></p>
+<section><b id="sel"></b><p>选择操作</p><button id="erp">ERP 查批次</button><button id="wx">企微通知采购</button><button id="mail">邮件草稿</button><div id="panel"></div></section>
+<section><b>模拟回执</b><output id="log" aria-live="polite">还没有操作</output></section></article>
+<script>
+const el=id=>document.getElementById(id), data=[['0007',120],['0012',80],['0021',180]], receipts=[], done=new Set();
+let selected=data[1], chart=false, sorted=false, version=0;
+function log(t){receipts.unshift(t);el('log').textContent=receipts.join('\n')}
+function draw(){
+ el('rows').replaceChildren();el('sel').textContent='已选批次 '+selected[0];
+ let list=data.slice();if(sorted)list.sort((a,b)=>b[1]-a[1]);
+ for(const item of list){
+ let row=document.createElement('div');row.className='row';
+ let btn=document.createElement('button');btn.textContent='批次 '+item[0];btn.setAttribute('aria-pressed',String(item===selected));
+ btn.onclick=()=>{selected=item;closePanel();draw();el('rows').querySelector('[aria-pressed=true]').focus()};
+ row.append(btn,item[1]+' kg');el('rows').append(row);
+ if(chart){let bar=document.createElement('div');bar.className='bar';bar.style.width=item[1]/180*100+'%';el('rows').append(bar)}
+ }}
+function closePanel(){version++;el('panel').replaceChildren();el('detail').textContent=''}
+el('mode').onclick=()=>{chart=!chart;el('mode').textContent=chart?'切换表格':'切换条形图';draw()};
+el('sort').onclick=()=>{sorted=!sorted;el('sort').textContent=sorted?'恢复顺序':'数量降序';draw()};
+el('source').onclick=()=>el('detail').textContent='ERP · 合成库存快照 R4 · 已扣占用，仅限 A 仓';
+el('erp').onclick=()=>{closePanel();el('detail').textContent='ERP 只读 · '+selected[0]+' · 现存 '+(selected[1]+20)+' kg，已占用 20 kg，可用 '+selected[1]+' kg。'};
+function preview(mail){
+ closePanel();let id=selected[0],key=(mail?'邮件':'企微')+id,rev=version,p=el('panel');
+ if(done.has(key)){p.textContent='此批次已有回执，请查看下方记录。';return}
+ let title=document.createElement('p'),msg=document.createElement('textarea'),ok=document.createElement('button'),cancel=document.createElement('button');
+ title.textContent=mail?'供应商甲 · 仅本地 · 已排除库存和批次':'内部采购组 · 企微预览';
+ msg.value=mail?'您好，请确认 SYN-42 的下一次供货日期。':'请核对 SYN-42 批次 '+id+' 的补货需求，当前可用 '+selected[1]+' kg。';
+ msg.setAttribute('aria-label','消息正文');msg.rows=3;msg.readOnly=!mail;
+ ok.textContent=mail?'模拟保存本地草稿':'模拟确认发送';ok.className='primary';cancel.textContent='取消';cancel.onclick=closePanel;
+ ok.onclick=()=>{if(rev!==version||done.has(key)||!msg.value.trim())return;done.add(key);log(mail?'批次 '+id+' · 本地草稿，未发送 · '+msg.value:'批次 '+id+' · 企微已受理，送达未知');closePanel()};
+ p.append(title,msg,ok,cancel);msg.focus()
+}
+el('wx').onclick=()=>preview(false);el('mail').onclick=()=>preview(true);draw();
+</script></html>
