@@ -37,9 +37,9 @@ class Calendar:
                                 or end > (self.today.replace(day=1) - timedelta(1)).day):
             raise ValueError("calendar")
 
-    def describe(self):
+    def describe(self, *, include_default=True):
         rules = ["A、B 是本轮允许使用的公司别名。"]
-        if self.default_company:
+        if include_default and self.default_company:
             rules.append(f"未指定范围时按 {self.default_company} 分列。")
         if self.order_axis:
             rules.append("订单按订单日期。")

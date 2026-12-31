@@ -102,6 +102,7 @@ class Turn:
     steps: int = 4
     organizations: tuple = ("A公司", "B公司")
     last_tool: str = ""
+    org_codes: tuple = ()  # identity directory supplied by the authenticated host
 
 
 @dataclass(frozen=True)
@@ -197,6 +198,9 @@ class Planner:
         _require(type(turn.organizations) is tuple and len(turn.organizations) == 2
                  and all(type(v) is str and 1 <= len(v) <= 28 for v in turn.organizations)
                  and len(set(turn.organizations)) == 2)
+        _require(type(turn.org_codes) is tuple and len(turn.org_codes) in (0, 2)
+                 and all(type(c) is str and c.isascii() and c.isalnum() and 2 <= len(c) <= 16
+                         for c in turn.org_codes))
         self.turn = deepcopy(turn)
         self.pending = _pending(turn)
         self.infer, self.recheck, self.call = infer, recheck, call
@@ -229,7 +233,10 @@ class Planner:
                  "本轮核实预算已用完，尚无完整结论。", "budget")
         self.uses += 1
         spec = PROFILES[profile]
-        policy = t.calendar.describe() + t.aliases + t.constraints + extra
+        # Let the model identify any restriction first. Supplying a target
+        # company for extraction can bias an unresolved reference toward it.
+        extracting = profile in ("entities", "scope", "personal", "inspect")
+        policy = t.calendar.describe(include_default=not extracting) + t.aliases + t.constraints + extra
         # Choose the output budget from the authenticated host's delivery
         # deadline. It must not change the plan, tool arguments or read scope.
         if profile == "plan":
@@ -249,14 +256,17 @@ class Planner:
                            "仅在真有不同指代时追问，不要套用其他话题或引入未提过的业务。")
             policy += ("本轮没有任务授权或登记回执，不得答应替人持续观察、主动发消息或以后自动处理。"
                        "如需后续跟进，先确认具体目标、时间和来源并明确尚未设置。不能承诺日后检查或联系。"
-                       "改写及翻译时自校谁委托谁、谁执行、谁接收和哪些未发生，不颠倒责任，不加原文以外的事实或保证。"
+                       "翻译、改写时，先认清原话的说话人、听话人、执行者、接收者四个角色。"
+                       "请求别人做事不能写成说话人自己去做，引用里的我、你保持原视角。"
+                       "命令、拒绝、不要做的事、先后顺序、前提和例外必须逐条保留。成稿不增加保证、事实或旁白。"
                        "咨询方法时直接给能照做的步骤，交代从哪里开始、关键操作和怎样检查结果。需要比较时逐一讲解区别和用法。"
                        "接续对话先读前文，按最新更正、补充和已选范围调整。改写须保留未改部分，材料在前文时直接加工。"
                        "缺少材料才请他贴原文或说明来源。实际缺少关键条件时只追问该条件。"
                        "不复述内部引用占位符，不索取个人信息。敏感登录资料仅用‘登录信息’概括，菜单路径用 → 表示。")
             if self.history:
                 policy += ("紧接着已经核验并呈现的资料，只完成余下的文字任务。"
-                           "不要把系统未发给你的原始数值说成没查到，也不要另行断言查询成败或承诺自动跟进。")
+                           "事实与执行状态由宿主另行显示。本段禁止说明查到、没查到、能否访问、是否有数据。"
+                           "尤其不要用自述查询能力作为开头或结语，不另作任何跟进承诺。")
         if profile in ("compose", "explain"):
             policy += ("直接给出清晰的正文，保留问题中的关键条件。示例使用纯文本，不输出链接或图片。"
                        "回复经即时消息送达，请先给结论和必要步骤，一次控制在约 180 个汉字或 70 个英语单词。"
@@ -349,12 +359,26 @@ class Planner:
         prefix = "现有资料只支持部分说明。\n" if partial else ""
         return prefix + _answer(summary["text"], short=self.turn.timeout <= 20) + "\n依据：" + "、".join(index[k] for k in refs)
 
+    def _directory_reference(self):
+        # Identifiers in quotes may denote a counterparty or a document.
+        # Treat them as unresolved only when a tool would apply a default.
+        t = self.turn
+        if any(name.casefold() in t.text.casefold() for name in t.organizations):
+            return True
+        for code in t.org_codes:
+            # Require a complete local code. Material codes are also ASCII.
+            if re.search(r"(?<![a-z0-9])" + re.escape(code) + r"(?![a-z0-9])",
+                         t.text, re.ASCII | re.IGNORECASE):
+                return True
+        return False
+
     async def _detail(self, tool, profile):
         calendar_query = profile in ("scope", "personal")
         guide = _TIME_HELP if calendar_query else ""
         if calendar_query:
             guide += ("区分检索条件和呈现偏好。分组、汇总、列出张数和展示状态由工具提供，无需填 extra。"
-                      "只在另有限制影响哪些记录应入选、且已有字段不能表达时才保留该限制原话。")
+                      "只有会改变入选行的额外限制才填 extra，且不得重复其他字段已表达的条件。"
+                      "要求说明依据、数据时点、已知和未知、各组小计等都不改变入选行，不应填 extra。")
         if profile == "personal":
             guide += ("时间由同事的表述决定。指定今天要填 today，同样尊重其他明确日期；"
                       "只有未给日期、查询当前待办时才填 current。")
@@ -365,17 +389,25 @@ class Planner:
                       "当对照期在前，先以本期为主语转述再选方向，不能沿用反向符号。")
         elif profile == "entities":
             guide = ("一个名称中有规格修饰语、数字、括号、连接符或中英文混合时，仍整体保留为一个 name。"
-                     "只有确实并列的不同对象才拆行。表示呈现方式的要求放入 display，不能当作 extra 限制。")
+                     "只有确实并列的不同对象才拆行。呈现要求放入 display，来源与时点说明不属于 extra 筛选。")
             guide += ("仅换公司或接着查同物品的另一业务时用 selection=same、items 留空，保留全部对象。"
                       "把补答的品名作为 literal，沿用未改公司，按 A 或 B 填。单问某公司另一方就是不同的那家。")
-        guide += ("核对范围：明确单家公司须保留。公司范围待定、有歧义或仅提到一方但无法定位，填 unknown。"
-                  "明确排除其中一家公司时，仅保留另一家；不要丢掉排除条件。"
-                  "没有限制公司且没有要沿用的条件才可用 default，两家均需才用 both。"
-                  "补充条件时对照前文还原需求，区分另起话题和只变更一项。")
+        # A model can use the same symbol for "not specified" and "not
+        # identifiable". Keep the distinction visible before displaying any
+        # defaults; inference decides what the person meant in this turn.
+        intent_scope = (
+            "先还原用户要查的集合。区分没有限制和限制不清。"
+            "若只要其中一方、某个未明确的对象或用指代而上文不能唯一定位，company 必须 unknown。"
+            "未提及公司且不沿用上文才用 default；明确两家都要才用 both。"
+            "只查一方要填相应 A 或 B，即使名称被简写、在句中作修饰或只给代号也须保留。"
+            "按本轮公司目录消歧，不能把自称、收货对象、产品名称当成查询范围。"
+            "若排除其中一方，取另一方。补充、改口时仅更改说到的条件。")
         if calendar_query:
-            guide += ("普通订单概况含销售及采购，填 all。仅在明确一种业务时才筛为该类。"
-                      "若用户的类别限制有歧义，用 other。业务日期和当前状态可以同时提出。"
-                      "若前次时段已知且只改其他条件，保持时段。")
+            intent_scope += (
+                "再独立决定业务类别。要限定某一类却不能判断具体类别时，kind 必须 other。"
+                "没有限定的订单总览含采购和销售，填 all。只指一种时仅查那一种。"
+                "日期与状态互不替代。仅改其他条件时沿用原时段。")
+        guide = intent_scope + guide
         tools = {tool: CAPABILITIES[tool]}
         intent = await self._ask(profile, evidence={"need": tool}, extra=guide, tools=tools)
         for attempt in range(2):
@@ -391,10 +423,13 @@ class Planner:
                           "仅当措辞存在实际歧义时追问。若仅因显示要求而多加了 extra，应 revise/other；实质限制必须保留。")
             elif profile == "entities":
                 checks = ("对照原文逐个核对连续、完整的名称。将同一品名拆成多个品种、漏限定词或者合并不同对象时选 revise/object。"
+                          "确有独立并列的物品才需要拆开，包括省略重复动词的物品。"
                           "呈现方式只控制 display；不能遗漏真实的筛选限制。")
                 evidence["meaning"] = {"selection": "沿用已核实的物品" if intent["selection"] == "same"
                                         else "逐项按原文查询"}
-                checks += ("本项只核实需要的物品或编号和公司；缺对象时允许空列表继续追问。"
+                checks += ("本项只核实需要的物品或编号和公司。缺对象时允许空列表继续追问。"
+                           "要求展示来源、时点或分项不改变检索集合，不视为额外筛选条件。"
+                           "若仅因呈现要求误填 extra，应 revise/other。"
                            "换到另一家公司只指上次单一公司的另一方；转查已知品种的不同业务要保留对象。")
             prior = self.pending or self.turn.prior
             prior_company = prior.get("company") if prior else None
@@ -407,16 +442,29 @@ class Planner:
                     target = ""
                 evidence["meaning"]["company"] = {"A": "只查 A", "B": "只查 B",
                                                    "AB": "同时查 A 与 B"}.get(target, "公司待明确")
-            checks += ("仔细独立辨别同事允许查哪些公司。meaning 是提议实际读取的范围，"
-                       "注意肯定和排除的区别。总共两家公司时，排除某一家等同于只选剩下的那家。"
-                       "只问一家却提议读取两家必须 revise/company。"
-                       "若对方有所限定但具体范围未定，不能替他选全体，选 clarify。")
+            # Treat absence of a restriction as a positive assertion to
+            # check. Never imply an uncertain selection authorises a union.
+            if intent["company"] == "default":
+                evidence["meaning"]["company"] += "，此提议断定原话没有公司限制，也不需沿用上次范围"
+            checks = ("先读 current 再核 meaning。独立确定公司，不从默认规则倒推需求。"
+                      "原话只允许查单方却无法唯一定位，或范围指代缺少前文，必须 clarify/company。"
+                      "有可定位的单方限定而提议两方或错方，必须 revise/company。"
+                      "明确排除一方等同于只查另一方。完全没有指定查询公司与指定不清是不同的情形。"
+                      "目录中名称、代号、简称所指的账套相同。") + checks
             if calendar_query:
-                checks += ("不分业务类别的订单总览包含销售与采购，符合 all。"
-                           "若只是展示方式调整，保留原查询时段。日期仍需追问可接受 unknown，宿主会问。"
-                           "日历月份是自然月；最近一个完整月份为上月。")
+                checks += ("对业务类别也独立核对。限定一个类别而无法确认具体类别，必须 clarify/kind。"
+                           "普通订单概况没有类别限制则保留 all，不自行缩小。"
+                           "只改展示方式保留时段。确实缺日期可接受 unknown，宿主会问。"
+                           "自然月以日历为准，最近一个完整月份为上月。")
             verdict = await self._ask("inspect", evidence=evidence, extra=checks, tools=tools)
             if verdict["verdict"] == "accept":
+                # A default proposal declares that no company was specified.
+                # Direct directory references contradict that assumption.
+                # They are not intents (e.g. negation or a trading partner):
+                # never infer a target, change the tool, or authorise a read.
+                if intent["company"] == "default" and self._directory_reference():
+                    self._emit("blocked", tool=tool, reason="unresolved_reference")
+                    raise Limit("company", "提到了公司，但还没核准查询范围。请问只看哪一家，还是两家都看？")
                 return intent
             field = verdict["field"]
             self._emit("inspect", action=verdict["verdict"], field=field)
@@ -831,7 +879,7 @@ def _history_window(rows, safe, current, prior, calendar, aliases, constraints, 
 
 async def converse(ctx, calendar, knowledge, *, aliases="", constraints="", observer=None,
                    audit=None, office=None, timeout=55.0, history_room=None,
-                   organizations=("A公司", "B公司")):
+                   organizations=("A公司", "B公司"), org_codes=()):
     """One plan for both channels. ctx is a trusted per-request authority.
 
     The model has no access to ctx or the origin. The transport independently
@@ -852,7 +900,8 @@ async def converse(ctx, calendar, knowledge, *, aliases="", constraints="", obse
         rows, safe, safe(ctx.text), safe(last), calendar, aliases, constraints, enabled, knowledge, history_room, organizations)
     turn = Turn(safe(ctx.text), calendar, tools=enabled, effort=ctx.effort, context=tuple(history),
                 prior=safe(last), aliases=aliases, constraints=constraints, timeout=timeout,
-                organizations=organizations, last_tool=prior_entry["tool"] if prior_entry else "")
+                organizations=organizations, last_tool=prior_entry["tool"] if prior_entry else "",
+                org_codes=org_codes)
 
     async def call(tool, args):
         if tool in ("reminder", "appointment"):
